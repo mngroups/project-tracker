@@ -109,13 +109,6 @@ monexa-auth both listen on port 9000, so run only one of them.
 7. CI: add the `GITLAB_NPM_TOKEN` repository secret and `GITLAB_PACKAGE_GROUP_ID` Actions variable,
    then mark `lint`, `typecheck`, `test` and `build` as required checks on `main`.
 
-## Template showcase page
-
-The public `/template` page introduces the stack and starter features without requiring API
-configuration. Use it as a deployable preview of the template. When the application is ready,
-remove `app/template/` and the “Tentang template” link from
-`features/auth/components/login-form.tsx` (and its assertion in that component's test).
-
 ## Scripts
 
 | Script                                  | What it does                                    |

@@ -20,14 +20,6 @@ describe("LoginForm", () => {
     loginRefusal = null;
   });
 
-  it("links to the public template overview", () => {
-    render(<LoginForm />);
-    expect(screen.getByRole("link", { name: "Tentang template" })).toHaveAttribute(
-      "href",
-      "/template"
-    );
-  });
-
   it("enables submit only once both fields are filled, then logs in", async () => {
     render(<LoginForm />);
     const submit = screen.getByTestId("login-submit-button");
