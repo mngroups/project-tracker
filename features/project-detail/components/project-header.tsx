@@ -21,7 +21,7 @@ export function ProjectHeader({ project }: { project: Project }) {
     <div className="min-w-0 space-y-3">
       <PageHeader
         title={project.name}
-        subtitle={project.code}
+        subtitle={project.pm_name ? `${project.code} · PM ${project.pm_name}` : project.code}
         back={{ href: "/projects", label: "Kembali", testId: "project-back" }}
         linkComponent={Link}
         actions={[

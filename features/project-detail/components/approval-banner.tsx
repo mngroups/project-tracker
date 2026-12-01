@@ -16,7 +16,10 @@ const MODES = [APPROVAL_MODAL] as const;
 export const awaitingMilestones = (project: Project) =>
   sortMilestones(project).filter((m) => m.status === "awaiting_approval");
 
-/** Client call-to-action: "{n} milestone menunggu persetujuan Anda". */
+const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const dueDay = (date: string) => DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()];
+
+/** Client call-to-action: "“<title>” menunggu persetujuan Anda · tenggat Kamis", or a count. */
 export function ApprovalBanner({
   project,
   onShowMilestones,
@@ -42,7 +45,11 @@ export function ApprovalBanner({
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex min-w-0 items-center gap-2 font-medium break-words">
             <ClipboardCheck className="size-4 shrink-0" />
-            {awaiting.length} milestone menunggu persetujuan Anda
+            {awaiting.length === 1
+              ? `“${awaiting[0].title}” menunggu persetujuan Anda${
+                  awaiting[0].due_date ? ` · tenggat ${dueDay(awaiting[0].due_date)}` : ""
+                }`
+              : `${awaiting.length} milestone menunggu persetujuan Anda`}
           </p>
           <Button className="min-h-10" onClick={review}>
             Tinjau

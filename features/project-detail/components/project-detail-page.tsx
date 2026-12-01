@@ -5,12 +5,17 @@ import { useCan } from "@mono/auth/react";
 import { useModalParam } from "@mono/hooks/next";
 import { Button, TableEmptyState } from "@mono/ui";
 import Link from "next/link";
+import { useEffect } from "react";
+import { useMarkSeen } from "@/features/activity/hooks/use-activity";
+import { useHome } from "@/features/home/hooks/use-home";
 import { ProjectFormModal } from "@/features/projects/components/project-form-modal";
 import { useProject } from "@/features/projects/hooks/use-projects";
+import { ActivityTab } from "./activity-tab";
 import { ApprovalBanner } from "./approval-banner";
 import { APPROVAL_MODAL, ApprovalModal } from "./approval-modal";
 import { FilesTab } from "./files-tab";
 import { MilestonesTab } from "./milestones-tab";
+import { NoteFormModal } from "./note-form-modal";
 import { OverviewTab } from "./overview-tab";
 import { ProjectDetailSkeleton } from "./project-detail-skeleton";
 import { ProjectHeader } from "./project-header";
@@ -22,6 +27,17 @@ export function ProjectDetailPage({ id }: { id: string }) {
   const canManage = useCan("project:manage");
   const canApprove = useCan("project.milestone:approve");
   const { openModal } = useModalParam([APPROVAL_MODAL] as const);
+  const { data: home } = useHome();
+  const { mutate: markSeen } = useMarkSeen(id);
+  const loaded = !!project;
+  const unseen = home?.projects.find((p) => p.id === id)?.unseen_count ?? 0;
+
+  // Marks the project seen once it has been on screen for 3 s; leaving earlier does not.
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => markSeen(), 3000);
+    return () => clearTimeout(timer);
+  }, [loaded, markSeen]);
 
   if (isLoading) return <ProjectDetailSkeleton />;
 
@@ -50,8 +66,9 @@ export function ProjectDetailPage({ id }: { id: string }) {
     <div className="min-w-0 space-y-6 md:space-y-8">
       <ProjectHeader project={project} />
       <ApprovalBanner project={project} onShowMilestones={setTab} />
-      <ProjectTabs value={tab} onChange={setTab} />
+      <ProjectTabs value={tab} onChange={setTab} unseenCount={unseen} />
       {tab === "ringkasan" && <OverviewTab project={project} />}
+      {tab === "aktivitas" && <ActivityTab projectId={project.id} />}
       {tab === "milestone" && (
         <MilestonesTab
           project={project}
@@ -70,6 +87,7 @@ export function ProjectDetailPage({ id }: { id: string }) {
       )}
       {tab === "file" && <FilesTab project={project} />}
       {canApprove && <ApprovalModal project={project} />}
+      {canManage && <NoteFormModal projectId={project.id} />}
       {canManage && <ProjectFormModal mode="edit" project={project} />}
     </div>
   );

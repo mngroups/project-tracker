@@ -1,13 +1,32 @@
 import { ApiError } from "@mono/auth";
 import { PermissionsProvider } from "@mono/auth/react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test-utils/render";
 
 const getProjectAction = vi.fn();
 vi.mock("@/features/projects/actions/projects.actions", () => ({ getProjectAction }));
+const getHomeAction = vi.fn();
+const markProjectSeenAction = vi.fn();
+const listActivitiesAction = vi.fn();
+vi.mock("@/features/home/actions/home.actions", () => ({ getHomeAction }));
+vi.mock("@/features/activity/actions/activity.actions", () => ({
+  markProjectSeenAction,
+  listActivitiesAction,
+  getInsightsAction: vi.fn().mockResolvedValue({
+    progress: 45,
+    progress_delta: null,
+    weekly_progress: [],
+    week: { tasks_done: 0, files_added: 0, milestones_moved: 0 },
+    forecast: null,
+  }),
+  getLatestUpdateAction: vi.fn().mockResolvedValue(null),
+}));
+vi.mock("@/features/notifications/hooks/use-notifications", () => ({
+  NOTIFICATIONS_KEY: ["notifications"],
+}));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 let mobile = false;
@@ -104,6 +123,9 @@ describe("ProjectDetailPage", () => {
     vi.clearAllMocks();
     mobile = false;
     getProjectAction.mockResolvedValue(project);
+    getHomeAction.mockResolvedValue({ projects: [{ id: "p1", unseen_count: 6 }] });
+    markProjectSeenAction.mockResolvedValue(undefined);
+    listActivitiesAction.mockResolvedValue({ items: [], total: 0, last_seen_at: null });
   });
 
   it("shows the skeleton while loading", () => {
@@ -154,12 +176,24 @@ describe("ProjectDetailPage", () => {
     expect(tab).toHaveAttribute("aria-selected", "true");
   });
 
-  it("overview shows the next open milestone", async () => {
+  it("shows the PM next to the code, and the code alone without one", async () => {
+    getProjectAction.mockResolvedValue({ ...project, pm_name: "Rina Novita" });
+    const first = renderPage();
+    expect(await screen.findByText("PRJ-1 · PM Rina Novita")).toBeInTheDocument();
+    first.unmount();
+    getProjectAction.mockResolvedValue({ ...project, pm_name: null });
     renderPage();
-    await screen.findByRole("heading", { name: project.name });
-    const next = screen.getByTestId("next-milestone");
-    expect(next).toHaveTextContent("Pengembangan");
-    expect(next).toHaveTextContent("Perlu revisi");
+    expect(await screen.findByText("PRJ-1")).toBeInTheDocument();
+  });
+
+  it("badges the Aktivitas tab with the unseen count and shows the feed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const tab = await screen.findByRole("tab", { name: /Aktivitas/ });
+    await waitFor(() => expect(tab).toHaveTextContent("6"));
+    await user.click(tab);
+    expect(await screen.findByText("Belum ada aktivitas")).toBeInTheDocument();
+    expect(window.location.search).toContain("tab=aktivitas");
   });
 
   it("milestones render in position order with progress and the decision note", async () => {
@@ -196,6 +230,36 @@ describe("ProjectDetailPage", () => {
     renderPage();
     await waitFor(() => expect(screen.getByText("Gagal memuat project")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+  });
+});
+
+describe("mark seen", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, "", "/");
+    getProjectAction.mockResolvedValue(project);
+    getHomeAction.mockResolvedValue({ projects: [] });
+    markProjectSeenAction.mockResolvedValue(undefined);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("marks the project seen 3 s after it loads", async () => {
+    renderPage();
+    await screen.findByRole("heading", { name: project.name });
+    await act(() => vi.advanceTimersByTimeAsync(2900));
+    expect(markProjectSeenAction).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(markProjectSeenAction).toHaveBeenCalledWith("p1");
+  });
+
+  it("does not mark it when left before 3 s", async () => {
+    const view = renderPage();
+    await screen.findByRole("heading", { name: project.name });
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    view.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(markProjectSeenAction).not.toHaveBeenCalled();
   });
 });
 

@@ -49,6 +49,7 @@ describe("ProjectFormModal (create)", () => {
     expect(save).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Kode"), "  PRJ-9 ");
     await userEvent.type(screen.getByLabelText("Nama"), " Beta  ");
+    await userEvent.type(screen.getByLabelText("Project Manager"), " Rina ");
     await waitFor(() => expect(save).toBeEnabled());
     await waitFor(() => expect(readFormDraft("project-form:create")).not.toBeNull());
 
@@ -62,6 +63,7 @@ describe("ProjectFormModal (create)", () => {
         health: "on_track",
         start_date: "",
         target_date: "",
+        pm_name: "Rina",
       })
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Project berhasil dibuat"));
@@ -137,6 +139,7 @@ describe("ProjectFormModal (edit)", () => {
         health: "at_risk",
         start_date: "2026-01-01",
         target_date: "",
+        pm_name: "",
       })
     );
   });

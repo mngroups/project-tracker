@@ -33,6 +33,7 @@ const EMPTY: ProjectFormValues = {
   health: "on_track",
   start_date: "",
   target_date: "",
+  pm_name: "",
 };
 
 const STATUS_OPTIONS = PROJECT_STATUSES.map((value) => ({
@@ -52,6 +53,7 @@ const toValues = (project: Project): ProjectFormValues => ({
   health: project.health,
   start_date: project.start_date ?? "",
   target_date: project.target_date ?? "",
+  pm_name: project.pm_name ?? "",
 });
 
 type ProjectFormModalProps =
@@ -117,6 +119,7 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
             placeholder="contoh: PRO-01"
           />
           <FloatingInput control={form.control} name="name" label="Nama" />
+          <FloatingInput control={form.control} name="pm_name" label="Project Manager" />
           <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <FloatingSelect

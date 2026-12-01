@@ -58,7 +58,7 @@ export function ActivityLine({
         {item.count > 1 && (
           <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger className="cursor-pointer rounded-md border px-3 py-1 text-sm">
-              {open ? "Sembunyikan detail" : "Tampilkan detail"}
+              {open ? "Sembunyikan detail" : "Lihat detail"}
             </CollapsibleTrigger>
             <CollapsibleContent>
               <ul className="mt-2 space-y-1 text-sm">

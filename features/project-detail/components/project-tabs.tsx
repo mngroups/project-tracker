@@ -3,14 +3,33 @@
 import { TabBar } from "@mono/ui";
 import { useSearchParams } from "next/navigation";
 
-export const PROJECT_TABS = ["ringkasan", "milestone", "file"] as const;
+export const PROJECT_TABS = ["ringkasan", "aktivitas", "milestone", "file"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 
 const TAB_ITEMS = [
   { key: "ringkasan", label: "Ringkasan" },
+  { key: "aktivitas", label: "Aktivitas" },
   { key: "milestone", label: "Milestone" },
   { key: "file", label: "File" },
 ] as const satisfies readonly { key: ProjectTab; label: string }[];
+
+/** `TabBar` renders `label` as children, so a node with the unseen badge works at runtime. */
+const withBadge = (count: number) =>
+  TAB_ITEMS.map((item) =>
+    item.key === "aktivitas" && count > 0
+      ? {
+          key: item.key,
+          label: (
+            <span className="inline-flex items-center gap-2">
+              Aktivitas
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                {count}
+              </span>
+            </span>
+          ) as unknown as string,
+        }
+      : item
+  );
 
 const isTab = (value: string | null): value is ProjectTab =>
   PROJECT_TABS.includes(value as ProjectTab);
@@ -31,14 +50,17 @@ export function useProjectTab(): [ProjectTab, (tab: ProjectTab) => void] {
 export function ProjectTabs({
   value,
   onChange,
+  unseenCount = 0,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
+  /** Unseen activity shown as a badge on the Aktivitas tab. */
+  unseenCount?: number;
 }) {
   // TabBar, not Tabs: the page swaps its own content, so only the tab strip is rendered.
   return (
     <TabBar
-      items={TAB_ITEMS}
+      items={withBadge(unseenCount)}
       active={value}
       onChange={onChange}
       bleed

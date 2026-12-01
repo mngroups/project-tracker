@@ -77,6 +77,6 @@ describe("ActivityLine", () => {
     expect(screen.getByText("Prototipe")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sembunyikan detail" }));
     expect(screen.queryByText("Mockup")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tampilkan detail" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lihat detail" })).toBeInTheDocument();
   });
 });
