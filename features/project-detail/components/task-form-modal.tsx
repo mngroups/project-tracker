@@ -84,7 +84,7 @@ export function TaskFormModal({ project }: { project: Project }) {
     <DynamicModal
       open={open}
       onOpenChange={close}
-      title={task ? "Edit Task" : "Tambah Task"}
+      title={task ? "Ubah Task" : "Tambah Task"}
       testId="task-form-modal"
     >
       <Form {...form}>
@@ -110,7 +110,10 @@ export function TaskFormModal({ project }: { project: Project }) {
                       className="size-5"
                     />
                   </FormControl>
-                  <FormLabel className="cursor-pointer">Internal</FormLabel>
+                  <div className="space-y-0.5">
+                    <FormLabel className="cursor-pointer">Internal</FormLabel>
+                    <p className="text-sm text-muted-foreground">Tidak terlihat oleh klien</p>
+                  </div>
                 </FormItem>
               )}
             />

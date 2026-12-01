@@ -118,7 +118,7 @@ describe("ProjectFormModal (edit)", () => {
   it("prefills from the project and updates it", async () => {
     updateProjectAction.mockResolvedValue(project);
     renderWithProviders(<ProjectFormModal mode="edit" project={project} />);
-    expect(await screen.findByText("Edit Project")).toBeInTheDocument();
+    expect(await screen.findByText("Ubah Project")).toBeInTheDocument();
     expect(screen.getByLabelText("Kode")).toHaveValue("PRJ-1");
     expect(screen.getByTestId("project-start-date")).toHaveTextContent("01 Jan 2026");
     expect(screen.getByTestId("project-target-date")).toHaveTextContent("Pilih tanggal");

@@ -146,11 +146,11 @@ describe("milestone manage menu", () => {
     milestoneActions.deleteMilestoneAction.mockResolvedValue(undefined);
   });
 
-  it("Naik on the second milestone reorders as [m2, m1, m3]", async () => {
+  it("Pindah ke atas on the second milestone reorders as [m2, m1, m3]", async () => {
     const user = userEvent.setup();
     renderPage();
     await openMenu(user, "Bangun");
-    await user.click(await screen.findByRole("menuitem", { name: "Naik" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Pindah ke atas" }));
     await waitFor(() =>
       expect(milestoneActions.reorderMilestonesAction).toHaveBeenCalledWith("p1", [
         "m2",
@@ -160,16 +160,16 @@ describe("milestone manage menu", () => {
     );
   });
 
-  it("hides Naik on the first and Turun on the last", async () => {
+  it("hides Pindah ke atas on the first and Pindah ke bawah on the last", async () => {
     const user = userEvent.setup();
     renderPage();
     await openMenu(user, "Desain");
-    expect(screen.queryByRole("menuitem", { name: "Naik" })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Turun" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Pindah ke atas" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Pindah ke bawah" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await openMenu(user, "Rilis");
-    expect(screen.queryByRole("menuitem", { name: "Turun" })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Naik" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Pindah ke bawah" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Pindah ke atas" })).toBeInTheDocument();
   });
 
   it("Ajukan persetujuan calls submitMilestoneAction", async () => {
@@ -189,7 +189,7 @@ describe("milestone manage menu", () => {
     const user = userEvent.setup();
     renderPage();
     await openMenu(user, "Desain");
-    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Ubah" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Ajukan persetujuan" })).not.toBeInTheDocument();
   });
 

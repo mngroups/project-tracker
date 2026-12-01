@@ -71,10 +71,10 @@ export function ApprovalModal({ project }: { project: Project }) {
       <Form {...form}>
         <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
           {milestone?.description && (
-            <p className="text-sm break-words text-muted-foreground">{milestone.description}</p>
+            <p className="break-words text-muted-foreground">{milestone.description}</p>
           )}
           {tasks.length > 0 && (
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-1">
               {tasks.map((t) => (
                 <li key={t.id} className="flex min-w-0 gap-2">
                   <span aria-hidden>{t.status === "done" ? "✓" : "○"}</span>
@@ -83,7 +83,13 @@ export function ApprovalModal({ project }: { project: Project }) {
               ))}
             </ul>
           )}
-          <FloatingTextarea control={form.control} name="note" label="Catatan" maxChars={1000} />
+          <div className="space-y-2">
+            <h3 className="font-medium">Catatan revisi / persetujuan</h3>
+            <p className="text-sm text-muted-foreground">
+              Catatan wajib diisi jika Anda meminta revisi; opsional saat menyetujui.
+            </p>
+            <FloatingTextarea control={form.control} name="note" label="Catatan" maxChars={1000} />
+          </div>
           <StickyFormFooter surface="modal" className="flex justify-end gap-3 pt-2">
             <Button
               type="button"

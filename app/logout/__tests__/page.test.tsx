@@ -9,8 +9,8 @@ const { default: LogoutPage } = await import("../page");
 describe("/logout page", () => {
   it("asks for confirmation", async () => {
     render(await LogoutPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Konfirmasi logout")).toBeInTheDocument();
-    expect(screen.getByTestId("logout-submit-button")).toHaveTextContent("Logout");
+    expect(screen.getByText("Konfirmasi keluar")).toBeInTheDocument();
+    expect(screen.getByTestId("logout-submit-button")).toHaveTextContent("Keluar");
   });
 
   it("explains an expired session and wipes drafts on submit", async () => {

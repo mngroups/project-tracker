@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger, StatusLabel } from
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { ProjectProgress } from "@/features/projects/components/project-progress";
-import { formatProjectDate } from "@/features/projects/helpers/format-date";
+import { formatProjectDate, formatProjectDay } from "@/features/projects/helpers/format-date";
 import type { Milestone, Task } from "@/features/projects/schema";
 
 import { TaskRow } from "./task-row";
@@ -64,7 +64,7 @@ export function MilestoneItem({
               <StatusLabel tone={MILESTONE_STATUS_TONE[milestone.status]}>
                 {MILESTONE_STATUS_LABEL[milestone.status]}
               </StatusLabel>
-              {milestone.due_date && <span>{formatProjectDate(milestone.due_date)}</span>}
+              {milestone.due_date && <span>Tenggat {formatProjectDate(milestone.due_date)}</span>}
             </span>
           </span>
           <ChevronDown className="mt-1 size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
@@ -72,23 +72,21 @@ export function MilestoneItem({
         <ProjectProgress value={milestone.progress} />
         <CollapsibleContent className="space-y-3">
           {milestone.description && (
-            <p className="text-sm break-words text-muted-foreground">{milestone.description}</p>
+            <p className="break-words text-muted-foreground">{milestone.description}</p>
           )}
           {milestone.decision_note && (
-            <div className="rounded-md border bg-muted/40 p-3 text-sm">
+            <div className="rounded-md border bg-muted/40 p-3">
               <p className="break-words">{milestone.decision_note}</p>
               {milestone.decided_by_name && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {milestone.decided_by_name}
-                  {milestone.decided_at
-                    ? ` · ${formatProjectDate(milestone.decided_at.slice(0, 10))}`
-                    : ""}
+                  {milestone.decided_at ? ` · ${formatProjectDay(milestone.decided_at)}` : ""}
                 </p>
               )}
             </div>
           )}
           {tasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada task</p>
+            <p className="text-muted-foreground">Belum ada task</p>
           ) : (
             <ul className="divide-y">
               {tasks.map((t) => (

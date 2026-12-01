@@ -27,7 +27,7 @@ const STATUS_OPTIONS = [
   ...PROJECT_STATUSES.map((value) => ({ label: PROJECT_STATUS_LABEL[value], value })),
 ];
 const HEALTH_OPTIONS = [
-  { label: "Semua kesehatan", value: ALL },
+  { label: "Semua kondisi", value: ALL },
   ...PROJECT_HEALTHS.map((value) => ({ label: PROJECT_HEALTH_LABEL[value], value })),
 ];
 
@@ -78,7 +78,7 @@ export function ProjectFilters({
 
   return (
     <Form {...form}>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <ListSearchInput value={search} onChange={onSearch} label="Cari kode atau nama" />
         <FloatingSelect
           control={form.control}
@@ -92,7 +92,7 @@ export function ProjectFilters({
         <FloatingSelect
           control={form.control}
           name="health"
-          label="Kesehatan"
+          label="Kondisi"
           options={HEALTH_OPTIONS}
           onOptionSelect={({ value }) =>
             onChange({ health: value === ALL ? undefined : (value as ProjectHealth) })

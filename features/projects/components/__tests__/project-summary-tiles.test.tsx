@@ -31,9 +31,15 @@ describe("ProjectSummaryTiles", () => {
       within(screen.getByTestId("summary-awaiting_approval")).getByText("4")
     ).toBeInTheDocument();
     expect(screen.getByText("Menunggu persetujuan")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("summary-completed")).getByText("Selesai")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Sesuai jadwal")).toBeInTheDocument();
+    expect(screen.getByText("Berisiko")).toBeInTheDocument();
+    expect(screen.getByText("Bermasalah")).toBeInTheDocument();
   });
 
-  it("uses a 2 column grid below md and 5 from md", async () => {
+  it("uses a 2 column grid below md, 3 from md and 6 from xl", async () => {
     getProjectSummaryAction.mockResolvedValue({
       total: 0,
       on_track: 0,
@@ -44,12 +50,14 @@ describe("ProjectSummaryTiles", () => {
     });
     renderWithProviders(<ProjectSummaryTiles />);
     const grid = (await screen.findByTestId("summary-total")).parentElement;
-    expect(grid).toHaveClass("grid-cols-2", "md:grid-cols-5");
+    expect(grid).toHaveClass("grid-cols-2", "md:grid-cols-3", "xl:grid-cols-6");
   });
 
   it("shows dashes when the summary fails", async () => {
     getProjectSummaryAction.mockRejectedValue(new Error("x"));
     renderWithProviders(<ProjectSummaryTiles />);
-    expect(await within(await screen.findByTestId("summary-total")).findByText("-")).toBeVisible();
+    expect(await screen.findByText("Gagal memuat ringkasan")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+    expect(screen.queryByTestId("summary-total")).not.toBeInTheDocument();
   });
 });

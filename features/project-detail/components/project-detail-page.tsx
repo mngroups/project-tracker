@@ -47,7 +47,7 @@ export function ProjectDetailPage({ id }: { id: string }) {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-6 md:space-y-8">
       <ProjectHeader project={project} />
       <ApprovalBanner project={project} onShowMilestones={setTab} />
       <ProjectTabs value={tab} onChange={setTab} />

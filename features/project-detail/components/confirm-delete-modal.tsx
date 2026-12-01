@@ -30,8 +30,8 @@ export function ConfirmDeleteModal({ project }: { project: Project }) {
       title={isMilestone ? "Hapus milestone?" : "Hapus task?"}
       description={
         isMilestone
-          ? `${name ?? "Milestone"} beserta semua task di dalamnya akan dihapus.`
-          : `${name ?? "Task"} akan dihapus.`
+          ? `${name ?? "Milestone"} beserta semua task di dalamnya akan dihapus. Tindakan ini tidak dapat dibatalkan.`
+          : `${name ?? "Task"} akan dihapus. Tindakan ini tidak dapat dibatalkan.`
       }
       variant="danger"
       confirmLabel="Hapus"

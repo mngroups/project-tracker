@@ -69,7 +69,7 @@ describe("OverviewTab", () => {
     expect(screen.getByTestId("next-milestone")).toHaveTextContent("Pengembangan");
     expect(screen.getByTestId("next-milestone")).toHaveTextContent("Perlu revisi");
     expect(screen.getByTestId("task-count")).toHaveTextContent("2/3");
-    expect(screen.getByTestId("task-count")).toHaveTextContent("1 masih berjalan");
+    expect(screen.getByTestId("task-count")).toHaveTextContent("1 belum selesai");
     expect(screen.getByTestId("time-left")).toHaveTextContent("hari lagi");
     expect(screen.getByTestId("time-left")).toHaveTextContent("Target 1 Jan 2999");
   });

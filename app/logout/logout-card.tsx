@@ -16,7 +16,7 @@ export function LogoutCard({
     <AuthLayout>
       <AuthCard className="text-center">
         <AuthCardTitle>
-          {isSessionExpired ? "Sesi Anda telah berakhir" : "Konfirmasi logout"}
+          {isSessionExpired ? "Sesi Anda telah berakhir" : "Konfirmasi keluar"}
         </AuthCardTitle>
         <p className="mb-6 text-sm leading-6 text-muted-foreground">
           {isSessionExpired
@@ -26,7 +26,7 @@ export function LogoutCard({
         {/* Unsent modal drafts belong to this session; the next user of the tab sees none. */}
         <form method="post" action={formAction} onSubmit={clearAllFormDrafts}>
           <Button className="w-full" type="submit" size="lg" data-testid="logout-submit-button">
-            {isSessionExpired ? "Masuk kembali" : "Logout"}
+            {isSessionExpired ? "Masuk kembali" : "Keluar"}
           </Button>
         </form>
       </AuthCard>

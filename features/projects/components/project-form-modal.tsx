@@ -100,7 +100,7 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
       // Opening goes through the URL, so the modal only ever reports a close. Batal and ×
       // also land here: no `onCancel`, or the close (history.back) would run twice.
       onOpenChange={close}
-      title={mode === "edit" ? "Edit Project" : "Buat Project"}
+      title={mode === "edit" ? "Ubah Project" : "Tambah Project"}
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
@@ -110,7 +110,12 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
     >
       <Form {...form}>
         <form onSubmit={submit} className="space-y-4">
-          <FloatingInput control={form.control} name="code" label="Kode" />
+          <FloatingInput
+            control={form.control}
+            name="code"
+            label="Kode"
+            placeholder="contoh: PRO-01"
+          />
           <FloatingInput control={form.control} name="name" label="Nama" />
           <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -123,7 +128,7 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
             <FloatingSelect
               control={form.control}
               name="health"
-              label="Kesehatan"
+              label="Kondisi"
               options={HEALTH_OPTIONS}
             />
             <FormDatePicker

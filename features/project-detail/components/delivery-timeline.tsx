@@ -48,13 +48,13 @@ function Step({ milestone, state }: { milestone: Milestone; state: StepState }) 
       <div className="min-w-0 space-y-1">
         <p
           className={cn(
-            "line-clamp-2 text-sm break-words",
+            "line-clamp-2 break-words",
             state === "upcoming" ? "text-muted-foreground" : "font-medium"
           )}
         >
           {milestone.title}
         </p>
-        <p className="text-xs text-muted-foreground">{formatProjectDate(milestone.due_date)}</p>
+        <p className="text-sm text-muted-foreground">{formatProjectDate(milestone.due_date)}</p>
         {state !== "upcoming" && (
           <StatusLabel tone={MILESTONE_STATUS_TONE[milestone.status]}>
             {MILESTONE_STATUS_LABEL[milestone.status]}
@@ -76,13 +76,16 @@ export function DeliveryTimeline({ project }: { project: Project }) {
   return (
     <section
       aria-labelledby="delivery-timeline-title"
-      className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 md:p-6"
+      className="min-w-0 space-y-4 rounded-2xl border bg-card p-5 md:p-6"
     >
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-        <h2 id="delivery-timeline-title" className="text-sm font-semibold">
+        <h2
+          id="delivery-timeline-title"
+          className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+        >
           Timeline pengiriman
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           {project.milestone_done_count} dari {project.milestone_count} milestone disetujui
         </p>
       </div>
@@ -99,7 +102,7 @@ export function DeliveryTimeline({ project }: { project: Project }) {
       </div>
 
       {milestones.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Belum ada milestone</p>
+        <p className="text-muted-foreground">Belum ada milestone</p>
       ) : (
         <ol
           // Mobile: a vertical list (no sideways scroll at 360px). Desktop: one column per step.

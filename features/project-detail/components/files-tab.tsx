@@ -88,7 +88,7 @@ export function FilesTab({ project }: { project: Project }) {
   const busy = submitting || queue.isUploading;
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-6">
       {canUpload && (
         <div className="space-y-3">
           <FileUploadDropzone
@@ -109,14 +109,17 @@ export function FilesTab({ project }: { project: Project }) {
           {files.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               {canSeeInternal ? (
-                <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
-                  <Checkbox
-                    checked={internal}
-                    onCheckedChange={(v) => setInternal(v === true)}
-                    className="size-5"
-                  />
-                  Internal
-                </label>
+                <div className="flex min-h-10 flex-wrap items-center gap-x-3">
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <Checkbox
+                      checked={internal}
+                      onCheckedChange={(v) => setInternal(v === true)}
+                      className="size-5"
+                    />
+                    Internal
+                  </label>
+                  <span className="text-sm text-muted-foreground">Tidak terlihat oleh klien</span>
+                </div>
               ) : (
                 <span />
               )}
@@ -149,14 +152,14 @@ export function FilesTab({ project }: { project: Project }) {
           onDelete={(id) => openModal(CONFIRM_DELETE_FILE_MODAL, id)}
         />
       ) : (
-        <p className="py-6 text-center text-sm text-muted-foreground">Belum ada file</p>
+        <p className="py-6 text-center text-muted-foreground">Belum ada file</p>
       )}
 
       <DynamicModal
         open={!!modal}
         onOpenChange={closeModal}
         title="Hapus file?"
-        description={`${target?.file_name ?? "File"} akan dihapus.`}
+        description={`${target?.file_name ?? "File"} akan dihapus. Tindakan ini tidak dapat dibatalkan.`}
         variant="danger"
         confirmLabel="Hapus"
         loading={remove.isPending}

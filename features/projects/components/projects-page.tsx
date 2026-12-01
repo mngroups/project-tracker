@@ -4,6 +4,7 @@ import { useCan } from "@mono/auth/react";
 import { useIsMobile } from "@mono/hooks";
 import { useModalToggle } from "@mono/hooks/next";
 import {
+  Button,
   CardSummary,
   DataTable,
   MobileCardList,
@@ -13,9 +14,9 @@ import {
   type TableColumn,
   TableEmptyState,
 } from "@mono/ui";
-import { Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { formatProjectDate } from "../helpers/format-date";
 import { useProjects } from "../hooks/use-projects";
@@ -37,11 +38,20 @@ import { ProjectSummaryTiles } from "./project-summary-tiles";
 
 const PAGE_SIZE = 10;
 
-function ProjectLink({ project }: { project: ProjectListItem }) {
+function ProjectName({ project }: { project: ProjectListItem }) {
+  return <span className="min-w-0 font-medium break-words text-foreground">{project.name}</span>;
+}
+
+const DETAIL_LABEL = "Lihat detail";
+
+function DetailButton({ project }: { project: ProjectListItem }) {
   return (
-    <Link href={`/projects/${project.id}`} className="min-w-0 hover:underline">
-      <span className="min-w-0 font-medium break-words text-foreground">{project.name}</span>
-    </Link>
+    <Button asChild variant="outline" size="sm" className="min-h-10">
+      <Link href={`/projects/${project.id}`} aria-label={`${DETAIL_LABEL} ${project.name}`}>
+        <Eye />
+        {DETAIL_LABEL}
+      </Link>
+    </Button>
   );
 }
 
@@ -59,17 +69,30 @@ function TargetDate({ project }: { project: ProjectListItem }) {
 }
 
 const COLUMNS: TableColumn<ProjectListItem>[] = [
-  { id: "code", header: "Kode", cell: (p) => <span className="font-mono text-xs">{p.code}</span> },
-  { id: "name", header: "Nama", minWidth: 200, cell: (p) => <ProjectLink project={p} /> },
-  { id: "health", header: "Kesehatan", cell: (p) => <Health health={p.health} /> },
+  { id: "code", header: "Kode", cell: (p) => <span className="font-mono">{p.code}</span> },
+  {
+    id: "name",
+    header: "Nama",
+    minWidth: 200,
+    width: 320,
+    cell: (p) => <ProjectName project={p} />,
+  },
+  { id: "health", header: "Kondisi", cell: (p) => <Health health={p.health} /> },
   { id: "status", header: "Status", cell: (p) => PROJECT_STATUS_LABEL[p.status] },
   {
     id: "progress",
     header: "Progres",
     minWidth: 160,
+    horizontalAlign: "right",
     cell: (p) => <ProjectProgress value={p.progress} />,
   },
   { id: "target_date", header: "Target", cell: (p) => <TargetDate project={p} /> },
+  {
+    id: "actions",
+    header: "Aksi",
+    horizontalAlign: "right",
+    cell: (p) => <DetailButton project={p} />,
+  },
 ];
 
 function parseFilters(params: URLSearchParams) {
@@ -95,11 +118,12 @@ function writeParams(patch: Record<string, string | number | undefined>) {
 
 export function ProjectsPage() {
   const isMobile = useIsMobile();
+  const router = useRouter();
   const canManage = useCan("project:manage");
   const [, setFormOpen] = useModalToggle("project-form");
   const { page, search, status, health } = parseFilters(useSearchParams());
 
-  const { data, isLoading, isError } = useProjects({
+  const { data, isLoading, isError, refetch } = useProjects({
     page,
     page_size: PAGE_SIZE,
     ...(search && { search }),
@@ -112,13 +136,52 @@ export function ProjectsPage() {
   const onFilterChange = (patch: Partial<ProjectFilterValues>) =>
     writeParams({ ...patch, page: undefined });
 
+  const hasFilters = Boolean(search || status || health);
+
   let body: React.ReactNode;
   if (isLoading) {
     body = <ProjectListSkeleton rows={PAGE_SIZE} />;
   } else if (isError) {
-    body = <TableEmptyState message="Gagal memuat project" />;
+    body = (
+      <div className="space-y-3 py-6 text-center">
+        <TableEmptyState message="Gagal memuat project" />
+        <Button variant="outline" className="min-h-10" onClick={() => refetch()}>
+          Coba lagi
+        </Button>
+      </div>
+    );
+  } else if (items.length === 0 && hasFilters) {
+    body = (
+      <div className="space-y-3 py-6 text-center">
+        <TableEmptyState message="Tidak ada project yang cocok dengan filter" />
+        <Button
+          variant="outline"
+          className="min-h-10"
+          onClick={() =>
+            writeParams({
+              search: undefined,
+              status: undefined,
+              health: undefined,
+              page: undefined,
+            })
+          }
+        >
+          Hapus filter
+        </Button>
+      </div>
+    );
   } else if (items.length === 0) {
-    body = <TableEmptyState message="Belum ada project" />;
+    body = (
+      <div className="space-y-3 py-6 text-center">
+        <TableEmptyState message="Belum ada project" />
+        {canManage && (
+          <Button className="min-h-10" onClick={() => setFormOpen(true)}>
+            <Plus />
+            Tambah project
+          </Button>
+        )}
+      </div>
+    );
   } else if (isMobile) {
     body = (
       <MobileCardList
@@ -129,12 +192,18 @@ export function ProjectsPage() {
             collapsible={false}
             header={
               <CardSummary
-                title={<ProjectLink project={p} />}
+                title={<ProjectName project={p} />}
                 subtitle={<span className="break-words">{p.code}</span>}
               />
             }
+            action={{
+              label: DETAIL_LABEL,
+              icon: <Eye className="size-4" />,
+              onClick: () => router.push(`/projects/${p.id}`),
+              testId: `project-detail-${p.id}`,
+            }}
             rows={[
-              { label: "Kesehatan", value: <Health health={p.health} /> },
+              { label: "Kondisi", value: <Health health={p.health} /> },
               { label: "Status", value: PROJECT_STATUS_LABEL[p.status] },
               { label: "Progres", value: <ProjectProgress value={p.progress} /> },
               { label: "Target", value: <TargetDate project={p} /> },
@@ -154,6 +223,7 @@ export function ProjectsPage() {
       <DataTable
         columns={COLUMNS}
         data={items}
+        freezeRightColCount={1}
         pagination={{
           total,
           current: page,
@@ -165,14 +235,14 @@ export function ProjectsPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-6 md:space-y-8">
       <PageHeader
         title="Project"
-        subtitle="Pantau kesehatan dan progres project Anda"
+        subtitle="Pantau kondisi dan progres project Anda"
         linkComponent={Link}
         actions={[
           {
-            label: "Project Baru",
+            label: "Tambah Project",
             icon: <Plus className="size-4" />,
             hidden: !canManage,
             onClick: () => setFormOpen(true),

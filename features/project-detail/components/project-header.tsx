@@ -26,7 +26,7 @@ export function ProjectHeader({ project }: { project: Project }) {
         linkComponent={Link}
         actions={[
           {
-            label: "Edit",
+            label: "Ubah",
             icon: <Pencil className="size-4" />,
             hidden: !canManage,
             variant: "secondary",

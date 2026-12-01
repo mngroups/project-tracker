@@ -66,7 +66,7 @@ export function MilestoneFormModal({ project }: { project: Project }) {
     <DynamicModal
       open={open}
       onOpenChange={close}
-      title={milestone ? "Edit Milestone" : "Tambah Milestone"}
+      title={milestone ? "Ubah Milestone" : "Tambah Milestone"}
       testId="milestone-form-modal"
     >
       <Form {...form}>

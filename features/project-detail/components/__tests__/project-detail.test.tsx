@@ -126,17 +126,17 @@ describe("ProjectDetailPage", () => {
     expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "45");
   });
 
-  it("shows Edit only with project:manage and opens the prefilled form", async () => {
+  it("shows Ubah only with project:manage and opens the prefilled form", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Ubah" }));
     expect(await screen.findByDisplayValue(project.name)).toBeInTheDocument();
   });
 
-  it("hides Edit without project:manage", async () => {
+  it("hides Ubah without project:manage", async () => {
     renderPage(["project:view"]);
     await screen.findByRole("heading", { name: project.name });
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ubah" })).not.toBeInTheDocument();
   });
 
   it("switching tabs writes ?tab=milestone", async () => {

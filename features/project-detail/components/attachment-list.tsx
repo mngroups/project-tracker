@@ -1,8 +1,10 @@
 "use client";
 
 import { Button, StatusLabel } from "@mono/ui";
-import { formatDecimalIndonesian, formatWitaDateTime } from "@mono/utils";
+import { formatDecimalIndonesian } from "@mono/utils";
 import { Download, Trash2 } from "lucide-react";
+
+import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
 import type { Attachment } from "../schema";
 
@@ -33,12 +35,11 @@ export function AttachmentList({ items, downloadingId, onDownload, onDelete }: P
         <li key={a.id} className="flex min-w-0 items-start gap-3 p-3">
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 text-sm font-medium break-all">{a.file_name}</span>
+              <span className="min-w-0 font-medium break-all">{a.file_name}</span>
               {a.is_internal && <StatusLabel tone="default">Internal</StatusLabel>}
             </div>
             <p className="text-xs break-words text-muted-foreground">
-              {formatBytes(a.size)} · {a.uploaded_by_name ?? "-"} ·{" "}
-              {formatWitaDateTime(a.created_at, "DD MMM YYYY")}
+              {formatBytes(a.size)} · {a.uploaded_by_name ?? "-"} · {formatProjectDay(a.created_at)}
             </p>
           </div>
           <div className="flex shrink-0 gap-1">

@@ -42,7 +42,7 @@ export function MilestonesTab({
     setStatus.mutate({ taskId: task.id, status: task.status === "done" ? "todo" : "done" });
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="mx-auto max-w-4xl min-w-0 space-y-6 md:space-y-8">
       <Can perm="project:manage">
         <Button
           variant="outline"
@@ -54,7 +54,7 @@ export function MilestonesTab({
         </Button>
       </Can>
       {milestones.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Belum ada milestone</p>
+        <p className="py-6 text-center text-muted-foreground">Belum ada milestone</p>
       ) : (
         <ol className="min-w-0 pl-1.5">
           {milestones.map((m) => (

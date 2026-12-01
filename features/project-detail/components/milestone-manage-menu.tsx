@@ -73,16 +73,16 @@ export function MilestoneManageMenu({
             className="min-h-10"
             onSelect={() => openModal(MILESTONE_FORM_MODAL, milestone.id)}
           >
-            Edit
+            Ubah
           </DropdownMenuItem>
           {!isFirst && (
             <DropdownMenuItem className="min-h-10" onSelect={() => move(-1)}>
-              Naik
+              Pindah ke atas
             </DropdownMenuItem>
           )}
           {!isLast && (
             <DropdownMenuItem className="min-h-10" onSelect={() => move(1)}>
-              Turun
+              Pindah ke bawah
             </DropdownMenuItem>
           )}
           {canSubmit && (
@@ -104,7 +104,7 @@ export function MilestoneManageMenu({
   );
 }
 
-/** Edit / delete for one task row (PM only). */
+/** Ubah / hapus for one task row (PM only). */
 export function TaskManageMenu({ taskId, title }: { taskId: string; title: string }) {
   const { openModal } = useModalParam(MODES);
   return (
@@ -125,7 +125,7 @@ export function TaskManageMenu({ taskId, title }: { taskId: string; title: strin
             className="min-h-10"
             onSelect={() => openModal(TASK_FORM_MODAL, taskId)}
           >
-            Edit
+            Ubah
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"

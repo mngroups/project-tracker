@@ -48,7 +48,9 @@ export function AppShell({
         document.cookie = `${COOKIES.sidebarState}=${open}; path=/; max-age=31536000; samesite=lax`;
       }}
     >
-      <div className="p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6">{children}</div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
+        {children}
+      </div>
     </MonoAppShell>
   );
 }

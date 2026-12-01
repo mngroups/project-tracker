@@ -39,7 +39,7 @@ export function scheduleLabel(state: ScheduleState): string {
     case "overdue":
       return `Terlambat ${state.days} hari`;
     case "remaining":
-      return state.days === 0 ? "Jatuh tempo hari ini" : `${state.days} hari lagi`;
+      return state.days === 0 ? "Tenggat hari ini" : `${state.days} hari lagi`;
   }
 }
 
