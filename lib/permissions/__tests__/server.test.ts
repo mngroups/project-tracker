@@ -12,9 +12,8 @@ vi.mock("@/features/auth/actions/auth-check.actions", () => ({ getAuthCheckActio
 const listOrgs = vi.fn();
 vi.mock("@/lib/session", () => ({ hasSession, authFlow: { listOrgs } }));
 
-const { can, canAccessRoute, getActiveOrg, getPermissions, resolveLandingRoute } = await import(
-  "../server"
-);
+const { can, canAccessRoute, getActiveOrg, getPermissions, getViewerId, resolveLandingRoute } =
+  await import("../server");
 
 // The gate's own rules are tested in @mono/auth; this checks the app's wiring:
 // /v1/auth/check as the source, ROUTE_PERMISSIONS as the map, menu order as landing order.
@@ -69,6 +68,15 @@ describe("permissions/server", () => {
     getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: [], org });
     listOrgs.mockRejectedValue(new Error("down"));
     expect(await getActiveOrg()).toEqual({ org, orgCount: 1 });
+  });
+
+  it("exposes the viewer id, or null when signed out or the check fails", async () => {
+    getAuthCheckAction.mockResolvedValue({ user_id: "u7", permissions: [], org: null });
+    expect(await getViewerId()).toBe("u7");
+    getAuthCheckAction.mockRejectedValue(new Error("down"));
+    expect(await getViewerId()).toBeNull();
+    hasSession.mockResolvedValue(false);
+    expect(await getViewerId()).toBeNull();
   });
 
   it("lets a session-expiry redirect through", async () => {

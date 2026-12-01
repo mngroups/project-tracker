@@ -12,6 +12,7 @@ const server = {
   getPermissions: vi.fn(),
   resolveLandingRoute: vi.fn(),
   getActiveOrg: vi.fn(),
+  getViewerId: vi.fn(),
 };
 vi.mock("@/lib/permissions/server", () => server);
 vi.mock("@/features/auth/components/protected-page", () => ({
@@ -47,6 +48,7 @@ describe("protected layout", () => {
     vi.clearAllMocks();
     server.getPermissions.mockResolvedValue(["project:view"]);
     server.resolveLandingRoute.mockResolvedValue("/projects");
+    server.getViewerId.mockResolvedValue("u1");
     server.getActiveOrg.mockResolvedValue({ org: { id: "o1", name: "PT A" }, orgCount: 2 });
   });
 

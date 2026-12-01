@@ -49,3 +49,9 @@ export const getActiveOrg = cache(async (): Promise<ActiveOrg> => {
   const orgCount = await orFallback(async () => (await authFlow.listOrgs()).length, 1);
   return { org, orgCount };
 });
+
+/** The signed-in user's id from the shared check; null when it is unreachable. */
+export const getViewerId = cache(async (): Promise<string | null> => {
+  if (!(await hasSession())) return null;
+  return orFallback(async () => (await getAuthCheck()).user_id, null);
+});

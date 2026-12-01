@@ -5,12 +5,14 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/features/app-shell/components/app-shell";
 import { RestrictedPage } from "@/features/app-shell/components/restricted-page";
 import ProtectedPage from "@/features/auth/components/protected-page";
+import { ViewerProvider } from "@/features/auth/components/viewer-provider";
 import { COOKIES } from "@/lib/app-config";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
   canAccessRoute,
   getActiveOrg,
   getPermissions,
+  getViewerId,
   resolveLandingRoute,
 } from "@/lib/permissions/server";
 
@@ -31,15 +33,18 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const allowed = !pathname || (await canAccessRoute(pathname));
   const permissions = await getPermissions();
   const hasAnyMenu = (await resolveLandingRoute()) !== null;
+  const userId = await getViewerId();
   const { org, orgCount } = await getActiveOrg();
 
   return (
     <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-      <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
-        <ProtectedPage>
-          {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
-        </ProtectedPage>
-      </AppShell>
+      <ViewerProvider userId={userId}>
+        <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
+          <ProtectedPage>
+            {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
+          </ProtectedPage>
+        </AppShell>
+      </ViewerProvider>
     </PermissionsProvider>
   );
 }
