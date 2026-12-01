@@ -32,14 +32,18 @@ export async function listActivitiesAction(projectId: string, page: number): Pro
 export async function markProjectSeenAction(projectId: string): Promise<void> {
   const res = await apiClient(
     `/v1/projects/${projectId}/seen`,
-    { method: "POST" },
+    { method: "POST", body: JSON.stringify({}) },
     nullResponseSchema
   );
   if (!res.success) throw new ApiError(res.message, res.code, res.code);
 }
 
 export async function markAllSeenAction(): Promise<void> {
-  const res = await apiClient("/v1/activities/seen", { method: "POST" }, nullResponseSchema);
+  const res = await apiClient(
+    "/v1/activities/seen",
+    { method: "POST", body: JSON.stringify({}) },
+    nullResponseSchema
+  );
   if (!res.success) throw new ApiError(res.message, res.code, res.code);
 }
 

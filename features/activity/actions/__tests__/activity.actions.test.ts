@@ -74,8 +74,14 @@ describe("activity actions", () => {
     apiClient.mockResolvedValue(ok(null));
     await a.markProjectSeenAction("p1");
     await a.markAllSeenAction();
-    expect(call(0)).toMatchObject({ path: "/v1/projects/p1/seen", opts: { method: "POST" } });
-    expect(call(1)).toMatchObject({ path: "/v1/activities/seen", opts: { method: "POST" } });
+    expect(call(0)).toMatchObject({
+      path: "/v1/projects/p1/seen",
+      opts: { method: "POST", body: "{}" },
+    });
+    expect(call(1)).toMatchObject({
+      path: "/v1/activities/seen",
+      opts: { method: "POST", body: "{}" },
+    });
   });
 
   it("gets insights and the latest update (nullable)", async () => {
