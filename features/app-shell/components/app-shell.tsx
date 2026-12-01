@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { APP_NAME, COOKIES } from "@/lib/app-config";
 
 import { MENU_ITEMS } from "../constants/menu-items";
@@ -18,6 +19,7 @@ export function AppShell({
   userName,
   org = null,
   orgCount = 0,
+  roleLabel,
 }: {
   children: ReactNode;
   defaultOpen: boolean;
@@ -25,6 +27,8 @@ export function AppShell({
   /** The token's active org; null shows the app name. */
   org?: Org | null;
   orgCount?: number;
+  /** Shown under the name in the sidebar footer. */
+  roleLabel?: string;
 }) {
   const pathname = usePathname();
   const { canAccessRoute } = usePermissions();
@@ -41,7 +45,8 @@ export function AppShell({
       pathname={pathname}
       linkComponent={Link}
       brand={<OrgSwitcher org={org} orgCount={orgCount} appName={APP_NAME} />}
-      user={{ name: userName }}
+      user={{ name: userName, description: roleLabel }}
+      headerActions={<NotificationBell />}
       onLogout={logout}
       defaultOpen={defaultOpen}
       onOpenChange={(open) => {

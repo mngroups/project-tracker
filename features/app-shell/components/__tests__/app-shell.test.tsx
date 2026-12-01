@@ -18,7 +18,16 @@ vi.mock("@mono/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mono/ui")>();
   return {
     ...actual,
-    AppShell: ({ menu, bottomNav, onLogout, onOpenChange, pathname, children }: AppShellProps) => (
+    AppShell: ({
+      menu,
+      bottomNav,
+      onLogout,
+      onOpenChange,
+      pathname,
+      user,
+      headerActions,
+      children,
+    }: AppShellProps) => (
       <div data-pathname={pathname}>
         <nav aria-label="Menu">
           {menu.map((item) => (
@@ -36,18 +45,24 @@ vi.mock("@mono/ui", async (importOriginal) => {
         <button type="button" onClick={() => onOpenChange?.(false)}>
           Ciutkan sidebar
         </button>
+        <p>{user?.description}</p>
+        <header>{headerActions}</header>
         {children}
       </div>
     ),
   };
 });
 
+vi.mock("@/features/notifications/components/notification-bell", () => ({
+  NotificationBell: () => <span>bell</span>,
+}));
+
 const { AppShell } = await import("../app-shell");
 
 function renderShell(permissions: string[] | null) {
   return render(
     <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-      <AppShell defaultOpen userName="budi">
+      <AppShell defaultOpen userName="budi" roleLabel="Klien">
         <p>page</p>
       </AppShell>
     </PermissionsProvider>
@@ -74,6 +89,12 @@ describe("AppShell", () => {
       "data-pathname",
       "/projects"
     );
+  });
+
+  it("passes the role label and the bell to the shell", () => {
+    renderShell(["project:view"]);
+    expect(screen.getByText("Klien")).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByText("bell")).toBeInTheDocument();
   });
 
   it("hides entries the user can't open", () => {

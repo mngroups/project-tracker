@@ -7,6 +7,7 @@ import { RestrictedPage } from "@/features/app-shell/components/restricted-page"
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ViewerProvider } from "@/features/auth/components/viewer-provider";
 import { COOKIES } from "@/lib/app-config";
+import { roleLabelOf } from "@/lib/permissions/role-label";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
   canAccessRoute,
@@ -39,7 +40,13 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   return (
     <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
       <ViewerProvider userId={userId}>
-        <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
+        <AppShell
+          defaultOpen={defaultOpen}
+          userName={userName}
+          org={org}
+          orgCount={orgCount}
+          roleLabel={permissions ? roleLabelOf(permissions) : undefined}
+        >
           <ProtectedPage>
             {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
           </ProtectedPage>

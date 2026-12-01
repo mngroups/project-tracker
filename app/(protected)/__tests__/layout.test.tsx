@@ -24,17 +24,20 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
     userName,
     org,
     orgCount,
+    roleLabel,
   }: {
     children: React.ReactNode;
     userName: string;
     org: { name: string } | null;
     orgCount: number;
+    roleLabel?: string;
   }) => (
     <div
       data-testid="app-shell"
       data-user-name={userName}
       data-org={org?.name ?? ""}
       data-org-count={orgCount}
+      data-role={roleLabel ?? ""}
     >
       {children}
     </div>
@@ -58,6 +61,17 @@ describe("protected layout", () => {
     const shell = screen.getByTestId("app-shell");
     expect(shell).toHaveAttribute("data-org", "PT A");
     expect(shell).toHaveAttribute("data-org-count", "2");
+  });
+
+  it("hands the role label to the shell, none when permissions are unknown", async () => {
+    headersGet.mockReturnValue(null);
+    server.getPermissions.mockResolvedValue(["project:manage"]);
+    const first = render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-role", "Project Manager");
+    first.unmount();
+    server.getPermissions.mockResolvedValue(null);
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-role", "");
   });
 
   it("renders an allowed page", async () => {
