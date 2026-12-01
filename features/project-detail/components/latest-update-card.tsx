@@ -14,13 +14,14 @@ import {
 } from "@mono/ui";
 import { MoreHorizontal, Pencil } from "lucide-react";
 import { relativeTime } from "@/features/activity/helpers/relative-time";
-import { useLatestUpdate } from "@/features/activity/hooks/use-activity";
+import { useLatestUpdate, useNotes } from "@/features/activity/hooks/use-activity";
 import type { NoteItem, WeeklyUpdateItem } from "@/features/activity/schema";
 import { formatWeekRange } from "@/features/projects/helpers/format-date";
 
 import { NOTE_DELETE_MODAL, NOTE_FORM_MODAL } from "./note-form-modal";
 
 const MODES = [NOTE_FORM_MODAL, NOTE_DELETE_MODAL] as const;
+const WEEK_MS = 7 * 24 * 3_600_000;
 const CAPTION = "text-xs font-medium tracking-wide text-muted-foreground uppercase";
 
 const MILESTONE_VERB: Record<string, string> = {
@@ -112,25 +113,31 @@ function Note({ note }: { note: NoteItem }) {
   );
 }
 
-/** "Update minggu ini": the week's PM notes (or the automatic summary) and chips. */
+/** "Update minggu ini": the last 7 days of PM notes above the latest automatic summary. */
 export function LatestUpdateCard({ projectId }: { projectId: string }) {
-  const { data: update, isLoading } = useLatestUpdate(projectId);
+  const { data: update, isLoading: updateLoading } = useLatestUpdate(projectId);
+  const { data: noteList, isLoading: notesLoading } = useNotes(projectId);
   const { openModal } = useModalParam(MODES);
 
-  if (isLoading) {
+  if (updateLoading || notesLoading) {
     return <Skeleton data-testid="latest-update-skeleton" className="h-40 w-full rounded-2xl" />;
   }
-  if (!update) return null;
-  const chipList = chips(update.summary);
+  const since = Date.now() - WEEK_MS;
+  const notes = (noteList?.items ?? [])
+    .filter((n) => new Date(n.created_at).getTime() >= since)
+    .sort((x, y) => new Date(y.created_at).getTime() - new Date(x.created_at).getTime());
+  if (!update && notes.length === 0) return null;
+  const chipList = update ? chips(update.summary) : [];
+  const range = update ? formatWeekRange(update.week_start) : null;
 
   return (
     <section className="min-w-0 space-y-4 rounded-2xl border bg-card p-5 md:p-6">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Update minggu ini</h2>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">
-            {formatWeekRange(update.week_start)}
-          </span>
+          {notes.length === 0 && range && (
+            <span className="text-sm text-muted-foreground">{range}</span>
+          )}
           <Can perm="project:manage">
             <Button
               variant="outline"
@@ -144,15 +151,19 @@ export function LatestUpdateCard({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      {update.notes.length > 0 ? (
+      {notes.length > 0 && (
         <div className="space-y-4">
-          {update.notes.map((note) => (
+          {notes.map((note) => (
             <Note key={note.id} note={note} />
           ))}
         </div>
-      ) : (
+      )}
+
+      {update && (
         <div className="min-w-0 space-y-1">
-          <p className={CAPTION}>Ringkasan otomatis</p>
+          <p className={CAPTION}>
+            {notes.length > 0 ? `Ringkasan otomatis · ${range}` : "Ringkasan otomatis"}
+          </p>
           <p className="break-words">{summarySentence(update.summary)}</p>
         </div>
       )}

@@ -7,7 +7,7 @@ import { DynamicModal, FloatingTextarea, Form } from "@mono/ui";
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 
-import { useLatestUpdate, useNoteMutations } from "@/features/activity/hooks/use-activity";
+import { useNoteMutations, useNotes } from "@/features/activity/hooks/use-activity";
 import { type NoteFormValues, noteFormSchema } from "@/features/activity/schema";
 
 import { FormActions } from "./form-actions";
@@ -23,8 +23,8 @@ export function NoteFormModal({ projectId }: { projectId: string }) {
   const { modal, closeModal } = useModalParam(MODES);
   const open = modal?.mode === NOTE_FORM_MODAL;
   const target = open ? modal.target : null;
-  const { data: latest } = useLatestUpdate(projectId);
-  const note = target ? latest?.notes.find((n) => n.id === target) : undefined;
+  const { data: noteList } = useNotes(projectId);
+  const note = target ? noteList?.items.find((n) => n.id === target) : undefined;
   const { create, update, remove } = useNoteMutations(projectId);
   const mutation = target ? update : create;
   const initial: NoteFormValues = note ? { body: note.body } : EMPTY;

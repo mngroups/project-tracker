@@ -7,9 +7,11 @@ import { renderWithProviders } from "@/test-utils/render";
 
 const getInsightsAction = vi.fn();
 const getLatestUpdateAction = vi.fn();
+const listNotesAction = vi.fn().mockResolvedValue({ items: [] });
 vi.mock("@/features/activity/actions/activity.actions", () => ({
   getInsightsAction,
   getLatestUpdateAction,
+  listNotesAction,
 }));
 vi.mock("@/features/home/actions/home.actions", () => ({ getHomeAction: vi.fn() }));
 vi.mock("@/features/notifications/hooks/use-notifications", () => ({
