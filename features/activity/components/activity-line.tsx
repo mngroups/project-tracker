@@ -13,7 +13,7 @@ import {
 import { formatWitaDateTime } from "@mono/utils";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { actorLabel, describeActivity } from "../helpers/describe-activity";
+import { actorLabel, describeActivity, payloadString } from "../helpers/describe-activity";
 import { relativeTime } from "../helpers/relative-time";
 import type { ActivityItem } from "../schema";
 
@@ -27,11 +27,19 @@ function initials(name: string): string {
 }
 
 /** One activity row: avatar, "<actor> sentence", optional detail, relative time. */
-export function ActivityLine({ item, viewerId }: { item: ActivityItem; viewerId?: string | null }) {
-  const [open, setOpen] = useState(false);
+export function ActivityLine({
+  item,
+  viewerId,
+  defaultOpen = true,
+}: {
+  item: ActivityItem;
+  viewerId?: string | null;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const sentence = describeActivity(item, viewerId);
-  const fileName = item.type === "file_uploaded" ? String(item.payload.file_name ?? "") : "";
-  const excerpt = item.type === "note_posted" ? String(item.payload.excerpt ?? "") : "";
+  const fileName = item.type === "file_uploaded" ? payloadString(item.payload, "file_name") : "";
+  const excerpt = item.type === "note_posted" ? payloadString(item.payload, "excerpt") : "";
   const text = fileName ? sentence.slice(0, sentence.length - fileName.length) : sentence;
 
   return (
@@ -57,7 +65,9 @@ export function ActivityLine({ item, viewerId }: { item: ActivityItem; viewerId?
                 {item.children.map((child) => (
                   <li key={child.id} className="flex min-w-0 items-start gap-2">
                     <Check className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
-                    <span className="min-w-0 break-words">{String(child.payload.title ?? "")}</span>
+                    <span className="min-w-0 break-words">
+                      {payloadString(child.payload, "title")}
+                    </span>
                   </li>
                 ))}
               </ul>

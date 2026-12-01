@@ -21,7 +21,7 @@ const toBody = (values: ProjectFormValues) =>
     start_date: values.start_date || null,
     target_date: values.target_date || null,
     // Omitted (undefined) leaves the PM untouched; "" clears it.
-    pm_name: values.pm_name === undefined ? undefined : values.pm_name || null,
+    pm_name: values.pm_name === undefined ? undefined : values.pm_name.trim() || null,
   });
 
 export async function listProjectsAction(params: ProjectListParams): Promise<ProjectList> {

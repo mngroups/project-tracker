@@ -50,6 +50,7 @@ describe("projects actions", () => {
     await createProjectAction({ ...values, pm_name: "Sari" });
     await createProjectAction(values);
     const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0].pm_name).toBeNull();
     expect(bodies[1].pm_name).toBeNull();
     expect(bodies[2].pm_name).toBe("Sari");
     expect(bodies[3]).not.toHaveProperty("pm_name");

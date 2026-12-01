@@ -30,10 +30,9 @@ export function useActivities(projectId: string) {
     queryKey: [...ACTIVITY_KEY, projectId],
     queryFn: ({ pageParam }) => listActivitiesAction(projectId, pageParam),
     initialPageParam: 1,
-    getNextPageParam: (_last, pages) => {
-      const loaded = pages.length * ACTIVITY_PAGE_SIZE;
-      return loaded < pages[0].total ? pages.length + 1 : undefined;
-    },
+    // Grouping shrinks a page's item count, so compare page numbers, not items.
+    getNextPageParam: (last, _pages, lastPageParam) =>
+      lastPageParam < Math.ceil(last.total / ACTIVITY_PAGE_SIZE) ? lastPageParam + 1 : undefined,
   });
 }
 

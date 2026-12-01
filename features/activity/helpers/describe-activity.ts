@@ -8,6 +8,11 @@ import {
 
 import type { ActivityItem } from "../schema";
 
+/** A payload value as text; anything that is not a string reads as "". */
+export function payloadString(payload: Record<string, unknown>, key: string): string {
+  const value = payload[key];
+  return typeof value === "string" ? value : "";
+}
 const str = (value: unknown): string => (typeof value === "string" ? value : "");
 const quoted = (title: string) => `“${title}”`;
 
