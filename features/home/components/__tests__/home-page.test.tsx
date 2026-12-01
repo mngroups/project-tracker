@@ -12,12 +12,6 @@ vi.mock("@/features/notifications/hooks/use-notifications", () => ({
   NOTIFICATIONS_KEY: ["notifications"],
 }));
 
-let mobile = false;
-vi.mock("@mono/hooks", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@mono/hooks")>()),
-  useIsMobile: () => mobile,
-}));
-
 const { HomePage } = await import("../home-page");
 
 const LONG_NAME = "Portal Klien ".repeat(12).trim().slice(0, 150).trim();
@@ -109,7 +103,6 @@ function renderPage(permissions: string[] = ["project:view", "project.milestone:
 describe("HomePage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mobile = false;
     getHomeAction.mockResolvedValue(home());
   });
 
@@ -137,10 +130,24 @@ describe("HomePage", () => {
     );
   });
 
-  it("uses the full-width label on mobile", async () => {
-    mobile = true;
+  it("labels each review link with its milestone and offers both CSS-switched captions", async () => {
     renderPage();
-    expect(await screen.findByRole("link", { name: "Tinjau sekarang" })).toBeInTheDocument();
+    const link = await screen.findByRole("link", { name: "Tinjau Desain UI & Prototipe" });
+    expect(link).toHaveAccessibleName(/^Tinjau .+/);
+    expect(link).toHaveTextContent("Tinjau");
+    expect(link).toHaveTextContent("Tinjau sekarang");
+  });
+
+  it("starts the updates in the first grid row for a non-approver", async () => {
+    renderPage(["project:view"]);
+    const updates = await screen.findByTestId("home-updates");
+    expect(updates).toHaveClass("md:row-start-1");
+    expect(updates).not.toHaveClass("md:row-start-2");
+  });
+
+  it("keeps the updates below the action list for an approver", async () => {
+    renderPage();
+    expect(await screen.findByTestId("home-updates")).toHaveClass("md:row-start-2");
   });
 
   it("hides the action section for a non-approver", async () => {
@@ -198,7 +205,6 @@ describe("HomePage", () => {
 
   it("links the whole card to the project and clamps a 150-char name", async () => {
     getHomeAction.mockResolvedValue(home({ projects: [project({ name: LONG_NAME })] }));
-    mobile = true;
     renderPage();
     const links = await screen.findAllByRole("link", { name: new RegExp(LONG_NAME.slice(0, 20)) });
     const link = links.find((l) => l.getAttribute("href") === "/projects/p1");

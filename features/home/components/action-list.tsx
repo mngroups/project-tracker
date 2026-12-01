@@ -1,6 +1,5 @@
 "use client";
 
-import { useIsMobile } from "@mono/hooks";
 import { Button } from "@mono/ui";
 import { ArrowRight, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
@@ -14,7 +13,6 @@ export const CAPTION = "text-xs font-medium tracking-wide text-muted-foreground 
 
 /** Milestones awaiting the approver; each card deep-links to the approval modal. */
 export function ActionList({ items }: { items: Home["awaiting"] }) {
-  const isMobile = useIsMobile();
   return (
     <section className="space-y-3" aria-labelledby="home-actions">
       <h2 id="home-actions" className={CAPTION}>
@@ -46,14 +44,11 @@ export function ActionList({ items }: { items: Home["awaiting"] }) {
               <Button asChild className="max-md:w-full">
                 <Link
                   href={`/projects/${item.project_id}?tab=milestone&modal=approval&target=${item.milestone_id}`}
+                  aria-label={`Tinjau ${item.milestone_title}`}
                 >
-                  {isMobile ? (
-                    "Tinjau sekarang"
-                  ) : (
-                    <>
-                      Tinjau <ArrowRight className="size-4" aria-hidden />
-                    </>
-                  )}
+                  <span className="max-md:hidden">Tinjau</span>
+                  <ArrowRight className="size-4 max-md:hidden" aria-hidden />
+                  <span className="md:hidden">Tinjau sekarang</span>
                 </Link>
               </Button>
             </li>

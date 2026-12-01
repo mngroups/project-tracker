@@ -12,7 +12,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
 const notifications = { data: undefined as unknown, isLoading: false };
 vi.mock("../../hooks/use-notifications", () => ({ useNotifications: () => notifications }));
 const home = { data: undefined as unknown };
-vi.mock("@/features/home/hooks/use-home", () => ({ useHome: () => home }));
+const useHome = vi.fn((_opts?: unknown) => home);
+vi.mock("@/features/home/hooks/use-home", () => ({ useHome }));
 const markSeen = vi.fn();
 const markAll = vi.fn();
 vi.mock("@/features/activity/hooks/use-activity", () => ({
@@ -69,6 +70,23 @@ describe("NotificationBell", () => {
     open();
     expect(screen.getByText("Tidak ada notifikasi baru")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tandai semua dibaca" })).not.toBeInTheDocument();
+  });
+
+  it("announces the unseen count in the trigger label", () => {
+    notifications.data = { items: [], unseen_count: 4 };
+    const view = setup();
+    expect(screen.getByRole("button", { name: "Notifikasi, 4 baru" })).toBeInTheDocument();
+    view.unmount();
+    notifications.data = { items: [], unseen_count: 25 };
+    setup();
+    expect(screen.getByRole("button", { name: "Notifikasi, 9+ baru" })).toBeInTheDocument();
+  });
+
+  it("only loads the home snapshot for managers", () => {
+    setup(["project:view"]);
+    expect(useHome).toHaveBeenLastCalledWith({ enabled: false });
+    setup(["project:manage"]);
+    expect(useHome).toHaveBeenLastCalledWith({ enabled: true });
   });
 
   it("shows the count and caps it at 9+", () => {

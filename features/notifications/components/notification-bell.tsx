@@ -83,7 +83,7 @@ export function NotificationBell() {
   const router = useRouter();
   const { data, isLoading } = useNotifications();
   const isManager = useCan("project:manage");
-  const { data: home } = useHome();
+  const { data: home } = useHome({ enabled: isManager });
   const markAll = useMarkAllSeen();
 
   const items = data?.items ?? [];
@@ -98,7 +98,16 @@ export function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Notifikasi" className="relative">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={
+            count > 0
+              ? `Notifikasi, ${count > MAX_BADGE ? `${MAX_BADGE}+` : count} baru`
+              : "Notifikasi"
+          }
+          className="relative"
+        >
           <Bell className="size-5" aria-hidden />
           {count > 0 && (
             <span

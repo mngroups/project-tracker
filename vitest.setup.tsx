@@ -80,8 +80,8 @@ vi.mock("next/navigation", async () => {
  * ------------------------------------------------------------------ */
 vi.mock("next/link", () => {
   return {
-    default: ({ href, children }: any) => (
-      <a href={href} data-testid="next-link">
+    default: ({ href, children, "aria-label": ariaLabel }: any) => (
+      <a href={href} aria-label={ariaLabel} data-testid="next-link">
         {children}
       </a>
     ),

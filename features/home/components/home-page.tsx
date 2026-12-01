@@ -2,6 +2,7 @@
 
 import { useCan } from "@mono/auth/react";
 import { Button } from "@mono/ui";
+import { cn } from "@mono/utils";
 
 import { greeting } from "@/features/activity/helpers/greeting";
 import { useMarkAllSeen } from "@/features/activity/hooks/use-activity";
@@ -66,12 +67,21 @@ export function HomePage({ userName }: { userName: string }) {
             <ActionList items={awaiting} />
           </div>
         )}
-        <div className="min-w-0 space-y-6 md:col-start-2 md:row-span-2 md:row-start-1">
+        <div
+          className={cn(
+            "min-w-0 space-y-6 md:col-start-2 md:row-start-1",
+            canApprove && "md:row-span-2"
+          )}
+        >
           <InsightStrip insights={data.insights} />
           <ProjectsOverview projects={data.projects} />
         </div>
         <section
-          className="min-w-0 space-y-3 md:col-start-1 md:row-start-2"
+          data-testid="home-updates"
+          className={cn(
+            "min-w-0 space-y-3 md:col-start-1",
+            canApprove ? "md:row-start-2" : "md:row-start-1"
+          )}
           aria-labelledby="home-updates"
         >
           <h2 id="home-updates" className={CAPTION}>
