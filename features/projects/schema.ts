@@ -73,6 +73,7 @@ export const projectListItemSchema = z.object({
   name: z.string(),
   status: projectStatusSchema,
   health: projectHealthSchema,
+  pm_name: z.string().nullable(),
   start_date: dateSchema,
   target_date: dateSchema,
   progress: z.number(),
@@ -130,6 +131,7 @@ export const projectFormSchema = z
     // "" means no date; the Server Action sends it as null.
     start_date: optionalDate,
     target_date: optionalDate,
+    pm_name: z.string().trim().max(100, "Maksimal 100 karakter").optional(),
   })
   .refine((v) => !v.start_date || !v.target_date || v.target_date >= v.start_date, {
     message: "Tanggal target harus setelah tanggal mulai",

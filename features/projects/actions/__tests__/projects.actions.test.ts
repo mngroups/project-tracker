@@ -18,6 +18,7 @@ const listItem = {
   name: "N",
   status: "planning",
   health: "on_track",
+  pm_name: null,
   start_date: null,
   target_date: null,
   progress: 0,
@@ -41,6 +42,18 @@ const values = {
 
 describe("projects actions", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("sends pm_name as null when blank and omits it when undefined", async () => {
+    apiClient.mockResolvedValue(ok(project, 201));
+    await createProjectAction({ ...values, pm_name: " " });
+    await createProjectAction({ ...values, pm_name: "" });
+    await createProjectAction({ ...values, pm_name: "Sari" });
+    await createProjectAction(values);
+    const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[1].pm_name).toBeNull();
+    expect(bodies[2].pm_name).toBe("Sari");
+    expect(bodies[3]).not.toHaveProperty("pm_name");
+  });
 
   it("lists with query params", async () => {
     const data = { items: [listItem], total: 1 };

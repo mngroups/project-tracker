@@ -22,6 +22,7 @@ const project = {
   description: "Deskripsi",
   status: "on_hold",
   health: "at_risk",
+  pm_name: null,
   start_date: "2026-01-01",
   target_date: null,
   progress: 0,

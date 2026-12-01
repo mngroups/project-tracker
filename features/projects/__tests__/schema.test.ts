@@ -76,6 +76,7 @@ describe("response schemas", () => {
       name: "N",
       status: "planning",
       health: "on_track",
+      pm_name: null,
       start_date: null,
       target_date: null,
       progress: 0,

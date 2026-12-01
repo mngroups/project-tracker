@@ -39,6 +39,7 @@ const base: Project = {
   description: "Portal untuk klien",
   status: "in_progress",
   health: "on_track",
+  pm_name: null,
   start_date: "2026-01-01",
   target_date: "2999-01-01",
   progress: 68,
