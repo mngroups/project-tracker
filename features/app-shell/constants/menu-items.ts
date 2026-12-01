@@ -1,5 +1,5 @@
 import type { AppShellItem } from "@mono/ui";
-import { FolderKanban } from "lucide-react";
+import { FolderKanban, Home } from "lucide-react";
 
 /**
  * Sidebar entries, top to bottom. The order is also the post-login landing
@@ -8,5 +8,6 @@ import { FolderKanban } from "lucide-react";
  * Gate an entry by adding its route to `lib/permissions/routes.ts::ROUTE_PERMISSIONS`.
  */
 export const MENU_ITEMS: AppShellItem[] = [
+  { label: "Beranda", href: "/beranda", icon: Home },
   { label: "Project", href: "/projects", icon: FolderKanban },
 ];

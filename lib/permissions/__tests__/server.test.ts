@@ -27,8 +27,9 @@ describe("permissions/server", () => {
     getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["project:view"] });
     expect(await getPermissions()).toEqual(["project:view"]);
     expect(await canAccessRoute("/projects")).toBe(true);
+    expect(await canAccessRoute("/beranda")).toBe(true);
     expect(await can("project:manage")).toBe(false);
-    expect(await resolveLandingRoute()).toBe("/projects");
+    expect(await resolveLandingRoute()).toBe("/beranda");
   });
 
   it("blocks a mapped route without its permission", async () => {

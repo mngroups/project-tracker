@@ -21,3 +21,20 @@ export function formatProjectDay(timestamp: string): string {
 export function formatProjectDateTime(timestamp: string): string {
   return `${formatProjectDay(timestamp)}, ${formatWitaDateTime(timestamp, "HH:mm")} WITA`;
 }
+
+/** `YYYY-MM-DD` → "18 Des" (no year). */
+export function formatShortDate(value: string): string {
+  const [, month, day] = value.split("-");
+  return `${Number(day)} ${MONTHS[Number(month) - 1]}`;
+}
+
+/** The week starting at `weekStart` (`YYYY-MM-DD`) as "16–22 Nov" or "30 Nov–6 Des". */
+export function formatWeekRange(weekStart: string): string {
+  const [y, m, d] = weekStart.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + 6)).toISOString().slice(0, 10);
+  const start = formatShortDate(weekStart);
+  const last = formatShortDate(end);
+  const [startDay, startMonth] = start.split(" ");
+  const [endDay, endMonth] = last.split(" ");
+  return startMonth === endMonth ? `${startDay}–${endDay} ${endMonth}` : `${start}–${last}`;
+}
