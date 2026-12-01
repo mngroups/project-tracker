@@ -7,6 +7,7 @@ import { RestrictedPage } from "@/features/app-shell/components/restricted-page"
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ViewerProvider } from "@/features/auth/components/viewer-provider";
 import { COOKIES } from "@/lib/app-config";
+import { getDisplayName } from "@/lib/display-name";
 import { roleLabelOf } from "@/lib/permissions/role-label";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
@@ -28,7 +29,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get(COOKIES.sidebarState)?.value !== "false";
-  const userName = cookieStore.get(COOKIES.username)?.value || "Pengguna";
+  const userName = (await getDisplayName()) ?? "Pengguna";
   // Set by proxy.ts: layouts can't read the pathname otherwise.
   const pathname = (await headers()).get("x-pathname") ?? "";
   const allowed = !pathname || (await canAccessRoute(pathname));
