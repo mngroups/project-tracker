@@ -35,19 +35,29 @@ export function NoteFormModal({ projectId }: { projectId: string }) {
     defaultValues: initial,
   });
 
-  // Reset on open (and once the note being edited has loaded), never on a plain refetch.
-  const seeded = useRef<string | null>(null);
+  // Seed once per target (and once the edited note loads, if still untouched).
+  // Reopening the same target keeps what was typed; only Batal/success clear it.
+  const { isDirty } = form.formState;
+  const seeded = useRef<{ target: string | null; loaded: boolean } | null>(null);
   useEffect(() => {
-    const key = open ? `${target ?? "new"}:${note ? "loaded" : "pending"}` : null;
-    if (key && key !== seeded.current) form.reset(note ? { body: note.body } : EMPTY);
-    seeded.current = key;
+    if (!open) return;
+    const prev = seeded.current;
+    const loaded = !!note;
+    const targetChanged = !prev || prev.target !== (target ?? null);
+    if (targetChanged || (loaded && !prev.loaded && !isDirty)) {
+      form.reset(note ? { body: note.body } : EMPTY);
+    }
+    seeded.current = { target: target ?? null, loaded };
   });
-  const { clearDraft } = useFormDraft(form, {
-    key: open ? `note-form:${projectId}:${target ?? "new"}` : null,
-  });
+  // The draft key stays put while closed: dropping it would erase the draft on an
+  // overlay/Escape dismissal.
+  const draftKey = useRef<string | null>(null);
+  if (open) draftKey.current = `note-form:${projectId}:${target ?? "new"}`;
+  const { clearDraft } = useFormDraft(form, { key: draftKey.current });
 
   const close = () => {
     clearDraft();
+    form.reset(initial);
     closeModal();
   };
 
@@ -62,7 +72,7 @@ export function NoteFormModal({ projectId }: { projectId: string }) {
     <>
       <DynamicModal
         open={open}
-        onOpenChange={close}
+        onOpenChange={() => closeModal()}
         title={target ? "Ubah Catatan" : "Tulis Catatan"}
         testId="note-form-modal"
       >

@@ -1,4 +1,5 @@
 import { PermissionsProvider } from "@mono/auth/react";
+import { readFormDraft } from "@mono/hooks/form-draft";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -167,6 +168,22 @@ describe("notes", () => {
         body: "Login SSO sudah selesai. Lagi",
       })
     );
+  });
+
+  it("keeps a typed draft when the modal is dismissed with the close button, and clears it on Batal", async () => {
+    const user = userEvent.setup();
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    // Earlier mocked back() calls leave the modal hook's in-flight flag set.
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    renderCard(["project:view", "project:manage"]);
+    await user.click(await screen.findByRole("button", { name: "Tulis catatan" }));
+    await user.type(await screen.findByLabelText("Catatan"), "Draf saya");
+    await waitFor(() => expect(readFormDraft("note-form:p1:new")).not.toBeNull());
+    await user.click(screen.getByRole("button", { name: /close|tutup/i }));
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(readFormDraft("note-form:p1:new")?.values).toEqual({ body: "Draf saya" });
+    await user.click(screen.getByRole("button", { name: "Batal" }));
+    expect(readFormDraft("note-form:p1:new")).toBeNull();
   });
 
   it("deletes a note after confirmation", async () => {
