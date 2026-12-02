@@ -48,6 +48,10 @@ describe("describeActivity", () => {
       { type: "target_date_changed", payload: { to: "2026-12-12" } },
       "mengubah target menjadi 12 Des 2026",
     ],
+    [
+      { type: "project_created_from_intake", payload: { company_name: "PT Uji" } },
+      "membuat project dari calon project",
+    ],
   ] as [Partial<ActivityItem>, string][])("%j", (over, expected) => {
     expect(describeActivity(make(over), "other")).toBe(expected);
   });

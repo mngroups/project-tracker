@@ -13,6 +13,7 @@ export const ACTIVITY_TYPES = [
   "project_status_changed",
   "project_health_changed",
   "target_date_changed",
+  "project_created_from_intake",
 ] as const;
 export const activityTypeSchema = z.enum(ACTIVITY_TYPES);
 export type ActivityType = z.infer<typeof activityTypeSchema>;

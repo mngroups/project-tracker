@@ -54,5 +54,7 @@ export function describeActivity(item: ActivityItem, _viewerId?: string | null):
     }
     case "target_date_changed":
       return `mengubah target menjadi ${formatProjectDate(str(p.to) || null)}`;
+    case "project_created_from_intake":
+      return "membuat project dari calon project";
   }
 }
