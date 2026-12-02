@@ -99,6 +99,39 @@ export function stepErrors(step: FormStep, answers: Answers): Record<string, str
   return out;
 }
 
+/** Index of the first step with a client-side error, or -1. */
+export const firstInvalidStep = (form: FormSpec, answers: Answers): number =>
+  form.steps.findIndex((s) => Object.keys(stepErrors(s, answers)).length > 0);
+
+export type ServerFieldError = {
+  id: string;
+  message: string;
+  /** For `answers.assets.<key>.link`: the checklist item whose link input is at fault. */
+  assetKey?: string;
+};
+
+/**
+ * Field errors of a 422 (`data.issues[].path` = `["answers", "<id>"]`, `"<id>_other"` or
+ * `["answers", "assets", "<key>", "link"]`) mapped to question ids. Unknown paths are skipped.
+ */
+export function serverFieldErrors(error: unknown, ids: string[]): ServerFieldError[] {
+  const data = (error as { data?: { issues?: unknown } } | null)?.data;
+  if (!Array.isArray(data?.issues)) return [];
+  const out: ServerFieldError[] = [];
+  for (const issue of data.issues as { path?: unknown; message?: unknown }[]) {
+    const [root, key, item, leaf] = Array.isArray(issue.path) ? issue.path.map(String) : [];
+    if (root !== "answers" || !key || typeof issue.message !== "string") continue;
+    const id = ids.includes(key) ? key : key.endsWith("_other") ? key.slice(0, -6) : "";
+    if (!ids.includes(id) || out.some((e) => e.id === id)) continue;
+    out.push({
+      id,
+      message: issue.message,
+      ...(leaf === "link" && item ? { assetKey: item } : {}),
+    });
+  }
+  return out;
+}
+
 /** Remaining minutes after `current` (zero-based) steps, rounded up, at least 1. */
 export const remainingMinutes = (form: FormSpec, current: number): number =>
   Math.max(

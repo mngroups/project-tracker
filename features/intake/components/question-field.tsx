@@ -36,12 +36,18 @@ function Help({ id, children }: { id: string; children?: ReactNode }) {
 
 function Group({ q, error, children }: { q: Question; error?: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 space-y-2" aria-describedby={q.help ? `${q.id}-help` : undefined}>
+    <fieldset
+      className="min-w-0 space-y-2"
+      aria-invalid={error ? true : undefined}
+      aria-describedby={
+        [q.help && `${q.id}-help`, error && `${q.id}-error`].filter(Boolean).join(" ") || undefined
+      }
+    >
       <legend className="mb-2 text-sm font-medium">{label(q)}</legend>
       {children}
       <Help id={q.id}>{q.help}</Help>
       {error && (
-        <p role="alert" className="px-1 text-xs text-destructive">
+        <p id={`${q.id}-error`} role="alert" className="px-1 text-xs text-destructive">
           {error}
         </p>
       )}

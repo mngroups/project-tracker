@@ -5,10 +5,12 @@ import { FORM, VALID_ANSWERS } from "@/test-utils/intake-form";
 import {
   answerParts,
   cleanAnswers,
+  firstInvalidStep,
   isHttpUrl,
   isVisible,
   questionError,
   remainingMinutes,
+  serverFieldErrors,
   stepErrors,
   visibleQuestions,
 } from "../form-spec";
@@ -170,5 +172,48 @@ describe("cleanAnswers", () => {
     expect(
       cleanAnswers(FORM, { target_launch: { flexible: false, date: "2027-01-01" } }).target_launch
     ).toEqual({ flexible: false, date: "2027-01-01" });
+  });
+});
+
+describe("serverFieldErrors / firstInvalidStep", () => {
+  const ids = all.map((x) => x.id);
+  const err = (issues: unknown) => ({ data: { issues } });
+  it("maps issue paths to question ids", () => {
+    expect(
+      serverFieldErrors(
+        err([
+          { path: ["answers", "email"], message: "Email tidak valid" },
+          { path: ["answers", "main_goals_other"], message: "Wajib" },
+          { path: ["answers", "assets", "logo", "link"], message: "Bukan URL" },
+          { path: ["answers", "email"], message: "duplikat" },
+          { path: ["answers", "nope"], message: "x" },
+          { path: ["body"], message: "x" },
+          { path: ["answers", "email"], message: 3 },
+          {},
+        ]),
+        ids
+      )
+    ).toEqual([
+      { id: "email", message: "Email tidak valid" },
+      { id: "main_goals", message: "Wajib" },
+      { id: "assets", message: "Bukan URL", assetKey: "logo" },
+    ]);
+  });
+  it("maps a nested asset link", () => {
+    expect(
+      serverFieldErrors(
+        err([{ path: ["answers", "assets", "logo", "link"], message: "Bukan URL" }]),
+        ["assets"]
+      )
+    ).toEqual([{ id: "assets", message: "Bukan URL", assetKey: "logo" }]);
+  });
+  it("returns nothing without issues", () => {
+    expect(serverFieldErrors(new Error("x"), ids)).toEqual([]);
+    expect(serverFieldErrors(null, ids)).toEqual([]);
+    expect(serverFieldErrors({ data: { issues: "x" } }, ids)).toEqual([]);
+  });
+  it("finds the first step with a client error", () => {
+    expect(firstInvalidStep(FORM, VALID_ANSWERS)).toBe(-1);
+    expect(firstInvalidStep(FORM, { ...VALID_ANSWERS, about_business: "" })).toBe(1);
   });
 });

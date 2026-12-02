@@ -10,8 +10,12 @@ import { toast } from "@/lib/toast";
 import { intakeErrorCopy } from "../helpers/error-copy";
 import {
   cleanAnswers,
+  firstInvalidStep,
+  isVisible,
   questionError,
   remainingMinutes,
+  type ServerFieldError,
+  serverFieldErrors,
   stepErrors,
   visibleQuestions,
 } from "../helpers/form-spec";
@@ -20,6 +24,10 @@ import type { Answers, IntakeFile, IntakeLinkView, Question } from "../schema";
 import { IntakeAttachmentsStep } from "./intake-attachments-step";
 import { QuestionField } from "./question-field";
 import { StepIndicator } from "./step-indicator";
+
+/** What the visitor typed for a question; a server error is shown until this changes. */
+const snapshotOf = (id: string, values: Answers) =>
+  JSON.stringify([values[id], values[`${id}_other`]]);
 
 /** Text-like answers start as "" and multi answers as [], so inputs are controlled from the start. */
 function withDefaults(questions: Question[], answers: Answers): FieldValues {
@@ -52,6 +60,9 @@ export function IntakeWizard({
   // Honeypot: real people never see it.
   const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverErrors, setServerErrors] = useState<
+    Record<string, { message: string; snapshot: string }>
+  >({});
   const save = useSaveIntakeDraft(token);
   const submit = useSubmitIntake(token);
 
@@ -63,26 +74,42 @@ export function IntakeWizard({
   const step = steps[stepIndex];
   const last = stepIndex === steps.length - 1;
 
+  const show = (found: Record<string, string>) => {
+    setErrors(found);
+    for (const [id, message] of Object.entries(found)) form.setError(id, { message });
+  };
+
+  /** Asset links must be http(s) before any draft save, or the API would reject the draft. */
+  const badAssetLinks = () => {
+    const values = form.getValues();
+    const bad = allQuestions.filter(
+      (q) => q.type === "checklist_assets" && isVisible(q, values) && questionError(q, values)
+    );
+    if (bad.length === 0) return false;
+    show(Object.fromEntries(bad.map((q) => [q.id, questionError(q, values)])));
+    const at = steps.findIndex((s) => s.questions.some((q) => q.id === bad[0].id));
+    setStep(at);
+    toast.error("Perbaiki tautan yang tidak valid");
+    return true;
+  };
+
   /** Draft saves are best-effort: a failure (e.g. the rate limit) never traps the visitor. */
-  const saveDraft = async (quiet: boolean) => {
-    if (!isInvite) return;
+  const saveDraft = async (quiet: boolean): Promise<boolean> => {
+    if (!isInvite) return true;
+    if (badAssetLinks()) return false;
     try {
       await save.mutateAsync(form.getValues());
       if (!quiet) toast.success("Draf tersimpan");
     } catch (error) {
       toast.error(intakeErrorCopy(error));
     }
+    return true;
   };
 
   const goTo = async (next: number) => {
-    await saveDraft(true);
+    if (!(await saveDraft(true))) return;
     setStep(next);
     window.scrollTo?.({ top: 0 });
-  };
-
-  const show = (found: Record<string, string>) => {
-    setErrors(found);
-    for (const [id, message] of Object.entries(found)) form.setError(id, { message });
   };
 
   const next = async () => {
@@ -95,12 +122,28 @@ export function IntakeWizard({
     await goTo(stepIndex + 1);
   };
 
+  /** Shows the API's per-field messages and jumps to the first step that has one. */
+  const showServerErrors = (fields: ServerFieldError[]) => {
+    const values = form.getValues();
+    const found: Record<string, { message: string; snapshot: string }> = {};
+    for (const f of fields) {
+      found[f.id] = { message: f.message, snapshot: snapshotOf(f.id, values) };
+      form.setError(f.assetKey ? `${f.id}.${f.assetKey}.link` : f.id, { message: f.message });
+    }
+    setServerErrors(found);
+    const at = steps.findIndex((s) => s.questions.some((q) => q.id in found));
+    setStep(at);
+    window.scrollTo?.({ top: 0 });
+    toast.error(fields[0].message);
+  };
+
   const send = async () => {
     const values = form.getValues();
-    // Earlier steps were validated on the way here; only the last one is left to check.
-    const found = stepErrors(step, values);
-    if (Object.keys(found).length > 0) {
-      show(found);
+    const failed = firstInvalidStep(spec, values);
+    /* v8 ignore next 5 -- @preserve defensive: every earlier step is validated on Lanjut */
+    if (failed >= 0) {
+      show(stepErrors(steps[failed], values));
+      setStep(failed);
       return;
     }
     try {
@@ -108,7 +151,12 @@ export function IntakeWizard({
       await submit.mutateAsync({ answers: cleaned, website });
       onSubmitted(cleaned);
     } catch (error) {
-      toast.error(intakeErrorCopy(error));
+      const fields = serverFieldErrors(
+        error,
+        allQuestions.map((q) => q.id)
+      );
+      if (fields.length > 0) showServerErrors(fields);
+      else toast.error(intakeErrorCopy(error));
     }
   };
 
@@ -116,7 +164,10 @@ export function IntakeWizard({
   // An error stays until the answer is fixed, then vanishes without waiting for "Lanjut".
   const errorOf = (id: string) => {
     const q = allQuestions.find((x) => x.id === id);
-    return errors[id] && q ? questionError(q, answers) : "";
+    const client = errors[id] && q ? questionError(q, answers) : "";
+    if (client) return client;
+    const server = serverErrors[id];
+    return server && server.snapshot === snapshotOf(id, answers) ? server.message : "";
   };
 
   return (

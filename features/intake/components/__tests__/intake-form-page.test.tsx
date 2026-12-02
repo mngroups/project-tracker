@@ -36,7 +36,10 @@ const view = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const ok = (data: unknown) => ({ ok: true, data });
-const fail = (status: number, message = "x") => ({ ok: false, error: { status, message } });
+const fail = (status: number, message = "x", data?: unknown) => ({
+  ok: false,
+  error: { status, message, data },
+});
 
 const field = (name: string) => screen.getByLabelText(new RegExp(`^${name}`));
 const type = (name: string, value: string) => userEvent.type(field(name), value);
@@ -92,6 +95,10 @@ describe("IntakeFormPage", () => {
     // Required validation per step: stays on step 1 and shows the messages.
     await lanjut();
     expect((await screen.findAllByText("Wajib diisi")).length).toBeGreaterThan(2);
+    // A chip group in error is flagged and points at its message.
+    const days = screen.getByRole("group", { name: "Hari terbaik *" });
+    expect(days).toHaveAttribute("aria-invalid", "true");
+    expect(days.getAttribute("aria-describedby")).toContain("meeting_days-error");
     expect(screen.queryByLabelText(/^Tentang bisnis/)).toBeNull();
     // An error vanishes once the answer is fixed.
     await userEvent.type(field("Nama bisnis"), "PT Maju");
@@ -192,6 +199,83 @@ describe("IntakeFormPage", () => {
       expect(toast.error).toHaveBeenCalledWith("Terlalu banyak percobaan, coba lagi sebentar lagi.")
     );
     expect(screen.getByRole("button", { name: /Kirim/ })).toBeInTheDocument();
+  }, 20_000);
+
+  it("maps a 422 to the field, jumps to its step and clears the message once it is edited", async () => {
+    getIntakeAction.mockResolvedValue(
+      ok(view({ kind: "invite", answers: VALID_ANSWERS, status: "draft" }))
+    );
+    saveIntakeDraftAction.mockResolvedValue(ok(view()));
+    submitIntakeAction.mockResolvedValue(
+      fail(422, "Data tidak valid", {
+        issues: [
+          { path: ["answers", "about_business"], message: "Terlalu pendek", in: "body" },
+          { path: ["answers", "zzz"], message: "diabaikan", in: "body" },
+        ],
+      })
+    );
+    renderWithProviders(<IntakeFormPage token="t" />);
+    for (let i = 0; i < 4; i += 1) {
+      await userEvent.click(await screen.findByRole("button", { name: /Lanjut/ }));
+    }
+    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+    // Back on the step with the field, with the API's message.
+    expect(await screen.findByLabelText(/^Tentang bisnis/)).toBeInTheDocument();
+    expect(await screen.findByText("Terlalu pendek")).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith("Terlalu pendek");
+    await userEvent.type(screen.getByLabelText(/^Tentang bisnis/), " lagi");
+    await waitFor(() => expect(screen.queryByText("Terlalu pendek")).toBeNull());
+  }, 20_000);
+
+  it("shows a 422 on a chip group until the choice changes", async () => {
+    getIntakeAction.mockResolvedValue(
+      ok(view({ kind: "invite", answers: VALID_ANSWERS, status: "draft" }))
+    );
+    saveIntakeDraftAction.mockResolvedValue(ok(view()));
+    submitIntakeAction.mockResolvedValue(
+      fail(422, "x", {
+        issues: [{ path: ["answers", "main_goals_other"], message: "Tulis tujuannya" }],
+      })
+    );
+    renderWithProviders(<IntakeFormPage token="t" />);
+    for (let i = 0; i < 4; i += 1) {
+      await userEvent.click(await screen.findByRole("button", { name: /Lanjut/ }));
+    }
+    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+    const goals = await screen.findByRole("group", { name: "Tujuan utama *" });
+    expect(goals).toHaveAttribute("aria-invalid", "true");
+    expect(within(goals).getByRole("alert")).toHaveTextContent("Tulis tujuannya");
+    await userEvent.click(within(goals).getByRole("checkbox", { name: "Brand image" }));
+    await waitFor(() => expect(within(goals).queryByRole("alert")).toBeNull());
+  }, 20_000);
+
+  it("does not save a draft or navigate while an asset link is not http(s)", async () => {
+    getIntakeAction.mockResolvedValue(
+      ok(view({ kind: "invite", answers: VALID_ANSWERS, status: "draft" }))
+    );
+    saveIntakeDraftAction.mockResolvedValue(ok(view()));
+    renderWithProviders(<IntakeFormPage token="t" />);
+    for (let i = 0; i < 3; i += 1) {
+      await userEvent.click(await screen.findByRole("button", { name: /Lanjut/ }));
+    }
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Logo" }));
+    await userEvent.type(screen.getByLabelText(/^Tautan Logo/), "javascript:alert(1)");
+    const saves = saveIntakeDraftAction.mock.calls.length;
+
+    for (const name of [/Kembali/, /Simpan draf/, /Lanjut/]) {
+      await userEvent.click(screen.getByRole("button", { name }));
+      expect(await screen.findAllByText(/diawali http/)).not.toHaveLength(0);
+      expect(screen.getByTestId("intake-dropzone")).toBeInTheDocument();
+      expect(saveIntakeDraftAction).toHaveBeenCalledTimes(saves);
+    }
+    expect(toast.error).toHaveBeenCalledWith("Perbaiki tautan yang tidak valid");
+
+    // Fixed: saving works again.
+    const input = screen.getByLabelText(/^Tautan Logo/);
+    await userEvent.clear(input);
+    await userEvent.type(input, "https://drive.test/logo");
+    await userEvent.click(screen.getByRole("button", { name: /Simpan draf/ }));
+    await waitFor(() => expect(saveIntakeDraftAction).toHaveBeenCalledTimes(saves + 1));
   }, 20_000);
 
   it("restores an invite draft, saves on step change and on the button, and uploads in the assets step", async () => {
