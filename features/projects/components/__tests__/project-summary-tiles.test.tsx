@@ -39,7 +39,7 @@ describe("ProjectSummaryTiles", () => {
     expect(screen.getByText("Bermasalah")).toBeInTheDocument();
   });
 
-  it("uses a 2 column grid below md, 3 from md and 6 from xl", async () => {
+  it("uses a 3 column grid below xl and 6 from xl", async () => {
     getProjectSummaryAction.mockResolvedValue({
       total: 0,
       on_track: 0,
@@ -50,7 +50,7 @@ describe("ProjectSummaryTiles", () => {
     });
     renderWithProviders(<ProjectSummaryTiles />);
     const grid = (await screen.findByTestId("summary-total")).parentElement;
-    expect(grid).toHaveClass("grid-cols-2", "md:grid-cols-3", "xl:grid-cols-6");
+    expect(grid).toHaveClass("grid-cols-3", "xl:grid-cols-6");
   });
 
   it("shows dashes when the summary fails", async () => {

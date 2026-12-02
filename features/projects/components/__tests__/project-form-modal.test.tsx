@@ -89,6 +89,8 @@ describe("ProjectFormModal (create)", () => {
         start_date: "",
         target_date: "",
         pm_name: "Rina",
+        pm_email: "",
+        pm_phone: "",
         template_id: "none",
       })
     );
@@ -133,6 +135,14 @@ describe("ProjectFormModal (create)", () => {
     fireEvent.click(save);
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kode project sudah dipakai"));
     expect(window.location.search).toContain("modal=project-form");
+  });
+
+  it("validates the PM email and WhatsApp number", async () => {
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    await userEvent.type(await screen.findByLabelText("Email PM"), "bukan-email");
+    await userEvent.type(screen.getByLabelText("WhatsApp PM"), "abc");
+    expect(await screen.findByText("Email tidak valid")).toBeVisible();
+    expect(screen.getByText("Nomor WhatsApp tidak valid")).toBeVisible();
   });
 
   it("blocks a target date before the start date", async () => {
@@ -199,6 +209,8 @@ describe("ProjectFormModal (edit)", () => {
         start_date: "2026-01-01",
         target_date: "",
         pm_name: "",
+        pm_email: "",
+        pm_phone: "",
       })
     );
   });

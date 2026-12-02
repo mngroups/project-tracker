@@ -74,6 +74,9 @@ export const projectListItemSchema = z.object({
   status: projectStatusSchema,
   health: projectHealthSchema,
   pm_name: z.string().nullable(),
+  // Optional: older API builds don't send them.
+  pm_email: z.string().nullable().optional(),
+  pm_phone: z.string().nullable().optional(),
   start_date: dateSchema,
   target_date: dateSchema,
   progress: z.number(),
@@ -132,6 +135,12 @@ export const projectFormSchema = z
     start_date: optionalDate,
     target_date: optionalDate,
     pm_name: z.string().trim().max(100, "Maksimal 100 karakter").optional(),
+    pm_email: z.union([z.literal(""), z.email("Email tidak valid")]).optional(),
+    pm_phone: z
+      .string()
+      .trim()
+      .regex(/^(\+?[0-9][0-9\s-]{7,19})?$/, "Nomor WhatsApp tidak valid")
+      .optional(),
     // Create only. NO_TEMPLATE means an empty project (a Select item can't hold "").
     template_id: z.string().optional(),
   })

@@ -66,7 +66,9 @@ export function ProjectDetailPage({ id }: { id: string }) {
     <div className="min-w-0 space-y-6 md:space-y-8">
       <ProjectHeader project={project} />
       <ApprovalBanner project={project} onShowMilestones={setTab} />
-      <ProjectTabs value={tab} onChange={setTab} unseenCount={unseen} />
+      <div className="sticky top-0 z-20 -mx-4 bg-background/90 px-4 backdrop-blur md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
+        <ProjectTabs value={tab} onChange={setTab} unseenCount={unseen} />
+      </div>
       {tab === "ringkasan" && <OverviewTab project={project} />}
       {tab === "aktivitas" && <ActivityTab projectId={project.id} />}
       {tab === "milestone" && (

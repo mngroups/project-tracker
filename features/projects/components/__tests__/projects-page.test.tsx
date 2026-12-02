@@ -1,7 +1,6 @@
 import { PermissionsProvider } from "@mono/auth/react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test-utils/render";
@@ -106,9 +105,13 @@ describe("ProjectsPage", () => {
     expect(title.closest("a")).toBeNull();
     // Cards, not the table: no column headers.
     expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
-    expect(screen.getByText("45%")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Lihat detail" }));
-    expect(useRouter().push).toHaveBeenCalledWith("/projects/p1");
+    expect(screen.getByRole("progressbar", { name: `Progres ${item.name}` })).toHaveTextContent(
+      "45%"
+    );
+    expect(screen.getByRole("link", { name: `Lihat detail ${item.name}` })).toHaveAttribute(
+      "href",
+      "/projects/p1"
+    );
   });
 
   it("shows the empty state with a create CTA for managers", async () => {

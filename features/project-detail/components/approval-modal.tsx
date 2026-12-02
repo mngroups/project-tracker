@@ -4,14 +4,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useFormDraft } from "@mono/hooks/form-draft";
 import { useModalParam } from "@mono/hooks/next";
 import { Button, DynamicModal, FloatingTextarea, Form, StickyFormFooter } from "@mono/ui";
-import { Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import type { Project } from "@/features/projects/schema";
 
+import { useAttachments, useDownloadAttachment } from "../hooks/use-attachments";
 import { useApproveMilestone, useRequestMilestoneChanges } from "../hooks/use-project-mutations";
 import { type ApprovalFormValues, approvalFormSchema } from "../schema";
+import { AttachmentList } from "./attachment-list";
+import { useFilePreview } from "./file-preview";
+
+const HEADING = "text-sm font-semibold";
 
 export const APPROVAL_MODAL = "approval";
 const MODES = [APPROVAL_MODAL] as const;
@@ -26,6 +31,21 @@ export function ApprovalModal({ project }: { project: Project }) {
   // A stale link or a concurrent decision must not allow deciding again.
   const decidable = milestone?.status === "awaiting_approval";
   const pending = approve.isPending || requestChanges.isPending;
+  const attachments = useAttachments(project.id);
+  const download = useDownloadAttachment(project.id);
+  const files = (attachments.data ?? []).filter(
+    (a) => milestone && a.milestone_id === milestone.id
+  );
+  const { preview, modal: previewModal } = useFilePreview(
+    project.id,
+    files,
+    milestone ? `File ${milestone.title}` : "File"
+  );
+  const next = milestone
+    ? [...project.milestones]
+        .sort((a, b) => a.position - b.position)
+        .find((m) => m.position > milestone.position && m.status !== "approved")
+    : undefined;
 
   const form = useForm<ApprovalFormValues>({
     resolver: zodResolver(approvalFormSchema),
@@ -73,18 +93,60 @@ export function ApprovalModal({ project }: { project: Project }) {
           {milestone?.description && (
             <p className="break-words text-muted-foreground">{milestone.description}</p>
           )}
+          <section className="space-y-2" aria-labelledby="approval-files">
+            <h3 id="approval-files" className={HEADING}>
+              Hasil kerja yang ditinjau
+            </h3>
+            {files.length > 0 ? (
+              <AttachmentList
+                items={files}
+                onPreview={preview}
+                downloadingId={download.isPending ? download.variables : null}
+                onDownload={(id) => download.mutate(id)}
+              />
+            ) : (
+              <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
+                Belum ada file untuk milestone ini. Tanyakan link atau file hasil kerja kepada PM
+                sebelum menyetujui.
+              </p>
+            )}
+          </section>
           {tasks.length > 0 && (
-            <ul className="space-y-1">
-              {tasks.map((t) => (
-                <li key={t.id} className="flex min-w-0 gap-2">
-                  <span aria-hidden>{t.status === "done" ? "✓" : "○"}</span>
-                  <span className="min-w-0 break-words">{t.title}</span>
-                </li>
-              ))}
-            </ul>
+            <section className="space-y-2" aria-labelledby="approval-tasks">
+              <h3 id="approval-tasks" className={HEADING}>
+                Pekerjaan di milestone ini
+              </h3>
+              <ul className="space-y-1.5">
+                {tasks.map((t) => (
+                  <li key={t.id} className="flex min-w-0 items-start gap-2">
+                    {t.status === "done" ? (
+                      <CheckCircle2
+                        className="mt-0.5 size-4 shrink-0 text-emerald-600"
+                        aria-label="Selesai"
+                      />
+                    ) : (
+                      <Circle
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                        aria-label="Belum selesai"
+                      />
+                    )}
+                    <span className="min-w-0 break-words">{t.title}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
+          <p className="flex items-start gap-2 rounded-xl bg-primary/5 p-3 text-sm">
+            <ArrowRight className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <span>
+              {next
+                ? `Setelah disetujui, tim lanjut ke “${next.title}”.`
+                : "Setelah disetujui, milestone ini selesai."}{" "}
+              Jika Anda meminta revisi, tim memperbaikinya lalu mengajukan ulang.
+            </span>
+          </p>
           <div className="space-y-2">
-            <h3 className="font-medium">Catatan revisi / persetujuan</h3>
+            <h3 className={HEADING}>Catatan untuk tim</h3>
             <p className="text-sm text-muted-foreground">
               Catatan wajib diisi jika Anda meminta revisi; opsional saat menyetujui.
             </p>
@@ -113,6 +175,7 @@ export function ApprovalModal({ project }: { project: Project }) {
           </StickyFormFooter>
         </form>
       </Form>
+      {previewModal}
     </DynamicModal>
   );
 }

@@ -4,7 +4,18 @@ import { unwrapServerAction } from "@mono/auth";
 import { useCan } from "@mono/auth/react";
 import { useModalParam } from "@mono/hooks/next";
 import { useUploadQueue } from "@mono/hooks/upload";
-import { Button, Checkbox, DynamicModal, Skeleton, TableEmptyState } from "@mono/ui";
+import {
+  Button,
+  Checkbox,
+  DynamicModal,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  TableEmptyState,
+} from "@mono/ui";
 import { FileUploadDropzone } from "@mono/ui/file-upload";
 import { getErrorMessage } from "@mono/utils";
 import { Loader2 } from "lucide-react";
@@ -22,6 +33,9 @@ import {
 } from "../hooks/use-attachments";
 import { UPLOAD_ACCEPT, UPLOAD_MAX_MB } from "../schema";
 import { AttachmentList } from "./attachment-list";
+import { useFilePreview } from "./file-preview";
+
+const NO_MILESTONE = "none";
 
 export const CONFIRM_DELETE_FILE_MODAL = "confirm-delete-file";
 const MODES = [CONFIRM_DELETE_FILE_MODAL] as const;
@@ -37,6 +51,9 @@ export function FilesTab({ project }: { project: Project }) {
 
   const [files, setFiles] = useState<File[]>([]);
   const [internal, setInternal] = useState(false);
+  const [milestoneId, setMilestoneId] = useState(NO_MILESTONE);
+  const milestoneTitles = new Map(project.milestones.map((m) => [m.id, m.title]));
+  const { preview, modal: previewModal } = useFilePreview(project.id, data ?? []);
   const [submitting, setSubmitting] = useState(false);
   // The queue only carries `uploadId`; the commit also needs the key the presign returned.
   const s3Keys = useRef(new Map<string, string>());
@@ -59,6 +76,7 @@ export function FilesTab({ project }: { project: Project }) {
   const reset = () => {
     setFiles([]);
     setInternal(false);
+    setMilestoneId(NO_MILESTONE);
     s3Keys.current.clear();
     queue.reset();
   };
@@ -72,6 +90,7 @@ export function FilesTab({ project }: { project: Project }) {
           upload_uuid: u.uploadId,
           s3_key: s3Keys.current.get(u.uploadId) ?? "",
           file_name: u.file.name,
+          ...(milestoneId !== NO_MILESTONE ? { milestone_id: milestoneId } : {}),
           ...(canSeeInternal ? { is_internal: internal } : {}),
         }))
       );
@@ -108,6 +127,21 @@ export function FilesTab({ project }: { project: Project }) {
           />
           {files.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
+              {project.milestones.length > 0 && (
+                <Select value={milestoneId} onValueChange={setMilestoneId}>
+                  <SelectTrigger className="min-h-10 w-full md:w-64" aria-label="Milestone file">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_MILESTONE}>Tanpa milestone</SelectItem>
+                    {project.milestones.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               {canSeeInternal ? (
                 <div className="flex min-h-10 flex-wrap items-center gap-x-3">
                   <label className="flex cursor-pointer items-center gap-3">
@@ -147,13 +181,18 @@ export function FilesTab({ project }: { project: Project }) {
       ) : data && data.length > 0 ? (
         <AttachmentList
           items={data}
+          milestoneTitles={milestoneTitles}
+          onPreview={preview}
           downloadingId={download.isPending ? download.variables : null}
           onDownload={(id) => download.mutate(id)}
           onDelete={(id) => openModal(CONFIRM_DELETE_FILE_MODAL, id)}
         />
       ) : (
-        <p className="py-6 text-center text-muted-foreground">Belum ada file</p>
+        <p className="rounded-2xl border border-dashed py-10 text-center text-muted-foreground">
+          Belum ada file. File hasil kerja dari tim akan muncul di sini.
+        </p>
       )}
+      {previewModal}
 
       <DynamicModal
         open={!!modal}

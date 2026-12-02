@@ -19,6 +19,14 @@ const milestoneActions = {
 };
 vi.mock("../../actions/milestones.actions", () => milestoneActions);
 vi.mock("../../actions/tasks.actions", () => ({ setTaskStatusAction: vi.fn() }));
+const attachmentActions = {
+  presignAttachmentAction: vi.fn(),
+  listAttachmentsAction: vi.fn(),
+  commitAttachmentAction: vi.fn(),
+  getDownloadUrlAction: vi.fn(),
+  deleteAttachmentAction: vi.fn(),
+};
+vi.mock("../../actions/attachments.actions", () => attachmentActions);
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
 
@@ -92,6 +100,7 @@ describe("client approval", () => {
     getProjectAction.mockResolvedValue(awaiting);
     milestoneActions.approveMilestoneAction.mockResolvedValue({});
     milestoneActions.requestMilestoneChangesAction.mockResolvedValue({});
+    attachmentActions.listAttachmentsAction.mockResolvedValue([]);
   });
 
   it("shows the banner with the count for a client", async () => {
@@ -120,6 +129,55 @@ describe("client approval", () => {
     expect(window.location.search).toContain("target=m2");
     expect(within(modal).getByText("Bangun")).toBeInTheDocument();
     expect(screen.getByText("Tinjau milestone")).toBeInTheDocument();
+  });
+
+  it("shows the milestone's files with preview and download, and what happens next", async () => {
+    attachmentActions.listAttachmentsAction.mockResolvedValue([
+      {
+        id: "f1",
+        milestone_id: "m2",
+        file_name: "prototipe.pdf",
+        content_type: "application/pdf",
+        size: 4096,
+        uploaded_by_name: "Andi",
+        is_internal: false,
+        created_at: "2026-11-20T01:00:00Z",
+        can_delete: false,
+      },
+      {
+        id: "f2",
+        milestone_id: "m1",
+        file_name: "lain.pdf",
+        content_type: "application/pdf",
+        size: 1,
+        uploaded_by_name: null,
+        is_internal: false,
+        created_at: "2026-11-20T01:00:00Z",
+        can_delete: false,
+      },
+    ]);
+    attachmentActions.getDownloadUrlAction.mockResolvedValue("https://s3.test/prototipe.pdf");
+    const user = userEvent.setup();
+    renderPage();
+    const modal = await openReview(user);
+    expect(await within(modal).findByText("prototipe.pdf")).toBeInTheDocument();
+    expect(within(modal).queryByText("lain.pdf")).not.toBeInTheDocument();
+    expect(within(modal).getByText(/tim lanjut ke “Rilis”/)).toBeInTheDocument();
+    await user.click(within(modal).getByRole("button", { name: "Lihat prototipe.pdf" }));
+    await waitFor(() =>
+      expect(attachmentActions.getDownloadUrlAction).toHaveBeenCalledWith("p1", "f1")
+    );
+  });
+
+  it("tells the client to ask for the work when the milestone has no files", async () => {
+    const user = userEvent.setup();
+    getProjectAction.mockResolvedValue(
+      project([milestone({ id: "m9", title: "Akhir", status: "awaiting_approval" })])
+    );
+    renderPage();
+    const modal = await openReview(user);
+    expect(await within(modal).findByText(/Belum ada file untuk milestone ini/)).toBeVisible();
+    expect(within(modal).getByText(/milestone ini selesai/)).toBeInTheDocument();
   });
 
   it("Minta revisi with an empty note shows the validation message and makes no call", async () => {

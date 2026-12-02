@@ -24,6 +24,7 @@ const now = { value: new Date("2026-11-26T02:00:00Z") }; // Thursday
 vi.useFakeTimers({ toFake: ["Date"] });
 
 const { NotificationBell } = await import("../notification-bell");
+const { NotificationsPage } = await import("../notifications-page");
 
 const item = (id: string, over = {}) => ({
   id,
@@ -68,8 +69,45 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("button", { name: "Notifikasi" })).toBeInTheDocument();
     expect(screen.queryByTestId("notification-badge")).not.toBeInTheDocument();
     open();
-    expect(screen.getByText("Tidak ada notifikasi baru")).toBeInTheDocument();
+    expect(
+      screen.getByText("Semua sudah terbaca. Kabar baru akan muncul di sini.")
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tandai semua dibaca" })).not.toBeInTheDocument();
+  });
+
+  it("lists decisions awaiting the viewer first and counts them in the badge", () => {
+    notifications.data = {
+      awaiting: [
+        {
+          project_id: "p1",
+          project_name: "Portal Klien",
+          milestone_id: "m1",
+          milestone_title: "Desain UI",
+          due_date: "2026-12-05",
+          href: "/projects/p1?tab=milestone&modal=approval&target=m1",
+        },
+      ],
+      items: [item("2")],
+      unseen_count: 1,
+    };
+    setup();
+    expect(screen.getByRole("button", { name: "Notifikasi, 2 baru" })).toBeInTheDocument();
+    open();
+    expect(screen.getByText("Perlu tindakan Anda")).toBeInTheDocument();
+    expect(screen.getByText(/Portal Klien · tenggat 5 Des/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("“Desain UI”"));
+    expect(push).toHaveBeenCalledWith("/projects/p1?tab=milestone&modal=approval&target=m1");
+  });
+
+  it("shows the same list as a page for the mobile Notifikasi tab", () => {
+    notifications.data = { items: [item("3")], unseen_count: 1 };
+    renderWithProviders(
+      <PermissionsProvider permissions={["project:view"]} routes={{}}>
+        <NotificationsPage />
+      </PermissionsProvider>
+    );
+    expect(screen.getByRole("heading", { name: "Notifikasi" })).toBeInTheDocument();
+    expect(screen.getByText("Proyek 3 · 1 jam lalu", { exact: false })).toBeInTheDocument();
   });
 
   it("announces the unseen count in the trigger label", () => {
@@ -141,7 +179,9 @@ describe("NotificationBell", () => {
       open();
       expect(screen.getByText("Belum ada catatan minggu ini untuk Alpha")).toBeInTheDocument();
       expect(screen.queryByText(/untuk Beta/)).not.toBeInTheDocument();
-      expect(screen.queryByText("Tidak ada notifikasi baru")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Semua sudah terbaca. Kabar baru akan muncul di sini.")
+      ).not.toBeInTheDocument();
     });
 
     it("clicking a nudge opens the project", () => {

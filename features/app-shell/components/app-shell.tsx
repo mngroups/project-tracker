@@ -1,13 +1,16 @@
 "use client";
 
 import { usePermissions } from "@mono/auth/react";
+import { useIsMobile } from "@mono/hooks";
 import { type AppShellItem, filterAppShellMenu, AppShell as MonoAppShell } from "@mono/ui";
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { useNotificationFeed } from "@/features/notifications/hooks/use-notification-feed";
 import { APP_NAME, COOKIES } from "@/lib/app-config";
 
 import { MENU_ITEMS } from "../constants/menu-items";
@@ -34,9 +37,17 @@ export function AppShell({
   const { canAccessRoute } = usePermissions();
   const { logout } = useAuth();
   const menu = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
-  const bottomNav = menu
-    .filter((item): item is AppShellItem => !("children" in item))
-    .map(({ href, label, icon }) => ({ href, label, icon }));
+  const isMobile = useIsMobile();
+  const { count } = useNotificationFeed();
+  // Mobile: notifications are their own bottom-nav tab instead of the header bell.
+  const bottomNav = [
+    ...menu
+      .filter((item): item is AppShellItem => !("children" in item))
+      .map(({ href, label, icon }) => ({ href, label, icon })),
+    ...(canAccessRoute("/notifikasi")
+      ? [{ href: "/notifikasi", label: "Notifikasi", icon: Bell, badge: count }]
+      : []),
+  ];
 
   return (
     <MonoAppShell
@@ -46,7 +57,7 @@ export function AppShell({
       linkComponent={Link}
       brand={<OrgSwitcher org={org} orgCount={orgCount} appName={APP_NAME} />}
       user={{ name: userName, description: roleLabel }}
-      headerActions={<NotificationBell />}
+      headerActions={isMobile ? undefined : <NotificationBell />}
       onLogout={logout}
       defaultOpen={defaultOpen}
       onOpenChange={(open) => {

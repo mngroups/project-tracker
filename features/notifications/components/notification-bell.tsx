@@ -1,40 +1,24 @@
 "use client";
 
-import { useCan } from "@mono/auth/react";
-import {
-  Avatar,
-  AvatarFallback,
-  Button,
-  PlainButton,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Skeleton,
-} from "@mono/ui";
+import { Button, PlainButton, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@mono/ui";
 import { cn } from "@mono/utils";
-import { Bell, NotebookPen } from "lucide-react";
+import { Bell, ClipboardCheck, NotebookPen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+
+import { NameAvatar } from "@/components/name-avatar";
+import { CAPTION } from "@/components/section-title";
 import { describeActivity } from "@/features/activity/helpers/describe-activity";
 import { relativeTime } from "@/features/activity/helpers/relative-time";
 import { useMarkAllSeen, useMarkSeen } from "@/features/activity/hooks/use-activity";
 import type { ActivityItem } from "@/features/activity/schema";
-import { useHome } from "@/features/home/hooks/use-home";
+import { formatShortDate } from "@/features/projects/helpers/format-date";
 
-import { projectsMissingNote } from "../helpers/missing-notes";
-import { useNotifications } from "../hooks/use-notifications";
+import { useNotificationFeed } from "../hooks/use-notification-feed";
 import type { NotificationItem } from "../schema";
 
-const MAX_BADGE = 9;
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
+export const MAX_BADGE = 9;
+export const badgeText = (count: number) => (count > MAX_BADGE ? `${MAX_BADGE}+` : String(count));
 
 /** Notifications carry one event: reuse the activity sentence helper. */
 function sentenceOf(item: NotificationItem): string {
@@ -62,9 +46,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: () 
         onOpen();
       }}
     >
-      <Avatar>
-        <AvatarFallback>{initials(item.actor_name)}</AvatarFallback>
-      </Avatar>
+      <NameAvatar name={item.actor_name} size="sm" />
       <span className="min-w-0 flex-1 space-y-0.5 break-words">
         <span className="block text-sm">
           <span className="font-semibold">{item.actor_name}</span> {sentenceOf(item)}
@@ -77,23 +59,101 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: () 
   );
 }
 
-/** Header bell: unseen activity from the API plus the Friday note nudge for managers. */
-export function NotificationBell() {
-  const [open, setOpen] = useState(false);
+/**
+ * The notification list: decisions awaiting the viewer, the Friday note nudge for managers
+ * and unseen activity. Shared by the desktop bell popover and the mobile Notifikasi page.
+ */
+export function NotificationPanel({
+  onNavigate,
+  className,
+}: {
+  /** Called before following a link, e.g. to close the popover. */
+  onNavigate?: () => void;
+  className?: string;
+}) {
   const router = useRouter();
-  const { data, isLoading } = useNotifications();
-  const isManager = useCan("project:manage");
-  const { data: home } = useHome({ enabled: isManager });
+  const { items, awaiting, nudges, isLoading } = useNotificationFeed();
   const markAll = useMarkAllSeen();
 
-  const items = data?.items ?? [];
-  const nudges = isManager ? projectsMissingNote(home?.projects ?? []) : [];
-  const count = (data?.unseen_count ?? 0) + nudges.length;
-
   const go = (href: string) => {
-    setOpen(false);
+    onNavigate?.();
     router.push(href);
   };
+
+  return (
+    <div className={className}>
+      <div className="divide-y">
+        {isLoading && (
+          <div data-testid="notification-skeleton" className="space-y-3 p-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        )}
+        {awaiting.length > 0 && (
+          <div className="bg-amber-50/70 dark:bg-amber-500/10">
+            <p className={cn(CAPTION, "px-4 pt-3")}>Perlu tindakan Anda</p>
+            {awaiting.map((a) => (
+              <PlainButton
+                key={a.milestone_id}
+                type="button"
+                className={rowClass}
+                onClick={() => go(a.href)}
+              >
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-400/25 text-amber-700 dark:text-amber-300">
+                  <ClipboardCheck className="size-4" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1 space-y-0.5 break-words">
+                  <span className="block text-sm">
+                    Setujui milestone <span className="font-semibold">“{a.milestone_title}”</span>
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {a.project_name}
+                    {a.due_date && ` · tenggat ${formatShortDate(a.due_date)}`}
+                  </span>
+                </span>
+              </PlainButton>
+            ))}
+          </div>
+        )}
+        {nudges.map((project) => (
+          <PlainButton
+            key={project.id}
+            type="button"
+            className={rowClass}
+            onClick={() => go(`/projects/${project.id}`)}
+          >
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+              <NotebookPen className="size-4" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1 text-sm break-words">
+              Belum ada catatan minggu ini untuk {project.name}
+            </span>
+          </PlainButton>
+        ))}
+        {items.map((item) => (
+          <NotificationRow key={item.id} item={item} onOpen={() => go(item.href)} />
+        ))}
+        {!isLoading && items.length === 0 && nudges.length === 0 && awaiting.length === 0 && (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            Semua sudah terbaca. Kabar baru akan muncul di sini.
+          </p>
+        )}
+      </div>
+      {items.length > 0 && (
+        <div className="border-t p-2">
+          <Button variant="ghost" size="sm" className="w-full" onClick={() => markAll.mutate()}>
+            Tandai semua dibaca
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Desktop header bell with the unread badge; mobile uses the Notifikasi tab instead. */
+export function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const { count } = useNotificationFeed();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -101,11 +161,7 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={
-            count > 0
-              ? `Notifikasi, ${count > MAX_BADGE ? `${MAX_BADGE}+` : count} baru`
-              : "Notifikasi"
-          }
+          aria-label={count > 0 ? `Notifikasi, ${badgeText(count)} baru` : "Notifikasi"}
           className="relative"
         >
           <Bell className="size-5" aria-hidden />
@@ -117,52 +173,17 @@ export function NotificationBell() {
                 "rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-white"
               )}
             >
-              {count > MAX_BADGE ? `${MAX_BADGE}+` : count}
+              {badgeText(count)}
             </span>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">
-        <div className="max-h-96 divide-y overflow-y-auto">
-          {isLoading && (
-            <div data-testid="notification-skeleton" className="space-y-3 p-4">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          )}
-          {nudges.map((project) => (
-            <PlainButton
-              key={project.id}
-              type="button"
-              className={rowClass}
-              onClick={() => go(`/projects/${project.id}`)}
-            >
-              <Avatar>
-                <AvatarFallback>
-                  <NotebookPen className="size-4" aria-hidden />
-                </AvatarFallback>
-              </Avatar>
-              <span className="min-w-0 flex-1 text-sm break-words">
-                Belum ada catatan minggu ini untuk {project.name}
-              </span>
-            </PlainButton>
-          ))}
-          {items.map((item) => (
-            <NotificationRow key={item.id} item={item} onOpen={() => go(item.href)} />
-          ))}
-          {!isLoading && items.length === 0 && nudges.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-              Tidak ada notifikasi baru
-            </p>
-          )}
-        </div>
-        {items.length > 0 && (
-          <div className="border-t p-2">
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => markAll.mutate()}>
-              Tandai semua dibaca
-            </Button>
-          </div>
-        )}
+      <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] overflow-hidden p-0">
+        <p className="border-b px-4 py-3 font-semibold">Notifikasi</p>
+        <NotificationPanel
+          onNavigate={() => setOpen(false)}
+          className="max-h-[28rem] overflow-y-auto"
+        />
       </PopoverContent>
     </Popover>
   );

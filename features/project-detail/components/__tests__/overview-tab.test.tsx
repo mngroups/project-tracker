@@ -115,7 +115,7 @@ describe("OverviewTab", () => {
       notes: [],
     });
     render(<OverviewTab project={base} />);
-    const update = await screen.findByText("Update minggu ini");
+    const update = await screen.findByText("Kabar terbaru");
     const progress = await screen.findByText("Progres");
     const timeline = screen.getByText("Timeline pengiriman");
     const jadwal = screen.getByText("Jadwal");
@@ -129,14 +129,14 @@ describe("OverviewTab", () => {
 
   it("shows progress with delta and the 7-day counts", async () => {
     render(<OverviewTab project={base} />);
-    expect(await screen.findByText("+12 minggu ini")).toBeInTheDocument();
+    expect(await screen.findByText(/\+12% dalam 7 hari/)).toBeInTheDocument();
     expect(screen.getByTestId("insight-progress")).toHaveTextContent(
       "2 dari 4 milestone disetujui"
     );
     const week = screen.getByTestId("insight-week");
     expect(week).toHaveTextContent("4task selesai");
     expect(week).toHaveTextContent("1file baru");
-    expect(week).toHaveTextContent("1milestone");
+    expect(week).toHaveTextContent("1kabar milestone");
   });
 
   it("forecast: on target", async () => {
@@ -170,7 +170,9 @@ describe("OverviewTab", () => {
       insights({ kind: "insufficient" }, { progress_delta: null })
     );
     render(<OverviewTab project={base} />);
-    expect(await screen.findByText("Belum cukup data untuk perkiraan")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Perkiraan muncul setelah progres tercatat selama 7 hari")
+    ).toBeInTheDocument();
     expect(screen.queryByText(/minggu ini$/)).not.toBeInTheDocument();
   });
 

@@ -176,14 +176,48 @@ describe("ProjectDetailPage", () => {
     expect(tab).toHaveAttribute("aria-selected", "true");
   });
 
-  it("shows the PM next to the code, and the code alone without one", async () => {
-    getProjectAction.mockResolvedValue({ ...project, pm_name: "Rina Novita" });
+  it("shows the PM with a contact button, and no PM row without one", async () => {
+    getProjectAction.mockResolvedValue({
+      ...project,
+      pm_name: "Rina Novita",
+      pm_email: "rina@contoh.id",
+      pm_phone: "6281200000000",
+    });
     const first = renderPage();
-    expect(await screen.findByText("PRJ-1 · PM Rina Novita")).toBeInTheDocument();
+    expect(await screen.findByText("Project Manager Anda")).toBeInTheDocument();
+    expect(screen.getByText("Rina Novita")).toBeInTheDocument();
+    expect(screen.getByText("PRJ-1")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("contact-pm"));
+    expect(await screen.findByRole("link", { name: /Chat lewat WhatsApp/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://wa.me/6281200000000?text=")
+    );
+    expect(screen.getByRole("link", { name: /rina@contoh\.id/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("mailto:rina@contoh.id?subject=")
+    );
+    expect(screen.getByText("Biasanya membalas dalam 1 hari kerja")).toBeInTheDocument();
     first.unmount();
+    getProjectAction.mockResolvedValue({ ...project, pm_name: "Rina Novita" });
+    const second = renderPage();
+    await screen.findByText("Project Manager Anda");
+    // A PM without contact details gets no button.
+    expect(screen.queryByTestId("contact-pm")).not.toBeInTheDocument();
+    second.unmount();
     getProjectAction.mockResolvedValue({ ...project, pm_name: null });
     renderPage();
     expect(await screen.findByText("PRJ-1")).toBeInTheDocument();
+    expect(screen.queryByText("Project Manager Anda")).not.toBeInTheDocument();
+  });
+
+  it("opens the PM contact as a bottom sheet on a phone", async () => {
+    mobile = true;
+    getProjectAction.mockResolvedValue({ ...project, pm_name: "Rina", pm_phone: "628111" });
+    renderPage();
+    await userEvent.click(await screen.findByTestId("contact-pm"));
+    expect(await screen.findByText("Hubungi Project Manager")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Chat lewat WhatsApp/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Kirim email/ })).not.toBeInTheDocument();
   });
 
   it("badges the Aktivitas tab with the unseen count and shows the feed", async () => {

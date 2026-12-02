@@ -36,6 +36,8 @@ const EMPTY: ProjectFormValues = {
   start_date: "",
   target_date: "",
   pm_name: "",
+  pm_email: "",
+  pm_phone: "",
   template_id: NO_TEMPLATE,
 };
 
@@ -57,6 +59,8 @@ const toValues = (project: Project): ProjectFormValues => ({
   start_date: project.start_date ?? "",
   target_date: project.target_date ?? "",
   pm_name: project.pm_name ?? "",
+  pm_email: project.pm_email ?? "",
+  pm_phone: project.pm_phone ?? "",
 });
 
 type ProjectFormModalProps =
@@ -131,6 +135,22 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
           />
           <FloatingInput control={form.control} name="name" label="Nama" />
           <FloatingInput control={form.control} name="pm_name" label="Project Manager" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <FloatingInput
+              control={form.control}
+              name="pm_email"
+              label="Email PM"
+              type="email"
+              placeholder="contoh: rina@perusahaan.id"
+            />
+            <FloatingInput
+              control={form.control}
+              name="pm_phone"
+              label="WhatsApp PM"
+              inputMode="tel"
+              placeholder="contoh: 0812 3456 7890"
+            />
+          </div>
           <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
           {mode === "create" && (
             <div className="space-y-2">

@@ -63,7 +63,7 @@ const attachment = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const projectStub = { id: "p1" } as never;
+const projectStub = { id: "p1", milestones: [{ id: "m1", title: "Desain" }] } as never;
 
 function renderTab(permissions: string[]) {
   return renderWithProviders(
@@ -210,7 +210,38 @@ describe("files tab", () => {
   it("shows the empty state", async () => {
     attachmentActions.listAttachmentsAction.mockResolvedValue([]);
     renderTab(CLIENT);
-    expect(await screen.findByText("Belum ada file")).toBeInTheDocument();
+    expect(await screen.findByText(/Belum ada file/)).toBeInTheDocument();
+  });
+
+  it("tags a file with its milestone and uploads into a picked milestone", async () => {
+    attachmentActions.listAttachmentsAction.mockResolvedValue([attachment({ milestone_id: "m1" })]);
+    const user = userEvent.setup();
+    renderTab(STAFF);
+    await screen.findByText("brief.pdf");
+    expect(screen.getByText("Desain", { selector: "span" })).toBeInTheDocument();
+    await user.upload(
+      screen.getByTestId("attachment-dropzone-input"),
+      new File(["x"], "new.pdf", { type: "application/pdf" })
+    );
+    await user.click(screen.getByRole("combobox", { name: "Milestone file" }));
+    await user.click(await screen.findByRole("option", { name: "Desain" }));
+    await user.click(screen.getByRole("button", { name: "Unggah" }));
+    await waitFor(() =>
+      expect(attachmentActions.commitAttachmentAction).toHaveBeenCalledWith(
+        "p1",
+        expect.objectContaining({ file_name: "new.pdf", milestone_id: "m1" })
+      )
+    );
+  });
+
+  it("previews a file with a freshly presigned URL", async () => {
+    attachmentActions.getDownloadUrlAction.mockResolvedValue("https://s3.test/brief.pdf");
+    const user = userEvent.setup();
+    renderTab(CLIENT);
+    await user.click(await screen.findByRole("button", { name: "Lihat brief.pdf" }));
+    await waitFor(() =>
+      expect(attachmentActions.getDownloadUrlAction).toHaveBeenCalledWith("p1", "a1")
+    );
   });
 
   it("shows a skeleton while loading", () => {

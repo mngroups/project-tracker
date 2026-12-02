@@ -80,11 +80,11 @@ describe("notes", () => {
   it("shows the note, week range and chips", async () => {
     renderCard(["project:view"]);
     expect(await screen.findByText("Login SSO sudah selesai.")).toBeInTheDocument();
-    expect(screen.getByText("Update minggu ini")).toBeInTheDocument();
+    expect(screen.getByText("Kabar terbaru")).toBeInTheDocument();
     expect(screen.getByText("Rina Novita")).toBeInTheDocument();
     expect(screen.getByText(/Project Manager · 2 jam lalu/)).toBeInTheDocument();
     expect(screen.getByText("RN")).toBeInTheDocument();
-    expect(screen.getByText("Ringkasan otomatis · 16–22 Nov")).toBeInTheDocument();
+    expect(screen.getByText(/Ringkasan pekan 16–22 Nov/)).toBeInTheDocument();
     expect(screen.getByText("4 task selesai")).toBeInTheDocument();
     expect(screen.getByText("1 file baru")).toBeInTheDocument();
     expect(screen.getByText("1 milestone diajukan")).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe("notes", () => {
     listNotesAction.mockResolvedValue({ items: [note({ created_at: hoursAgo(24 * 9) })] });
     renderCard(["project:view"]);
     expect(await screen.findByText(/Milestone “Desain UI” diajukan/)).toBeInTheDocument();
-    expect(screen.getByText("16–22 Nov")).toBeInTheDocument();
+    expect(screen.getByText(/Ringkasan pekan 16–22 Nov/)).toBeInTheDocument();
     expect(screen.queryByText("Login SSO sudah selesai.")).not.toBeInTheDocument();
   });
 
@@ -117,7 +117,7 @@ describe("notes", () => {
     getLatestUpdateAction.mockResolvedValue(null);
     renderCard(["project:view"]);
     expect(await screen.findByText("Login SSO sudah selesai.")).toBeInTheDocument();
-    expect(screen.queryByText(/Ringkasan otomatis/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ringkasan pekan/)).not.toBeInTheDocument();
   });
 
   it("renders nothing without a weekly update or notes", async () => {
@@ -125,12 +125,12 @@ describe("notes", () => {
     listNotesAction.mockResolvedValue({ items: [] });
     renderCard(["project:view"]);
     await waitFor(() => expect(getLatestUpdateAction).toHaveBeenCalled());
-    expect(screen.queryByText("Update minggu ini")).not.toBeInTheDocument();
+    expect(screen.queryByText("Kabar terbaru")).not.toBeInTheDocument();
   });
 
   it("hides Tulis catatan from a client", async () => {
     renderCard(["project:view"]);
-    await screen.findByText("Update minggu ini");
+    await screen.findByText("Kabar terbaru");
     expect(screen.queryByRole("button", { name: "Tulis catatan" })).not.toBeInTheDocument();
   });
 

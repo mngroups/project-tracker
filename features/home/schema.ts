@@ -36,6 +36,7 @@ export const homeSchema = z.object({
     tasks_done_week: z.number(),
     files_added_week: z.number(),
     on_target: z.number(),
+    forecastable: z.number(),
     late: z.number(),
     active: z.number(),
   }),

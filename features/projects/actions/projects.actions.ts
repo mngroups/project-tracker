@@ -25,6 +25,8 @@ const toBody = (values: ProjectFormValues) =>
     target_date: values.target_date || null,
     // Omitted (undefined) leaves the PM untouched; "" clears it.
     pm_name: values.pm_name === undefined ? undefined : values.pm_name.trim() || null,
+    pm_email: values.pm_email === undefined ? undefined : values.pm_email.trim() || null,
+    pm_phone: values.pm_phone === undefined ? undefined : values.pm_phone.trim() || null,
     template_id:
       values.template_id && values.template_id !== NO_TEMPLATE ? values.template_id : undefined,
   });

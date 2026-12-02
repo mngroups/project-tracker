@@ -15,7 +15,19 @@ export const notificationItemSchema = z.object({
 });
 export type NotificationItem = z.infer<typeof notificationItemSchema>;
 
+export const notificationActionSchema = z.object({
+  project_id: z.string(),
+  project_name: z.string(),
+  milestone_id: z.string(),
+  milestone_title: z.string(),
+  due_date: z.string().nullable(),
+  href: z.string(),
+});
+export type NotificationAction = z.infer<typeof notificationActionSchema>;
+
 export const notificationListSchema = z.object({
+  /** Decisions waiting for the viewer; `.default` keeps older API builds parsing. */
+  awaiting: z.array(notificationActionSchema).default([]),
   items: z.array(notificationItemSchema),
   unseen_count: z.number(),
 });

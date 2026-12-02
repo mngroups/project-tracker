@@ -78,8 +78,10 @@ export function ProjectFilters({
 
   return (
     <Form {...form}>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <ListSearchInput value={search} onChange={onSearch} label="Cari kode atau nama" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4">
+        <div className="col-span-2 md:col-span-1">
+          <ListSearchInput value={search} onChange={onSearch} label="Cari kode atau nama" />
+        </div>
         <FloatingSelect
           control={form.control}
           name="status"

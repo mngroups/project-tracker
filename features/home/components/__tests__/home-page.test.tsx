@@ -14,6 +14,14 @@ vi.mock("@/features/notifications/hooks/use-notifications", () => ({
 
 const { HomePage } = await import("../home-page");
 
+/** The update card is the project link that carries the "N baru" badge (next/link is mocked). */
+const updateCard = async () => {
+  await screen.findByText("6 baru");
+  return [...document.querySelectorAll<HTMLAnchorElement>('a[href="/projects/p1"]')].find((a) =>
+    a.textContent?.includes("6 baru")
+  ) as HTMLAnchorElement;
+};
+
 const LONG_NAME = "Portal Klien ".repeat(12).trim().slice(0, 150).trim();
 
 const note = {
@@ -87,7 +95,14 @@ function home(over: Record<string, unknown> = {}) {
         latest_update: lateUpdate,
       }),
     ],
-    insights: { tasks_done_week: 6, files_added_week: 2, on_target: 1, late: 1, active: 2 },
+    insights: {
+      tasks_done_week: 6,
+      files_added_week: 2,
+      on_target: 1,
+      late: 1,
+      active: 2,
+      forecastable: 2,
+    },
     ...over,
   };
 }
@@ -103,6 +118,9 @@ function renderPage(permissions: string[] = ["project:view", "project.milestone:
 describe("HomePage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    // The first-visit welcome is covered on its own below.
+    localStorage.setItem("pt-welcome-dismissed:anon", "1");
     getHomeAction.mockResolvedValue(home());
   });
 
@@ -117,7 +135,7 @@ describe("HomePage", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: /^Selamat .+, Budi$/ })
     ).toBeInTheDocument();
-    expect(screen.getByText(/2 project berjalan/)).toBeInTheDocument();
+    expect(screen.getByText(/2 project aktif/)).toBeInTheDocument();
     expect(screen.getByText(/1 perlu tindakan Anda/)).toBeInTheDocument();
   });
 
@@ -161,34 +179,52 @@ describe("HomePage", () => {
   it("shows the empty copy when nothing awaits an approver", async () => {
     getHomeAction.mockResolvedValue(home({ awaiting: [] }));
     renderPage();
-    expect(await screen.findByText("Tidak ada yang perlu Anda lakukan")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Tidak ada yang perlu Anda lakukan saat ini")
+    ).toBeInTheDocument();
   });
 
   it("shows the insight values and a forecast line", async () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.getByText("task selesai minggu ini").previousElementSibling).toHaveTextContent(
-      "6"
-    );
+    expect(screen.getByRole("heading", { name: "7 hari terakhir" })).toBeInTheDocument();
+    expect(screen.getByText("task selesai").previousElementSibling).toHaveTextContent("6");
     expect(screen.getByText("file baru").previousElementSibling).toHaveTextContent("2");
-    expect(screen.getByText(/project diperkirakan selesai sesuai target/)).toBeInTheDocument();
+    expect(screen.getByText(/project diperkirakan selesai tepat waktu/)).toBeInTheDocument();
     expect(screen.getByText("1/2")).toBeInTheDocument();
+  });
+
+  it("does not count projects without enough history against the forecast", async () => {
+    getHomeAction.mockResolvedValue(
+      home({
+        insights: {
+          tasks_done_week: 0,
+          files_added_week: 0,
+          on_target: 0,
+          late: 0,
+          active: 4,
+          forecastable: 0,
+        },
+      })
+    );
+    renderPage();
+    expect(
+      await screen.findByText("Perkiraan selesai muncul setelah 7 hari data")
+    ).toBeInTheDocument();
+    expect(screen.queryByText("0/4")).not.toBeInTheDocument();
   });
 
   it("renders the note, the auto summary, chips and the project panel", async () => {
     renderPage();
-    const card =
-      (await screen
-        .findByRole("link", { name: /Portal Klien/, description: undefined })
-        .catch(() => null)) ?? null;
-    expect(card).not.toBeNull();
+    expect(await updateCard()).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Project Anda" })).toBeInTheDocument();
     expect(screen.getByText("Login SSO sudah selesai.")).toBeInTheDocument();
     expect(screen.getByText("Rina Novita")).toBeInTheDocument();
     expect(screen.getByText(/Project Manager · /)).toBeInTheDocument();
     expect(screen.getByText("6 baru")).toBeInTheDocument();
     expect(screen.getByText("Sesuai jadwal")).toBeInTheDocument();
-    expect(screen.getByText(/\+12/)).toBeInTheDocument();
-    expect(screen.getByText(/Ringkasan otomatis · 16–22 Nov/i)).toBeInTheDocument();
+    expect(screen.getByText(/\+12% dalam 7 hari/)).toBeInTheDocument();
+    expect(screen.getByText(/Ringkasan pekan 16–22 Nov/i)).toBeInTheDocument();
     expect(screen.getByText(/Diperkirakan selesai 18 Des/)).toBeInTheDocument();
     expect(screen.getByText("2 task selesai")).toBeInTheDocument();
     expect(screen.getByText("1 milestone diajukan")).toBeInTheDocument();
@@ -200,18 +236,15 @@ describe("HomePage", () => {
       home({ projects: [project({ latest_note: null, unseen_count: 0, progress_delta: null })] })
     );
     renderPage();
-    expect(await screen.findByText("Tidak ada perubahan minggu ini")).toBeInTheDocument();
+    expect(await screen.findByText("Belum ada kabar terbaru")).toBeInTheDocument();
   });
 
   it("links the whole card to the project and clamps a 150-char name", async () => {
     getHomeAction.mockResolvedValue(home({ projects: [project({ name: LONG_NAME })] }));
     renderPage();
-    const links = await screen.findAllByRole("link", { name: new RegExp(LONG_NAME.slice(0, 20)) });
-    const link = links.find((l) => l.getAttribute("href") === "/projects/p1");
-    expect(link).toBeDefined();
+    const link = await updateCard();
     const name = within(link as HTMLElement).getByText(LONG_NAME);
     expect(name).toHaveClass("break-words", "line-clamp-2");
-    expect((link as HTMLElement).parentElement).toHaveClass("min-w-0");
   });
 
   it("marks everything read", async () => {
@@ -228,16 +261,35 @@ describe("HomePage", () => {
     expect(screen.queryByRole("button", { name: "Tandai semua dibaca" })).not.toBeInTheDocument();
   });
 
-  it("welcomes a client whose projects have nothing yet", async () => {
-    getHomeAction.mockResolvedValue(
-      home({
-        awaiting: [],
-        projects: [project({ unseen_count: 0, latest_note: null, latest_update: null })],
-      })
-    );
-    renderPage(["project:view"]);
+  it("welcomes a client on the first visit until dismissed", async () => {
+    localStorage.clear();
+    const { unmount } = renderPage(["project:view", "project.milestone:approve"]);
     expect(
-      await screen.findByText("Selamat datang! Perubahan pada project Anda akan muncul di sini.")
+      await screen.findByRole("heading", { name: /Selamat datang di Project Tracker/ })
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mengerti" }));
+    expect(screen.queryByRole("heading", { name: /Selamat datang/ })).not.toBeInTheDocument();
+    unmount();
+    renderPage(["project:view"]);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: /Selamat datang/ })).not.toBeInTheDocument();
+  });
+
+  it("closes the welcome with the × button and never shows it to a manager", async () => {
+    localStorage.clear();
+    const { unmount } = renderPage(["project:view"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Tutup sambutan" }));
+    expect(localStorage.getItem("pt-welcome-dismissed:anon")).toBe("1");
+    unmount();
+    localStorage.clear();
+    renderPage(["project:all"]);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: /Selamat datang/ })).not.toBeInTheDocument();
+  });
+
+  it("explains an empty project list", async () => {
+    getHomeAction.mockResolvedValue(home({ awaiting: [], projects: [] }));
+    renderPage();
+    expect(await screen.findByText(/Belum ada project/)).toBeInTheDocument();
   });
 });

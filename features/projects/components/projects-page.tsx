@@ -5,10 +5,8 @@ import { useIsMobile } from "@mono/hooks";
 import { useModalToggle } from "@mono/hooks/next";
 import {
   Button,
-  CardSummary,
   DataTable,
   MobileCardList,
-  MobileDataCard,
   PageHeader,
   StatusLabel,
   type TableColumn,
@@ -16,7 +14,7 @@ import {
 } from "@mono/ui";
 import { Eye, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { formatProjectDate } from "../helpers/format-date";
 import { useProjects } from "../hooks/use-projects";
@@ -33,6 +31,7 @@ import {
 import { ProjectFilters, type ProjectFilterValues } from "./project-filters";
 import { ProjectFormModal } from "./project-form-modal";
 import { ProjectListSkeleton } from "./project-list-skeleton";
+import { ProjectMobileCard } from "./project-mobile-card";
 import { ProjectProgress } from "./project-progress";
 import { ProjectSummaryTiles } from "./project-summary-tiles";
 
@@ -118,7 +117,6 @@ function writeParams(patch: Record<string, string | number | undefined>) {
 
 export function ProjectsPage() {
   const isMobile = useIsMobile();
-  const router = useRouter();
   const canManage = useCan("project:manage");
   const [, setFormOpen] = useModalToggle("project-form");
   const { page, search, status, health } = parseFilters(useSearchParams());
@@ -187,29 +185,7 @@ export function ProjectsPage() {
       <MobileCardList
         items={items}
         keyOf={(p) => p.id}
-        renderCard={(p) => (
-          <MobileDataCard
-            collapsible={false}
-            header={
-              <CardSummary
-                title={<ProjectName project={p} />}
-                subtitle={<span className="break-words">{p.code}</span>}
-              />
-            }
-            action={{
-              label: DETAIL_LABEL,
-              icon: <Eye className="size-4" />,
-              onClick: () => router.push(`/projects/${p.id}`),
-              testId: `project-detail-${p.id}`,
-            }}
-            rows={[
-              { label: "Kondisi", value: <Health health={p.health} /> },
-              { label: "Status", value: PROJECT_STATUS_LABEL[p.status] },
-              { label: "Progres", value: <ProjectProgress value={p.progress} /> },
-              { label: "Target", value: <TargetDate project={p} /> },
-            ]}
-          />
-        )}
+        renderCard={(p) => <ProjectMobileCard project={p} />}
         pagination={{
           total,
           page,

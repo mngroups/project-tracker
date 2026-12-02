@@ -2,30 +2,54 @@
 
 import { Button, TableEmptyState } from "@mono/ui";
 import { cn } from "@mono/utils";
+import {
+  AlertOctagon,
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardCheck,
+  FolderKanban,
+  type LucideIcon,
+  Trophy,
+} from "lucide-react";
 
 import { useProjectSummary } from "../hooks/use-projects";
 import { PROJECT_HEALTH_LABEL, PROJECT_STATUS_LABEL, type ProjectSummary } from "../schema";
 import { SummaryTilesSkeleton } from "./project-list-skeleton";
 
-const TILES: { key: keyof ProjectSummary; label: string; accent: string }[] = [
-  { key: "total", label: "Total", accent: "text-foreground" },
+type Tile = { key: keyof ProjectSummary; label: string; icon: LucideIcon; tone: string };
+
+const TILES: Tile[] = [
+  { key: "total", label: "Total", icon: FolderKanban, tone: "bg-primary/10 text-primary" },
   {
     key: "on_track",
     label: PROJECT_HEALTH_LABEL.on_track,
-    accent: "text-emerald-600 dark:text-emerald-400",
+    icon: CheckCircle2,
+    tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
   },
   {
     key: "at_risk",
     label: PROJECT_HEALTH_LABEL.at_risk,
-    accent: "text-amber-600 dark:text-amber-400",
+    icon: AlertTriangle,
+    tone: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
   },
   {
     key: "off_track",
     label: PROJECT_HEALTH_LABEL.off_track,
-    accent: "text-red-600 dark:text-red-400",
+    icon: AlertOctagon,
+    tone: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
   },
-  { key: "completed", label: PROJECT_STATUS_LABEL.completed, accent: "text-foreground" },
-  { key: "awaiting_approval", label: "Menunggu persetujuan", accent: "text-primary" },
+  {
+    key: "completed",
+    label: PROJECT_STATUS_LABEL.completed,
+    icon: Trophy,
+    tone: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+  },
+  {
+    key: "awaiting_approval",
+    label: "Menunggu persetujuan",
+    icon: ClipboardCheck,
+    tone: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+  },
 ];
 
 export function ProjectSummaryTiles() {
@@ -46,17 +70,25 @@ export function ProjectSummaryTiles() {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-      {TILES.map(({ key, label, accent }) => (
+    <div className="grid grid-cols-3 gap-2 md:gap-4 xl:grid-cols-6">
+      {TILES.map(({ key, label, icon: Icon, tone }) => (
         <div
           key={key}
           data-testid={`summary-${key}`}
-          className="min-w-0 rounded-xl border bg-card p-4 md:p-5"
+          className="min-w-0 rounded-2xl border bg-card p-3 shadow-xs md:p-5"
         >
-          <p className="text-xs font-medium tracking-wide break-words text-muted-foreground uppercase">
+          <span
+            className={cn(
+              "inline-flex size-7 items-center justify-center rounded-lg md:size-9 md:rounded-xl",
+              tone
+            )}
+          >
+            <Icon className="size-4 md:size-5" aria-hidden />
+          </span>
+          <p className="mt-2 text-xl font-bold tabular-nums md:mt-3 md:text-2xl">{data[key]}</p>
+          <p className="text-xs leading-tight break-words text-muted-foreground md:text-sm">
             {label}
           </p>
-          <p className={cn("mt-1 text-2xl font-semibold tabular-nums", accent)}>{data[key]}</p>
         </div>
       ))}
     </div>

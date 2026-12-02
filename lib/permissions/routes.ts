@@ -9,4 +9,5 @@ import type { RoutePermissions } from "@mono/auth";
 export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/beranda": ["project:view"],
   "/projects": ["project:view"],
+  "/notifikasi": ["project:view"],
 };
