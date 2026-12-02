@@ -52,6 +52,19 @@ describe("describeActivity", () => {
       { type: "project_created_from_intake", payload: { company_name: "PT Uji" } },
       "membuat project dari calon project",
     ],
+    [{ type: "uat_scheduled", payload: { title: "Dev" } }, "menjadwalkan UAT “Dev”"],
+    [
+      { type: "uat_scenario_failed", payload: { title: "Login" } },
+      "menandai skenario “Login” gagal",
+    ],
+    [
+      { type: "uat_completed", payload: { title: "Dev", result: "passed" } },
+      "menyelesaikan UAT “Dev”",
+    ],
+    [
+      { type: "uat_completed", payload: { title: "Dev", result: "failed" } },
+      "menyelesaikan UAT “Dev” dengan temuan",
+    ],
   ] as [Partial<ActivityItem>, string][])("%j", (over, expected) => {
     expect(describeActivity(make(over), "other")).toBe(expected);
   });

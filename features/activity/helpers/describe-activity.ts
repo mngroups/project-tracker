@@ -56,5 +56,13 @@ export function describeActivity(item: ActivityItem, _viewerId?: string | null):
       return `mengubah target menjadi ${formatProjectDate(str(p.to) || null)}`;
     case "project_created_from_intake":
       return "membuat project dari calon project";
+    case "uat_scheduled":
+      return `menjadwalkan UAT ${quoted(str(p.title))}`;
+    case "uat_scenario_failed":
+      return `menandai skenario ${quoted(str(p.title))} gagal`;
+    case "uat_completed":
+      return p.result === "failed"
+        ? `menyelesaikan UAT ${quoted(str(p.title))} dengan temuan`
+        : `menyelesaikan UAT ${quoted(str(p.title))}`;
   }
 }
