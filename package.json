@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@mono/auth": "^0.3.0",
+    "@mono/auth": "file:vendor/mono-auth-0.3.1.tgz",
     "@mono/hooks": "^0.2.1",
     "@mono/ui": "file:vendor/mono-ui-0.2.3.tgz",
     "@mono/utils": "^0.2.0",

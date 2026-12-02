@@ -12,8 +12,8 @@ importers:
         specifier: ^5.2.2
         version: 5.4.0(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))
       '@mono/auth':
-        specifier: ^0.3.0
-        version: 0.3.0(next@16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+        specifier: file:vendor/mono-auth-0.3.1.tgz
+        version: file:vendor/mono-auth-0.3.1.tgz(next@16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       '@mono/hooks':
         specifier: ^0.2.1
         version: 0.2.1(next@16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
@@ -566,8 +566,9 @@ packages:
     resolution: {integrity: sha512-ajBvlKpWucBB17FuQYUShqpqy8GRgYEpJW0vWJbUu1CV9lWyrDCapy0lScU8T8Z6qn49sSwJB3+M+evYIdGg+A==}
     engines: {node: '>= 0.4'}
 
-  '@mono/auth@0.3.0':
-    resolution: {integrity: sha1-kBGbgnINMLlkZL56pqWxP82xSwI=, tarball: https://gitlab.com/api/v4/projects/89199850/packages/npm/@mono/auth/-/@mono/auth-0.3.0.tgz}
+  '@mono/auth@file:vendor/mono-auth-0.3.1.tgz':
+    resolution: {integrity: sha512-+g70/mtCRPEiVAo3CWUQSyiAuOMrI+a01jd+zA5yiByPVr8LcmUZMzm1oaZinLsg5S8olIVT+UKQ8Jb1kSeMKQ==, tarball: file:vendor/mono-auth-0.3.1.tgz}
+    version: 0.3.1
     engines: {node: '>=24 <25'}
     peerDependencies:
       next: '>=16'
@@ -5416,7 +5417,7 @@ snapshots:
     dependencies:
       call-bind: 1.0.9
 
-  '@mono/auth@0.3.0(next@16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+  '@mono/auth@file:vendor/mono-auth-0.3.1.tgz(next@16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
       server-only: 0.0.1
       zod: 4.6.7
