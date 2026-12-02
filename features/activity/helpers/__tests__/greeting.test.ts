@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { greeting } from "../greeting";
 
-// WITA = UTC+8
-const at = (h: number, m: number) => new Date(Date.UTC(2026, 10, 20, h - 8 + 24, m));
+// Local clock time (tests run in Asia/Jakarta, see vitest.setup.tsx).
+const at = (h: number, m: number) => new Date(2026, 10, 20, h, m);
 
 describe("greeting", () => {
   it.each([
@@ -14,7 +14,7 @@ describe("greeting", () => {
     [17, 59, "Selamat sore"],
     [18, 0, "Selamat malam"],
     [2, 0, "Selamat pagi"],
-  ])("%i:%i WITA", (h, m, expected) => {
+  ])("%i:%i local", (h, m, expected) => {
     expect(greeting(at(h, m))).toBe(expected);
   });
   it("defaults now", () => {

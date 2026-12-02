@@ -10,9 +10,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@mono/ui";
-import { formatWitaDateTime } from "@mono/utils";
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { formatDateTime } from "@/lib/datetime";
 import { actorLabel, describeActivity, payloadString } from "../helpers/describe-activity";
 import { relativeTime } from "../helpers/relative-time";
 import type { ActivityItem } from "../schema";
@@ -80,9 +80,7 @@ export function ActivityLine({
               {relativeTime(item.created_at)}
             </span>
           </TooltipTrigger>
-          <TooltipContent>
-            {formatWitaDateTime(item.created_at, "D MMM YYYY, HH:mm")}
-          </TooltipContent>
+          <TooltipContent>{formatDateTime(item.created_at, "D MMM YYYY, HH:mm")}</TooltipContent>
         </Tooltip>
       </div>
       {item.is_new && (

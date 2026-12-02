@@ -1,3 +1,6 @@
+// Deterministic local-time assertions: pin the zone before anything reads the clock.
+process.env.TZ = "Asia/Jakarta";
+
 import "@testing-library/jest-dom";
 import { clearAllFormDrafts } from "@mono/hooks/form-draft";
 import { cleanup, configure } from "@testing-library/react";

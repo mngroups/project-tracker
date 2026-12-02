@@ -1,6 +1,5 @@
-import { witaDateString } from "@mono/utils";
-
 import type { Project } from "@/features/projects/schema";
+import { localToday } from "@/lib/datetime";
 
 const DAY_MS = 86_400_000;
 
@@ -16,10 +15,10 @@ export type ScheduleState =
   | { kind: "remaining"; days: number }
   | { kind: "overdue"; days: number };
 
-/** Where the project stands against its target date, as of `today` (WITA). */
+/** Where the project stands against its target date, as of `today`. */
 export function scheduleState(
   project: Pick<Project, "status" | "target_date">,
-  today: string = witaDateString()
+  today: string = localToday()
 ): ScheduleState {
   if (project.status === "completed") return { kind: "done" };
   if (project.status === "cancelled") return { kind: "cancelled" };

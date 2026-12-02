@@ -1,4 +1,4 @@
-import { formatWitaDateTime } from "@mono/utils";
+import { formatDateTime, formatDay } from "@/lib/datetime";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -12,14 +12,14 @@ export function formatProjectDate(value: string | null): string {
   return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
 }
 
-/** A BE timestamp → its WITA calendar day, e.g. "1 Okt 2026". */
+/** A BE timestamp → its local calendar day, e.g. "1 Okt 2026". */
 export function formatProjectDay(timestamp: string): string {
-  return formatProjectDate(formatWitaDateTime(timestamp, "YYYY-MM-DD"));
+  return formatProjectDate(formatDay(timestamp));
 }
 
-/** A BE timestamp → "1 Okt 2026, 14:30 WITA". */
+/** A BE timestamp → "1 Okt 2026, 14:30". */
 export function formatProjectDateTime(timestamp: string): string {
-  return `${formatProjectDay(timestamp)}, ${formatWitaDateTime(timestamp, "HH:mm")} WITA`;
+  return `${formatProjectDay(timestamp)}, ${formatDateTime(timestamp, "HH:mm")}`;
 }
 
 /** `YYYY-MM-DD` → "18 Des" (no year). */

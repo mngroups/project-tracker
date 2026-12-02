@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatProjectDate } from "../format-date";
+import { formatProjectDate, formatProjectDateTime, formatProjectDay } from "../format-date";
 
 describe("formatProjectDate", () => {
   it("formats YYYY-MM-DD in Indonesian without timezone shifts", () => {
@@ -11,5 +11,13 @@ describe("formatProjectDate", () => {
 
   it("shows a dash when there is no date", () => {
     expect(formatProjectDate(null)).toBe("-");
+  });
+});
+
+describe("formatProjectDay / formatProjectDateTime", () => {
+  it("render an instant in the viewer's local zone, without a zone suffix", () => {
+    const local = new Date(2026, 9, 1, 23, 30); // local constructor: zone-independent
+    expect(formatProjectDay(local.toISOString())).toBe("1 Okt 2026");
+    expect(formatProjectDateTime(local.toISOString())).toBe("1 Okt 2026, 23:30");
   });
 });

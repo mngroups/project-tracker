@@ -1,4 +1,6 @@
-import { toWita } from "@mono/utils";
+import dayjs from "@mono/utils/dayjs";
+
+import { weekStartLocal } from "@/lib/datetime";
 
 type NudgeProject = {
   id: string;
@@ -9,22 +11,20 @@ type NudgeProject = {
 
 const FRIDAY = 5;
 
-export function isFridayWita(now: Date = new Date()): boolean {
-  return toWita(now).day() === FRIDAY;
+export function isFridayLocal(now: Date = new Date()): boolean {
+  return dayjs(now).day() === FRIDAY;
 }
 
-/** On Fridays (WITA): in-progress projects whose latest note predates this week's Monday. */
+/** On Fridays (viewer-local): in-progress projects whose latest note predates this week's Monday. */
 export function projectsMissingNote<T extends NudgeProject>(
   projects: readonly T[],
   now: Date = new Date()
 ): T[] {
-  if (!isFridayWita(now)) return [];
-  const weekStart = toWita(now)
-    .startOf("day")
-    .subtract(FRIDAY - 1, "day");
+  if (!isFridayLocal(now)) return [];
+  const weekStart = weekStartLocal(now);
   return projects.filter(
     (project) =>
       project.status === "in_progress" &&
-      (!project.latest_note || toWita(project.latest_note.created_at).isBefore(weekStart))
+      (!project.latest_note || new Date(project.latest_note.created_at) < weekStart)
   );
 }

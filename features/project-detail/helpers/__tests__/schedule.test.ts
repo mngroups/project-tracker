@@ -23,7 +23,7 @@ describe("scheduleState / scheduleLabel", () => {
     expect(scheduleLabel(scheduleState(project, today))).toBe(label);
   });
 
-  it("defaults to today in WITA", () => {
+  it("defaults to today in the local zone", () => {
     expect(scheduleState({ status: "in_progress", target_date: "2999-01-01" }).kind).toBe(
       "remaining"
     );

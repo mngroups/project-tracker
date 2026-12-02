@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { dayGroupLabel, relativeTime } from "../relative-time";
 
-const now = new Date("2026-11-20T10:00:00Z"); // 18:00 WITA
+const now = new Date("2026-11-20T10:00:00Z"); // 17:00 Jakarta (local)
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
 const S = 1000;
 const M = 60 * S;
@@ -34,10 +34,11 @@ describe("relativeTime", () => {
 });
 
 describe("dayGroupLabel", () => {
-  it("labels today, yesterday and older days in WITA", () => {
+  it("labels today, yesterday and older days in the local zone", () => {
     expect(dayGroupLabel("2026-11-20T01:00:00Z", now)).toBe("Hari ini");
     expect(dayGroupLabel("2026-11-19T10:00:00Z", now)).toBe("Kemarin");
-    expect(dayGroupLabel("2026-11-19T17:00:00Z", now)).toBe("Hari ini"); // 01:00 WITA on the 20th
+    expect(dayGroupLabel("2026-11-19T16:59:00Z", now)).toBe("Kemarin"); // 23:59 Jakarta on the 19th
+    expect(dayGroupLabel("2026-11-19T17:00:00Z", now)).toBe("Hari ini"); // 00:00 Jakarta on the 20th
     expect(dayGroupLabel("2026-11-12T10:00:00Z", now)).toBe("Kamis, 12 Nov");
     expect(dayGroupLabel("2026-11-18T10:00:00Z", now)).toBe("Rabu, 18 Nov");
     expect(dayGroupLabel("2026-11-15T10:00:00Z", now)).toBe("Minggu, 15 Nov");

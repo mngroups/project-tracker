@@ -17,15 +17,13 @@ import { InsightStrip, ProjectsOverview } from "./insight-strip";
 import { ProjectUpdateCard } from "./project-update-card";
 import { WelcomeCard } from "./welcome-card";
 
-const TODAY = new Intl.DateTimeFormat("id-ID", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Asia/Makassar",
-});
-
 export function HomePage({ userName }: { userName: string }) {
+  const todayLabel = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
   const { data, isPending } = useHome();
   const markAll = useMarkAllSeen();
   const canApprove = useCan("project.milestone:approve");
@@ -50,7 +48,7 @@ export function HomePage({ userName }: { userName: string }) {
         />
         <div className="relative flex min-w-0 flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 space-y-2">
-            <p className="text-sm font-medium text-primary">{TODAY.format(new Date())}</p>
+            <p className="text-sm font-medium text-primary">{todayLabel}</p>
             <h1 className="text-2xl font-bold tracking-tight break-words md:text-4xl">
               {greeting()}, {userName}
             </h1>

@@ -1,9 +1,9 @@
 import { PermissionsProvider } from "@mono/auth/react";
-import { witaDateString } from "@mono/utils";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { localToday } from "@/lib/datetime";
 import { pickDate } from "@/test-utils/date-picker";
 import { renderWithProviders } from "@/test-utils/render";
 
@@ -278,7 +278,7 @@ describe("task form", () => {
       expect(taskActions.createTaskAction).toHaveBeenCalledWith(
         "p1",
         "m2",
-        expect.objectContaining({ due_date: `${witaDateString().slice(0, 7)}-15` })
+        expect.objectContaining({ due_date: `${localToday().slice(0, 7)}-15` })
       )
     );
   });
