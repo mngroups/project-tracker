@@ -29,11 +29,22 @@ export const MARKETING_NOTE = "Menunggu persetujuan PM";
 
 const CARD = "min-w-0 rounded-2xl border bg-card p-5 md:p-6";
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  children,
+  wideGrid = false,
+}: {
+  title: string;
+  children: ReactNode;
+  /** Four columns from xl, for a full-width card. */
+  wideGrid?: boolean;
+}) {
   return (
     <section className={cn(CARD, "space-y-4")}>
       <h2 className={CAPTION}>{title}</h2>
-      <dl className="grid min-w-0 gap-4 md:grid-cols-2">{children}</dl>
+      <dl className={cn("grid min-w-0 gap-4 md:grid-cols-2", wideGrid && "xl:grid-cols-4")}>
+        {children}
+      </dl>
     </section>
   );
 }
@@ -192,8 +203,8 @@ export function IntakeDetailPage({ id }: { id: string }) {
         />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Section title="Kontak">
+      <div>
+        <Section title="Kontak" wideGrid>
           <Field label="Nama">{i.contact_name}</Field>
           <Field label="Perusahaan">{i.company_name}</Field>
           <Field label="Email">
