@@ -132,6 +132,8 @@ export const projectFormSchema = z
     start_date: optionalDate,
     target_date: optionalDate,
     pm_name: z.string().trim().max(100, "Maksimal 100 karakter").optional(),
+    // Create only. NO_TEMPLATE means an empty project (a Select item can't hold "").
+    template_id: z.string().optional(),
   })
   .refine((v) => !v.start_date || !v.target_date || v.target_date >= v.start_date, {
     message: "Tanggal target harus setelah tanggal mulai",
@@ -139,3 +141,16 @@ export const projectFormSchema = z
   });
 
 export type ProjectFormValues = z.infer<typeof projectFormSchema>;
+
+export const NO_TEMPLATE = "none";
+
+export const projectTemplateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  milestones: z.array(
+    z.object({ title: z.string(), description: z.string(), task_count: z.number() })
+  ),
+});
+export const projectTemplatesResponseSchema = apiEnvelope(z.array(projectTemplateSchema));
+export type ProjectTemplate = z.infer<typeof projectTemplateSchema>;

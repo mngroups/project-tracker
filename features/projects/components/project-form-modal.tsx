@@ -14,14 +14,16 @@ import {
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 
-import { useCreateProject, useUpdateProject } from "../hooks/use-projects";
+import { useCreateProject, useProjectTemplates, useUpdateProject } from "../hooks/use-projects";
 import {
+  NO_TEMPLATE,
   PROJECT_HEALTH_LABEL,
   PROJECT_HEALTHS,
   PROJECT_STATUS_LABEL,
   PROJECT_STATUSES,
   type Project,
   type ProjectFormValues,
+  type ProjectTemplate,
   projectFormSchema,
 } from "../schema";
 
@@ -34,6 +36,7 @@ const EMPTY: ProjectFormValues = {
   start_date: "",
   target_date: "",
   pm_name: "",
+  template_id: NO_TEMPLATE,
 };
 
 const STATUS_OPTIONS = PROJECT_STATUSES.map((value) => ({
@@ -96,6 +99,14 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
   const submit = form.handleSubmit((values) => mutation.mutate(values, { onSuccess: close }));
   const { isValid, isDirty } = form.formState;
 
+  const templates = useProjectTemplates(open && mode === "create");
+  const templateOptions = [
+    { label: "Tanpa template", value: NO_TEMPLATE },
+    ...(templates.data ?? []).map((t) => ({ label: t.name, value: t.id })),
+  ];
+  const templateId = form.watch("template_id");
+  const picked = templates.data?.find((t) => t.id === templateId);
+
   return (
     <DynamicModal
       open={open}
@@ -121,6 +132,25 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
           <FloatingInput control={form.control} name="name" label="Nama" />
           <FloatingInput control={form.control} name="pm_name" label="Project Manager" />
           <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
+          {mode === "create" && (
+            <div className="space-y-2">
+              <FloatingSelect
+                control={form.control}
+                name="template_id"
+                label="Template milestone"
+                options={templateOptions}
+                loading={templates.isLoading}
+                testId="project-template"
+              />
+              {picked ? (
+                <TemplatePreview template={picked} />
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Pilih template agar milestone dan task terisi otomatis.
+                </p>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <FloatingSelect
               control={form.control}
@@ -150,5 +180,27 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
         </form>
       </Form>
     </DynamicModal>
+  );
+}
+
+function TemplatePreview({ template }: { template: ProjectTemplate }) {
+  const tasks = template.milestones.reduce((sum, m) => sum + m.task_count, 0);
+  return (
+    <div className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="template-preview">
+      <p className="text-muted-foreground">
+        {template.milestones.length} milestone · {tasks} task akan dibuat. Semuanya bisa diubah
+        setelah project dibuat.
+      </p>
+      <ol className="mt-2 space-y-1">
+        {template.milestones.map((m, i) => (
+          <li key={m.title} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate">
+              {i + 1}. {m.title}
+            </span>
+            <span className="shrink-0 text-muted-foreground">{m.task_count} task</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

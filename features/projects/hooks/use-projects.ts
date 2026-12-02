@@ -11,6 +11,7 @@ import {
   getProjectAction,
   getProjectSummaryAction,
   listProjectsAction,
+  listProjectTemplatesAction,
   updateProjectAction,
 } from "../actions/projects.actions";
 import type { ProjectFormValues, ProjectListParams } from "../schema";
@@ -39,6 +40,16 @@ export function useProject(id: string) {
   return useQuery({
     queryKey: [...PROJECTS_KEY, "detail", id],
     queryFn: () => getProjectAction(id),
+  });
+}
+
+/** Built-in templates only change with a deploy: fetch once, when the create form opens. */
+export function useProjectTemplates(enabled: boolean) {
+  return useQuery({
+    queryKey: ["project-templates"],
+    queryFn: () => listProjectTemplatesAction(),
+    staleTime: Number.POSITIVE_INFINITY,
+    enabled,
   });
 }
 

@@ -1,7 +1,7 @@
 import { readFormDraft } from "@mono/hooks/form-draft";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pickDate } from "@/test-utils/date-picker";
 import { renderWithProviders } from "@/test-utils/render";
@@ -9,9 +9,33 @@ import type { Project } from "../../schema";
 
 const createProjectAction = vi.fn();
 const updateProjectAction = vi.fn();
-vi.mock("../../actions/projects.actions", () => ({ createProjectAction, updateProjectAction }));
+const listProjectTemplatesAction = vi.fn();
+vi.mock("../../actions/projects.actions", () => ({
+  createProjectAction,
+  updateProjectAction,
+  listProjectTemplatesAction,
+}));
+
+const TEMPLATES = [
+  {
+    id: "website",
+    name: "Website",
+    description: "Website profil",
+    milestones: [
+      { title: "Perencanaan", description: "", task_count: 3 },
+      { title: "Desain", description: "", task_count: 2 },
+    ],
+  },
+];
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
+
+beforeAll(() => {
+  // Radix Select calls these; jsdom lacks them.
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+});
 
 const { ProjectFormModal } = await import("../project-form-modal");
 
@@ -39,6 +63,7 @@ describe("ProjectFormModal (create)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.history.replaceState(null, "", "/?modal=project-form");
+    listProjectTemplatesAction.mockResolvedValue(TEMPLATES);
   });
 
   it("submits trimmed values, closes, toasts and clears the draft", async () => {
@@ -64,11 +89,38 @@ describe("ProjectFormModal (create)", () => {
         start_date: "",
         target_date: "",
         pm_name: "Rina",
+        template_id: "none",
       })
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Project berhasil dibuat"));
     await waitFor(() => expect(window.location.search).not.toContain("modal=project-form"));
     expect(readFormDraft("project-form:create")).toBeNull();
+  });
+
+  it("creates from a template and previews its milestones", async () => {
+    createProjectAction.mockResolvedValue({ id: "1" });
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    expect(
+      await screen.findByText("Pilih template agar milestone dan task terisi otomatis.")
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("project-template"));
+    await userEvent.click(await screen.findByRole("option", { name: "Website" }));
+    const preview = await screen.findByTestId("template-preview");
+    expect(preview).toHaveTextContent("2 milestone · 5 task akan dibuat");
+    expect(preview).toHaveTextContent("1. Perencanaan");
+    expect(preview).toHaveTextContent("2. Desain");
+
+    await userEvent.type(screen.getByLabelText("Kode"), "WEB-1");
+    await userEvent.type(screen.getByLabelText("Nama"), "Web");
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(createProjectAction).toHaveBeenCalledWith(
+        expect.objectContaining({ code: "WEB-1", template_id: "website" })
+      )
+    );
   });
 
   it("shows a 409 message as a toast as-is and stays open", async () => {
@@ -116,6 +168,13 @@ describe("ProjectFormModal (edit)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.history.replaceState(null, "", "/?modal=project-form&target=p1");
+  });
+
+  it("has no template choice", async () => {
+    renderWithProviders(<ProjectFormModal mode="edit" project={project} />);
+    await screen.findByRole("button", { name: "Simpan" });
+    expect(screen.queryByTestId("project-template")).toBeNull();
+    expect(listProjectTemplatesAction).not.toHaveBeenCalled();
   });
 
   it("prefills from the project and updates it", async () => {
