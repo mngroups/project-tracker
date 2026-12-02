@@ -49,6 +49,8 @@ export const taskSchema = z.object({
   due_date: dateSchema,
   position: z.number(),
   is_internal: z.boolean(),
+  /** 'uat' for a task created from a failed UAT scenario; optional for older API builds. */
+  source: z.string().nullable().optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 
@@ -94,6 +96,9 @@ export const projectSchema = projectListItemSchema.extend({
   milestones: z.array(milestoneSchema),
   /** The Calon project this was approved from; only org-scope callers get it. */
   intake_id: z.string().nullable().optional(),
+  /** "Lingkungan uji"; optional for older API builds. */
+  staging_url: z.string().nullable().optional(),
+  staging_version: z.string().nullable().optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
 
@@ -143,6 +148,8 @@ export const projectFormSchema = z
       .trim()
       .regex(/^(\+?[0-9][0-9\s-]{7,19})?$/, "Nomor WhatsApp tidak valid")
       .optional(),
+    staging_url: z.union([z.literal(""), z.url("URL tidak valid")]).optional(),
+    staging_version: z.string().trim().max(50, "Maksimal 50 karakter").optional(),
     // Create only. NO_TEMPLATE means an empty project (a Select item can't hold "").
     template_id: z.string().optional(),
   })

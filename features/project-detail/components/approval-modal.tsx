@@ -9,6 +9,10 @@ import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import type { Project } from "@/features/projects/schema";
+import { hasUatStage, UatPanel } from "@/features/uat/components/uat-panel";
+import { scenarioProgress } from "@/features/uat/helpers/schedule";
+import { useUat } from "@/features/uat/hooks/use-uat";
+import { isOpenSession } from "@/features/uat/schema";
 
 import { useAttachments, useDownloadAttachment } from "../hooks/use-attachments";
 import { useApproveMilestone, useRequestMilestoneChanges } from "../hooks/use-project-mutations";
@@ -30,6 +34,15 @@ export function ApprovalModal({ project }: { project: Project }) {
   const requestChanges = useRequestMilestoneChanges(project.id);
   // A stale link or a concurrent decision must not allow deciding again.
   const decidable = milestone?.status === "awaiting_approval";
+  const uat = useUat(
+    project.id,
+    milestone?.id ?? "",
+    open && !!milestone && hasUatStage(milestone.status)
+  );
+  const uatSession = isOpenSession(uat.data?.session) ? uat.data?.session : null;
+  const uatProgress = uatSession ? scenarioProgress(uatSession) : null;
+  // The client may only sign off once every scenario has a result.
+  const untested = !!uatProgress && !uatProgress.allTested;
   const pending = approve.isPending || requestChanges.isPending;
   const attachments = useAttachments(project.id);
   const download = useDownloadAttachment(project.id);
@@ -70,6 +83,7 @@ export function ApprovalModal({ project }: { project: Project }) {
   const decide = (kind: "approve" | "revise") =>
     form.handleSubmit(({ note }) => {
       if (!milestone || !decidable) return;
+      if (kind === "approve" && untested) return;
       if (kind === "revise" && !note) {
         form.setError("note", { message: "Catatan revisi wajib diisi" });
         return;
@@ -92,6 +106,22 @@ export function ApprovalModal({ project }: { project: Project }) {
         <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
           {milestone?.description && (
             <p className="break-words text-muted-foreground">{milestone.description}</p>
+          )}
+          {milestone && uatSession && (
+            <UatPanel
+              projectId={project.id}
+              milestoneId={milestone.id}
+              milestoneTitle={milestone.title}
+            />
+          )}
+          {uatProgress && (
+            <p data-testid="uat-summary" className="rounded-xl bg-muted/50 p-3 text-sm">
+              Hasil UAT: {uatProgress.passed} lulus, {uatProgress.failed} gagal,{" "}
+              {uatProgress.total - uatProgress.tested} belum diuji.{" "}
+              {untested
+                ? "Setujui aktif setelah semua skenario diuji."
+                : "Semua skenario sudah diuji."}
+            </p>
           )}
           <section className="space-y-2" aria-labelledby="approval-files">
             <h3 id="approval-files" className={HEADING}>
@@ -143,6 +173,9 @@ export function ApprovalModal({ project }: { project: Project }) {
                 ? `Setelah disetujui, tim lanjut ke “${next.title}”.`
                 : "Setelah disetujui, milestone ini selesai."}{" "}
               Jika Anda meminta revisi, tim memperbaikinya lalu mengajukan ulang.
+              {uatProgress && uatProgress.failed > 0
+                ? ` Skenario yang gagal (${uatProgress.failed}) menjadi task di sprint berikutnya.`
+                : ""}
             </span>
           </p>
           <div className="space-y-2">
@@ -166,7 +199,7 @@ export function ApprovalModal({ project }: { project: Project }) {
             <Button
               type="button"
               className="min-h-10"
-              disabled={pending || !decidable}
+              disabled={pending || !decidable || untested}
               onClick={() => decide("approve")}
             >
               {approve.isPending && <Loader2 className="animate-spin" />}

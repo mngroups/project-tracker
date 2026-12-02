@@ -13,13 +13,20 @@ import {
 import { MoreHorizontal } from "lucide-react";
 
 import type { Milestone } from "@/features/projects/schema";
-
+import { UAT_FORM_MODAL } from "@/features/uat/components/uat-form-modal";
+import { useUat } from "@/features/uat/hooks/use-uat";
+import { isOpenSession } from "@/features/uat/schema";
 import { useReorderMilestones, useSubmitMilestone } from "../hooks/use-project-mutations";
 import { CONFIRM_DELETE_MODAL } from "./confirm-delete-modal";
 import { MILESTONE_FORM_MODAL } from "./milestone-form-modal";
 import { newTaskTarget, TASK_FORM_MODAL } from "./task-form-modal";
 
-const MODES = [MILESTONE_FORM_MODAL, TASK_FORM_MODAL, CONFIRM_DELETE_MODAL] as const;
+const MODES = [
+  MILESTONE_FORM_MODAL,
+  TASK_FORM_MODAL,
+  CONFIRM_DELETE_MODAL,
+  UAT_FORM_MODAL,
+] as const;
 
 type MilestoneManageMenuProps = {
   projectId: string;
@@ -40,6 +47,10 @@ export function MilestoneManageMenu({
   const index = orderedIds.indexOf(milestone.id);
   const isFirst = index <= 0;
   const isLast = index === orderedIds.length - 1;
+  const awaiting = milestone.status === "awaiting_approval";
+  const uat = useUat(projectId, milestone.id, awaiting);
+  const hasOpenUat = isOpenSession(uat.data?.session);
+  const canUat = milestone.status !== "approved";
   const canSubmit = milestone.status !== "awaiting_approval" && milestone.status !== "approved";
 
   const move = (delta: -1 | 1) => {
@@ -83,6 +94,14 @@ export function MilestoneManageMenu({
           {!isLast && (
             <DropdownMenuItem className="min-h-10" onSelect={() => move(1)}>
               Pindah ke bawah
+            </DropdownMenuItem>
+          )}
+          {canUat && (
+            <DropdownMenuItem
+              className="min-h-10"
+              onSelect={() => openModal(UAT_FORM_MODAL, milestone.id)}
+            >
+              {hasOpenUat ? "Ubah sesi UAT" : "Siap UAT"}
             </DropdownMenuItem>
           )}
           {canSubmit && (

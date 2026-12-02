@@ -99,6 +99,53 @@ describe("NotificationBell", () => {
     expect(push).toHaveBeenCalledWith("/projects/p1?tab=milestone&modal=approval&target=m1");
   });
 
+  it("lists upcoming UAT with the 1-hour reminder, a meeting link and counts in the badge", () => {
+    notifications.data = {
+      uat_upcoming: [
+        {
+          session_id: "s1",
+          project_id: "p1",
+          project_name: "Portal Klien",
+          milestone_id: "m1",
+          milestone_title: "Sprint 2",
+          round: 1,
+          starts_at: "2026-11-26T03:00:00Z",
+          meeting_url: "https://meet.example/abc",
+          staging_url: null,
+          starts_in_minutes: 60,
+          soon: true,
+          label: "Mulai 1 jam lagi",
+          href: "/projects/p1?tab=milestone&modal=approval&target=m1",
+        },
+        {
+          session_id: "s2",
+          project_id: "p2",
+          project_name: "Aplikasi",
+          milestone_id: "m2",
+          milestone_title: "Sprint 3",
+          round: 1,
+          starts_at: "2026-11-27T01:00:00Z",
+          meeting_url: null,
+          staging_url: null,
+          starts_in_minutes: 1380,
+          soon: false,
+          label: "Mulai dalam 24 jam",
+          href: "/projects/p2",
+        },
+      ],
+      items: [],
+      unseen_count: 0,
+    };
+    setup();
+    expect(screen.getByRole("button", { name: "Notifikasi, 2 baru" })).toBeInTheDocument();
+    open();
+    expect(screen.getByText("UAT mendatang")).toBeInTheDocument();
+    expect(screen.getByText(/UAT dimulai 1 jam lagi/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Gabung meeting" })).toHaveLength(1);
+    fireEvent.click(screen.getByText("“Sprint 2”"));
+    expect(push).toHaveBeenCalledWith("/projects/p1?tab=milestone&modal=approval&target=m1");
+  });
+
   it("shows new intakes in their own section, counted in the badge", () => {
     notifications.data = {
       intakes_pending: [

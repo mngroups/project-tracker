@@ -91,6 +91,8 @@ describe("ProjectFormModal (create)", () => {
         pm_name: "Rina",
         pm_email: "",
         pm_phone: "",
+        staging_url: "",
+        staging_version: "",
         template_id: "none",
       })
     );
@@ -211,6 +213,8 @@ describe("ProjectFormModal (edit)", () => {
         pm_name: "",
         pm_email: "",
         pm_phone: "",
+        staging_url: "",
+        staging_version: "",
       })
     );
   });

@@ -1,12 +1,13 @@
 "use client";
 
 import { Button } from "@mono/ui";
-import { ArrowRight, CheckCircle2, ClipboardCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Video } from "lucide-react";
 import Link from "next/link";
 
 import { SectionTitle } from "@/components/section-title";
 import { relativeTime } from "@/features/activity/helpers/relative-time";
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
+import { formatUatWhen } from "@/features/uat/helpers/schedule";
 
 import type { Home } from "../schema";
 
@@ -32,7 +33,9 @@ export function ActionList({ items }: { items: Home["awaiting"] }) {
               </span>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-lg font-semibold break-words">
-                  Setujui milestone “{item.milestone_title}”
+                  {item.uat
+                    ? `UAT ${item.milestone_title} · ${formatUatWhen(item.uat.starts_at)}`
+                    : `Setujui milestone “${item.milestone_title}”`}
                 </p>
                 <p className="text-sm break-words text-muted-foreground">
                   {item.project_name} · diajukan {item.submitted_by_name}{" "}
@@ -44,6 +47,14 @@ export function ActionList({ items }: { items: Home["awaiting"] }) {
                   </p>
                 )}
               </div>
+              {item.uat?.meeting_url && (
+                <Button asChild size="lg" variant="outline" className="max-md:w-full">
+                  <a href={item.uat.meeting_url} target="_blank" rel="noreferrer">
+                    <Video className="size-4" aria-hidden />
+                    Gabung meeting
+                  </a>
+                </Button>
+              )}
               <Button asChild size="lg" className="shadow-sm max-md:w-full">
                 <Link
                   href={`/projects/${item.project_id}?tab=milestone&modal=approval&target=${item.milestone_id}`}

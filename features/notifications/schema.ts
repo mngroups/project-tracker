@@ -25,6 +25,23 @@ export const notificationActionSchema = z.object({
 });
 export type NotificationAction = z.infer<typeof notificationActionSchema>;
 
+export const uatUpcomingSchema = z.object({
+  session_id: z.string(),
+  project_id: z.string(),
+  project_name: z.string(),
+  milestone_id: z.string(),
+  milestone_title: z.string(),
+  round: z.number(),
+  starts_at: z.string(),
+  meeting_url: z.string().nullable(),
+  staging_url: z.string().nullable(),
+  starts_in_minutes: z.number(),
+  soon: z.boolean(),
+  label: z.string(),
+  href: z.string(),
+});
+export type UatUpcoming = z.infer<typeof uatUpcomingSchema>;
+
 export const pendingIntakeSchema = z.object({
   id: z.string(),
   company_name: z.string(),
@@ -37,6 +54,8 @@ export type PendingIntake = z.infer<typeof pendingIntakeSchema>;
 export const notificationListSchema = z.object({
   /** New requirement forms waiting for review (intake managers only); empty on older builds. */
   intakes_pending: z.array(pendingIntakeSchema).default([]),
+  /** UAT sessions starting within 24 hours; empty on older builds. */
+  uat_upcoming: z.array(uatUpcomingSchema).default([]),
   /** Decisions waiting for the viewer; `.default` keeps older API builds parsing. */
   awaiting: z.array(notificationActionSchema).default([]),
   items: z.array(notificationItemSchema),

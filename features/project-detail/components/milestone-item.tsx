@@ -69,6 +69,8 @@ type MilestoneItemProps = {
   defaultOpen?: boolean;
   /** Present once the viewer may update tasks: shows each task's checkbox. */
   onToggleTask?: (task: Task) => void;
+  /** The UAT block (schedule + checklist), shown above the tasks. */
+  uat?: ReactNode;
   /** Trailing controls for one task row. */
   renderTaskActions?: (task: Task) => ReactNode;
 };
@@ -79,6 +81,7 @@ export function MilestoneItem({
   actions,
   defaultOpen = false,
   onToggleTask,
+  uat,
   renderTaskActions,
 }: MilestoneItemProps) {
   const tasks = [...milestone.tasks].sort((a, b) => a.position - b.position);
@@ -121,6 +124,7 @@ export function MilestoneItem({
               )}
             </div>
           )}
+          {uat}
           {tasks.length === 0 ? (
             <p className="text-muted-foreground">Belum ada task</p>
           ) : (

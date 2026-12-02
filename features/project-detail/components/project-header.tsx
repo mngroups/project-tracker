@@ -3,7 +3,7 @@
 import { useCan } from "@mono/auth/react";
 import { useModalToggle } from "@mono/hooks/next";
 import { Button, StatusLabel } from "@mono/ui";
-import { ArrowLeft, CalendarDays, ClipboardList, Pencil } from "lucide-react";
+import { ArrowLeft, CalendarDays, ClipboardList, ExternalLink, Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { NameAvatar } from "@/components/name-avatar";
@@ -38,6 +38,19 @@ export function ProjectHeader({ project }: { project: Project }) {
             </Link>
           </Button>
           <div className="flex items-center gap-2">
+            {project.staging_url && (
+              <Button asChild variant="outline" size="sm" className="bg-card/70 backdrop-blur">
+                <a
+                  href={project.staging_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="project-staging"
+                >
+                  <ExternalLink />
+                  Buka staging
+                </a>
+              </Button>
+            )}
             {canSeeDiscovery && (
               <Button asChild variant="outline" size="sm" className="bg-card/70 backdrop-blur">
                 <Link href={`/calon-project/${project.intake_id}`} data-testid="project-discovery">

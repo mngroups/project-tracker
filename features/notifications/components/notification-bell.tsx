@@ -2,7 +2,7 @@
 
 import { Button, PlainButton, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@mono/ui";
 import { cn } from "@mono/utils";
-import { Bell, ClipboardCheck, Inbox, NotebookPen } from "lucide-react";
+import { Bell, CalendarClock, ClipboardCheck, Inbox, NotebookPen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -13,6 +13,7 @@ import { relativeTime } from "@/features/activity/helpers/relative-time";
 import { useMarkAllSeen, useMarkSeen } from "@/features/activity/hooks/use-activity";
 import type { ActivityItem } from "@/features/activity/schema";
 import { formatShortDate } from "@/features/projects/helpers/format-date";
+import { formatUatWhen } from "@/features/uat/helpers/schedule";
 
 import { useNotificationFeed } from "../hooks/use-notification-feed";
 import type { NotificationItem } from "../schema";
@@ -72,7 +73,7 @@ export function NotificationPanel({
   className?: string;
 }) {
   const router = useRouter();
-  const { items, awaiting, intakes, nudges, isLoading } = useNotificationFeed();
+  const { items, awaiting, uatUpcoming, intakes, nudges, isLoading } = useNotificationFeed();
   const markAll = useMarkAllSeen();
 
   const go = (href: string) => {
@@ -87,6 +88,40 @@ export function NotificationPanel({
           <div data-testid="notification-skeleton" className="space-y-3 p-4">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
+          </div>
+        )}
+        {uatUpcoming.length > 0 && (
+          <div className="bg-amber-50/70 dark:bg-amber-500/10" data-testid="uat-upcoming">
+            <p className={cn(CAPTION, "px-4 pt-3")}>UAT mendatang</p>
+            {uatUpcoming.map((u) => (
+              <div key={u.session_id} className="flex min-w-0 items-start">
+                <PlainButton
+                  type="button"
+                  className={cn(rowClass, "flex-1")}
+                  onClick={() => go(u.href)}
+                >
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-400/25 text-amber-700 dark:text-amber-300">
+                    <CalendarClock className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1 space-y-0.5 break-words">
+                    <span className="block text-sm">
+                      {u.soon ? "UAT dimulai 1 jam lagi" : "UAT"}{" "}
+                      <span className="font-semibold">“{u.milestone_title}”</span>
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {u.project_name} · {formatUatWhen(u.starts_at)}
+                    </span>
+                  </span>
+                </PlainButton>
+                {u.meeting_url && (
+                  <Button asChild variant="outline" size="sm" className="mt-3 mr-4 shrink-0">
+                    <a href={u.meeting_url} target="_blank" rel="noreferrer">
+                      Gabung meeting
+                    </a>
+                  </Button>
+                )}
+              </div>
+            ))}
           </div>
         )}
         {awaiting.length > 0 && (
@@ -163,6 +198,7 @@ export function NotificationPanel({
           items.length === 0 &&
           nudges.length === 0 &&
           awaiting.length === 0 &&
+          uatUpcoming.length === 0 &&
           intakes.length === 0 && (
             <p className="px-4 py-8 text-center text-sm text-muted-foreground">
               Semua sudah terbaca. Kabar baru akan muncul di sini.

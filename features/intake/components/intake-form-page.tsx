@@ -2,6 +2,7 @@
 
 import { Button, Skeleton, StatusLabel } from "@mono/ui";
 import { CheckCircle2, LinkIcon } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 
 import { CAPTION } from "@/components/section-title";
@@ -17,6 +18,25 @@ import { IntakeWizard } from "./intake-wizard";
 export const THANK_YOU_COPY =
   "Terima kasih! Tim kami akan meninjau kebutuhan Anda dan menghubungi Anda melalui email/WhatsApp.";
 export const REPLY_COPY = "Kami balas dalam 1×24 jam";
+
+/** "Didukung oleh" + the Project Tracker logo, muted, at the bottom of every public page. */
+function PoweredBy() {
+  return (
+    <footer
+      data-testid="powered-by"
+      className="mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-4 pt-2 text-xs text-muted-foreground"
+    >
+      <span>Didukung oleh</span>
+      <Image
+        src="/brand/logo.png"
+        alt={APP_NAME}
+        width={1200}
+        height={323}
+        className="h-auto max-h-6 w-auto opacity-70"
+      />
+    </footer>
+  );
+}
 
 function Shell({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
@@ -42,6 +62,7 @@ function Shell({ label, children }: { label?: string; children: React.ReactNode 
         </div>
       </header>
       <div className="mx-auto w-full max-w-3xl min-w-0 px-4 py-6 md:px-8 md:py-8">{children}</div>
+      <PoweredBy />
     </main>
   );
 }

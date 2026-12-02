@@ -169,6 +169,14 @@ describe("IntakeFormPage", () => {
     expect(saveIntakeDraftAction).not.toHaveBeenCalled();
   }, 20_000);
 
+  it("shows the Didukung oleh footer with the logo", async () => {
+    getIntakeAction.mockResolvedValue(ok(view()));
+    renderWithProviders(<IntakeFormPage token="t" />);
+    const footer = await screen.findByTestId("powered-by");
+    expect(footer).toHaveTextContent("Didukung oleh");
+    expect(within(footer).getByRole("img")).toHaveAttribute("src", expect.stringContaining("logo"));
+  });
+
   it("toasts a submit failure and stays on the form", async () => {
     getIntakeAction.mockResolvedValue(
       ok(view({ kind: "invite", answers: VALID_ANSWERS, status: "draft" }))

@@ -14,6 +14,16 @@ export const homeSchema = z.object({
       due_date: z.string().nullable(),
       submitted_at: z.string(),
       submitted_by_name: z.string(),
+      /** The open UAT session of this milestone; absent on older API builds. */
+      uat: z
+        .object({
+          starts_at: z.string(),
+          meeting_url: z.string().nullable(),
+          staging_url: z.string().nullable(),
+          round: z.number(),
+        })
+        .nullable()
+        .optional(),
     })
   ),
   projects: z.array(

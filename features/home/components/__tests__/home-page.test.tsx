@@ -139,6 +139,32 @@ describe("HomePage", () => {
     expect(screen.getByText(/1 perlu tindakan Anda/)).toBeInTheDocument();
   });
 
+  it("shows a UAT card with the schedule and a Gabung meeting link", async () => {
+    const base = home().awaiting[0];
+    getHomeAction.mockResolvedValue(
+      home({
+        awaiting: [
+          {
+            ...base,
+            uat: {
+              starts_at: "2026-12-03T07:00:00.000Z",
+              meeting_url: "https://meet.example/abc",
+              staging_url: null,
+              round: 1,
+            },
+          },
+        ],
+      })
+    );
+    renderPage();
+    expect(await screen.findByText(/UAT Desain UI & Prototipe · Kamis, 3 Des/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Gabung meeting/ })).toHaveAttribute(
+      "href",
+      "https://meet.example/abc"
+    );
+    expect(screen.getByRole("link", { name: /Tinjau/ })).toBeInTheDocument();
+  });
+
   it("lists the approval action with its deep link for an approver", async () => {
     renderPage();
     expect(await screen.findByText(/Setujui milestone/)).toBeInTheDocument();

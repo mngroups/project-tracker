@@ -57,6 +57,17 @@ describe("projects actions", () => {
     expect(bodies[3]).not.toHaveProperty("pm_name");
   });
 
+  it("sends the staging environment, clearing blanks to null and omitting undefined", async () => {
+    apiClient.mockResolvedValue(ok(project, 201));
+    await createProjectAction({ ...values, staging_url: " https://s.id ", staging_version: "v1" });
+    await createProjectAction({ ...values, staging_url: "", staging_version: " " });
+    await createProjectAction(values);
+    const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0]).toMatchObject({ staging_url: "https://s.id", staging_version: "v1" });
+    expect(bodies[1]).toMatchObject({ staging_url: null, staging_version: null });
+    expect(bodies[2]).not.toHaveProperty("staging_url");
+  });
+
   it("sends a picked template and omits the no-template choice", async () => {
     apiClient.mockResolvedValue(ok(project, 201));
     await createProjectAction({ ...values, template_id: "website" });

@@ -34,6 +34,7 @@ export function TaskRow({ task, onToggle, actions }: TaskRowProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 font-medium break-words">{task.title}</span>
           {task.is_internal && <StatusLabel tone="default">Internal</StatusLabel>}
+          {task.source === "uat" && <StatusLabel tone="warning">Temuan UAT</StatusLabel>}
         </div>
         <p className="text-sm break-words text-muted-foreground">
           {TASK_STATUS_LABEL[task.status]}

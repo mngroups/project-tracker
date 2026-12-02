@@ -38,6 +38,8 @@ const EMPTY: ProjectFormValues = {
   pm_name: "",
   pm_email: "",
   pm_phone: "",
+  staging_url: "",
+  staging_version: "",
   template_id: NO_TEMPLATE,
 };
 
@@ -61,6 +63,8 @@ const toValues = (project: Project): ProjectFormValues => ({
   pm_name: project.pm_name ?? "",
   pm_email: project.pm_email ?? "",
   pm_phone: project.pm_phone ?? "",
+  staging_url: project.staging_url ?? "",
+  staging_version: project.staging_version ?? "",
 });
 
 type ProjectFormModalProps =
@@ -152,6 +156,21 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
             />
           </div>
           <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
+          <fieldset className="space-y-3 rounded-xl border p-3">
+            <legend className="px-1 text-sm font-semibold">Lingkungan uji</legend>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="md:col-span-2">
+                <FloatingInput
+                  control={form.control}
+                  name="staging_url"
+                  label="URL staging"
+                  placeholder="contoh: https://staging.perusahaan.id"
+                  inputMode="url"
+                />
+              </div>
+              <FloatingInput control={form.control} name="staging_version" label="Versi" />
+            </div>
+          </fieldset>
           {mode === "create" && (
             <div className="space-y-2">
               <FloatingSelect

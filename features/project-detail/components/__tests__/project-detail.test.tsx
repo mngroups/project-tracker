@@ -27,6 +27,14 @@ vi.mock("@/features/activity/actions/activity.actions", () => ({
 vi.mock("@/features/notifications/hooks/use-notifications", () => ({
   NOTIFICATIONS_KEY: ["notifications"],
 }));
+vi.mock("@/features/uat/actions/uat.actions", () => ({
+  getUatAction: vi.fn().mockResolvedValue({
+    session: null,
+    earlier_rounds: [],
+    effective_staging_url: null,
+    effective_build_version: null,
+  }),
+}));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 let mobile = false;
@@ -175,6 +183,34 @@ describe("ProjectDetailPage", () => {
     renderPage(["project:view", "project.intake:manage"]);
     await screen.findByText(project.code);
     expect(screen.queryByRole("link", { name: /Lihat Discovery/ })).toBeNull();
+  });
+
+  it("shows Buka staging (external, noreferrer) only when a staging URL is set", async () => {
+    getProjectAction.mockResolvedValue({ ...project, staging_url: "https://staging.contoh.id" });
+    const { unmount } = renderPage(["project:view"]);
+    const link = await screen.findByRole("link", { name: /Buka staging/ });
+    expect(link).toHaveAttribute("href", "https://staging.contoh.id");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noreferrer");
+    unmount();
+    getProjectAction.mockResolvedValue({ ...project, staging_url: null });
+    renderPage(["project:view"]);
+    await screen.findByText(project.code);
+    expect(screen.queryByRole("link", { name: /Buka staging/ })).toBeNull();
+  });
+
+  it("badges a task created from a UAT finding", async () => {
+    window.history.replaceState(null, "", "/?tab=milestone");
+    getProjectAction.mockResolvedValue({
+      ...project,
+      milestones: project.milestones.map((m) =>
+        m.id === "m2"
+          ? { ...m, tasks: [task({ id: "t9", title: "Temuan UAT: Login", source: "uat" })] }
+          : m
+      ),
+    });
+    renderPage();
+    expect(await screen.findByText("Temuan UAT")).toBeInTheDocument();
   });
 
   it("hides Ubah without project:manage", async () => {

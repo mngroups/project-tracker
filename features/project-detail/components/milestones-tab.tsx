@@ -6,7 +6,8 @@ import { Button } from "@mono/ui";
 import { Plus } from "lucide-react";
 
 import type { Milestone, Project, Task } from "@/features/projects/schema";
-
+import { UatFormModal } from "@/features/uat/components/uat-form-modal";
+import { hasUatStage, UatPanel } from "@/features/uat/components/uat-panel";
 import { useSetTaskStatus } from "../hooks/use-project-mutations";
 import { ConfirmDeleteModal } from "./confirm-delete-modal";
 import { MILESTONE_FORM_MODAL, MilestoneFormModal, NEW_TARGET } from "./milestone-form-modal";
@@ -63,6 +64,11 @@ export function MilestonesTab({
               milestone={m}
               defaultOpen={m.id === openId}
               onToggleTask={canUpdateTask ? toggle : undefined}
+              uat={
+                hasUatStage(m.status) ? (
+                  <UatPanel projectId={project.id} milestoneId={m.id} milestoneTitle={m.title} />
+                ) : undefined
+              }
               renderTaskActions={(t) => <TaskManageMenu taskId={t.id} title={t.title} />}
               actions={
                 <div className="flex flex-wrap gap-2">
@@ -80,6 +86,7 @@ export function MilestonesTab({
       )}
       <MilestoneFormModal project={project} />
       <TaskFormModal project={project} />
+      <UatFormModal project={project} />
       <ConfirmDeleteModal project={project} />
     </div>
   );

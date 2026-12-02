@@ -27,6 +27,9 @@ const toBody = (values: ProjectFormValues) =>
     pm_name: values.pm_name === undefined ? undefined : values.pm_name.trim() || null,
     pm_email: values.pm_email === undefined ? undefined : values.pm_email.trim() || null,
     pm_phone: values.pm_phone === undefined ? undefined : values.pm_phone.trim() || null,
+    staging_url: values.staging_url === undefined ? undefined : values.staging_url.trim() || null,
+    staging_version:
+      values.staging_version === undefined ? undefined : values.staging_version.trim() || null,
     template_id:
       values.template_id && values.template_id !== NO_TEMPLATE ? values.template_id : undefined,
   });
