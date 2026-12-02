@@ -1,6 +1,7 @@
 "use server";
 
 import { ApiError } from "@mono/auth";
+import { z } from "zod";
 import { apiClient, getAccessToken } from "@/lib/session";
 
 import {
@@ -71,11 +72,19 @@ export async function setScenarioResultAction(
 
 /** The `.ics` text for the browser to save; the endpoint answers `text/calendar`, not JSON. */
 export async function getUatCalendarAction(projectId: string, sessionId: string): Promise<IcsFile> {
+  // A cheap call through apiClient first: it refreshes an expired access token, which the raw
+  // fetch below cannot do.
+  await apiClient("/v1/auth/check", { method: "GET" }, z.unknown());
   const token = await getAccessToken();
   const res = await fetch(
     `${process.env.API_BASE_URL}${base(projectId)}/uat/${sessionId}/calendar.ics`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: "no-store" }
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    }
   );
+  if (res.status === 401) throw new ApiError("Sesi berakhir, muat ulang halaman", 401, 401);
   if (!res.ok) throw new ApiError("Tidak bisa membuat file kalender", res.status, res.status);
   const disposition = res.headers.get("content-disposition") ?? "";
   const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "uat.ics";

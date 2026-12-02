@@ -7,6 +7,7 @@ import {
   scenarioProgress,
   splitStartsAt,
   TIME_OPTIONS,
+  timeOptions,
   toStartsAt,
 } from "../schedule";
 
@@ -17,9 +18,11 @@ describe("schedule helpers", () => {
     expect(splitStartsAt(iso)).toEqual({ date: "2026-12-05", time: "14:00" });
   });
 
-  it("offers half-hour slots and readable durations", () => {
+  it("offers quarter-hour slots and readable durations", () => {
     expect(TIME_OPTIONS[0].value).toBe("06:00");
-    expect(TIME_OPTIONS.at(-1)?.value).toBe("21:30");
+    expect(TIME_OPTIONS.at(-1)?.value).toBe("21:45");
+    expect(timeOptions("22:10").map((o) => o.value)).toContain("22:10");
+    expect(timeOptions("10:15")).toBe(TIME_OPTIONS);
     expect(DURATION_OPTIONS.map((o) => o.label)).toContain("1 jam");
     expect(DURATION_OPTIONS.map((o) => o.label)).toContain("45 menit");
   });

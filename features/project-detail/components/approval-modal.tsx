@@ -42,7 +42,7 @@ export function ApprovalModal({ project }: { project: Project }) {
   const uatSession = isOpenSession(uat.data?.session) ? uat.data?.session : null;
   const uatProgress = uatSession ? scenarioProgress(uatSession) : null;
   // The client may only sign off once every scenario has a result.
-  const untested = !!uatProgress && !uatProgress.allTested;
+  const untested = (!!uatProgress && !uatProgress.allTested) || uat.isLoading;
   const pending = approve.isPending || requestChanges.isPending;
   const attachments = useAttachments(project.id);
   const download = useDownloadAttachment(project.id);
@@ -173,9 +173,6 @@ export function ApprovalModal({ project }: { project: Project }) {
                 ? `Setelah disetujui, tim lanjut ke “${next.title}”.`
                 : "Setelah disetujui, milestone ini selesai."}{" "}
               Jika Anda meminta revisi, tim memperbaikinya lalu mengajukan ulang.
-              {uatProgress && uatProgress.failed > 0
-                ? ` Skenario yang gagal (${uatProgress.failed}) menjadi task di sprint berikutnya.`
-                : ""}
             </span>
           </p>
           <div className="space-y-2">
@@ -185,6 +182,15 @@ export function ApprovalModal({ project }: { project: Project }) {
             </p>
             <FloatingTextarea control={form.control} name="note" label="Catatan" maxChars={1000} />
           </div>
+          {uatProgress && uatProgress.failed > 0 && (
+            <ul data-testid="uat-decision-hint" className="space-y-1 text-sm text-muted-foreground">
+              <li>
+                Minta revisi: {uatProgress.failed} skenario gagal akan menjadi task di sprint
+                berikutnya.
+              </li>
+              <li>Setujui: berarti menerima hasil walau ada skenario gagal.</li>
+            </ul>
+          )}
           <StickyFormFooter surface="modal" className="flex justify-end gap-3 pt-2">
             <Button
               type="button"

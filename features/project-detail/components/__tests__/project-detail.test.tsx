@@ -191,9 +191,16 @@ describe("ProjectDetailPage", () => {
     const link = await screen.findByRole("link", { name: /Buka staging/ });
     expect(link).toHaveAttribute("href", "https://staging.contoh.id");
     expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noreferrer");
+    expect(link).toHaveAttribute("rel", "noreferrer noopener");
     unmount();
     getProjectAction.mockResolvedValue({ ...project, staging_url: null });
+    renderPage(["project:view"]);
+    await screen.findByText(project.code);
+    expect(screen.queryByRole("link", { name: /Buka staging/ })).toBeNull();
+  });
+
+  it("does not render a non-http staging URL as a link", async () => {
+    getProjectAction.mockResolvedValue({ ...project, staging_url: "javascript:alert(1)" });
     renderPage(["project:view"]);
     await screen.findByText(project.code);
     expect(screen.queryByRole("link", { name: /Buka staging/ })).toBeNull();

@@ -57,6 +57,7 @@ describe("uat actions", () => {
 
   it("returns the calendar text with the file name from the header", async () => {
     getAccessToken.mockResolvedValue("tok");
+    apiClient.mockResolvedValue({ success: true, data: {} });
     const fetchMock = vi.fn().mockResolvedValue(
       new Response("BEGIN:VCALENDAR", {
         headers: { "content-disposition": 'attachment; filename="uat-DEMO-01-ronde-1.ics"' },
@@ -65,11 +66,22 @@ describe("uat actions", () => {
     vi.stubGlobal("fetch", fetchMock);
     const file = await actions.getUatCalendarAction("p1", "s1");
     expect(file).toEqual({ filename: "uat-DEMO-01-ronde-1.ics", content: "BEGIN:VCALENDAR" });
+    expect(apiClient.mock.calls[0][0]).toBe("/v1/auth/check");
     expect(fetchMock.mock.calls[0][0]).toContain("/v1/projects/p1/uat/s1/calendar.ics");
     expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer tok" });
   });
 
+  it("says the session ended on a 401", async () => {
+    apiClient.mockResolvedValue({ success: true, data: {} });
+    getAccessToken.mockResolvedValue("tok");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
+    await expect(actions.getUatCalendarAction("p1", "s1")).rejects.toThrow(
+      "Sesi berakhir, muat ulang halaman"
+    );
+  });
+
   it("falls back to a default name, and throws when the download fails", async () => {
+    apiClient.mockResolvedValue({ success: true, data: {} });
     getAccessToken.mockResolvedValue(undefined);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("x")));
     expect((await actions.getUatCalendarAction("p1", "s1")).filename).toBe("uat.ics");

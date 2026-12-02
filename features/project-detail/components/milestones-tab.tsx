@@ -86,7 +86,9 @@ export function MilestonesTab({
       )}
       <MilestoneFormModal project={project} />
       <TaskFormModal project={project} />
-      <UatFormModal project={project} />
+      <Can perm="project:manage">
+        <UatFormModal project={project} />
+      </Can>
       <ConfirmDeleteModal project={project} />
     </div>
   );

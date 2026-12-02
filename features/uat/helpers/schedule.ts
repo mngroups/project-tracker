@@ -14,12 +14,20 @@ export function splitStartsAt(iso: string): { date: string; time: string } {
   return { date: d.format("YYYY-MM-DD"), time: d.format("HH:mm") };
 }
 
-/** Half-hour slots, 06:00-21:30 (a session on the half hour is the norm). */
-export const TIME_OPTIONS = Array.from({ length: 32 }, (_, i) => {
-  const minutes = 6 * 60 + i * 30;
+/** Quarter-hour slots, 06:00-21:45. */
+export const TIME_OPTIONS = Array.from({ length: 64 }, (_, i) => {
+  const minutes = 6 * 60 + i * 15;
   const value = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   return { label: value, value };
 });
+
+/** The slots plus the current value when it is off the grid (an edited session at 22:10). */
+export function timeOptions(current: string) {
+  if (!current || TIME_OPTIONS.some((o) => o.value === current)) return TIME_OPTIONS;
+  return [...TIME_OPTIONS, { label: current, value: current }].sort((a, b) =>
+    a.value.localeCompare(b.value)
+  );
+}
 
 export const DURATION_OPTIONS = [30, 45, 60, 90, 120, 180].map((m) => ({
   label: m >= 60 && m % 60 === 0 ? `${m / 60} jam` : `${m} menit`,

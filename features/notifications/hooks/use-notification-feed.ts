@@ -17,11 +17,10 @@ export function useNotificationFeed() {
   const uatUpcoming = data?.uat_upcoming ?? [];
   const intakes = data?.intakes_pending ?? [];
   const nudges = isManager ? projectsMissingNote(home?.projects ?? []) : [];
+  // A milestone in both lists is one thing to do: count it once.
+  const awaitingIds = new Set(awaiting.map((a) => a.milestone_id));
+  const uatOnly = uatUpcoming.filter((u) => !awaitingIds.has(u.milestone_id)).length;
   const count =
-    awaiting.length +
-    uatUpcoming.length +
-    intakes.length +
-    (data?.unseen_count ?? 0) +
-    nudges.length;
+    awaiting.length + uatOnly + intakes.length + (data?.unseen_count ?? 0) + nudges.length;
   return { items, awaiting, uatUpcoming, intakes, nudges, count, isLoading };
 }

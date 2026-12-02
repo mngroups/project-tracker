@@ -14,6 +14,7 @@ import { useMarkAllSeen, useMarkSeen } from "@/features/activity/hooks/use-activ
 import type { ActivityItem } from "@/features/activity/schema";
 import { formatShortDate } from "@/features/projects/helpers/format-date";
 import { formatUatWhen } from "@/features/uat/helpers/schedule";
+import { EXTERNAL_LINK, safeHttpUrl } from "@/lib/safe-url";
 
 import { useNotificationFeed } from "../hooks/use-notification-feed";
 import type { NotificationItem } from "../schema";
@@ -113,9 +114,9 @@ export function NotificationPanel({
                     </span>
                   </span>
                 </PlainButton>
-                {u.meeting_url && (
+                {safeHttpUrl(u.meeting_url) && (
                   <Button asChild variant="outline" size="sm" className="mt-3 mr-4 shrink-0">
-                    <a href={u.meeting_url} target="_blank" rel="noreferrer">
+                    <a href={safeHttpUrl(u.meeting_url) ?? ""} {...EXTERNAL_LINK}>
                       Gabung meeting
                     </a>
                   </Button>

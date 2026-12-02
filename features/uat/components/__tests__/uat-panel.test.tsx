@@ -109,9 +109,20 @@ describe("UatPanel", () => {
     );
     const staging = screen.getByRole("link", { name: /Buka staging/ });
     expect(staging).toHaveAttribute("href", "https://staging.example");
-    expect(staging).toHaveAttribute("rel", "noreferrer");
+    expect(staging).toHaveAttribute("rel", "noreferrer noopener");
     expect(screen.getByTestId("uat-progress")).toHaveTextContent("0/2 diuji");
     expect(screen.getByText(/Ronde 1 · Ada temuan · 2 lulus, 1 gagal dari 3/)).toBeInTheDocument();
+  });
+
+  it("never renders a non-http(s) meeting or staging link, and formats the self-test date", async () => {
+    uatActions.getUatAction.mockResolvedValue({
+      ...view({ meeting_url: "javascript:alert(1)", review_until: "2026-12-04" }),
+      effective_staging_url: "javascript:alert(2)",
+    });
+    renderPanel();
+    expect(await screen.findByText("Uji mandiri sampai 4 Des 2026")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Gabung meeting/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Buka staging/ })).not.toBeInTheDocument();
   });
 
   it("offers a Google Calendar link and downloads the .ics", async () => {

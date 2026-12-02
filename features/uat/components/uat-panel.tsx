@@ -23,6 +23,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { formatProjectDate } from "@/features/projects/helpers/format-date";
+import { EXTERNAL_LINK, safeHttpUrl } from "@/lib/safe-url";
+
 import { formatUatWhen, googleCalendarUrl, scenarioProgress } from "../helpers/schedule";
 import { useDownloadIcs, useSetScenarioResult, useUat } from "../hooks/use-uat";
 import { isOpenSession, type Scenario, type UatSession } from "../schema";
@@ -57,20 +60,25 @@ export function UatLinks({
   milestoneTitle: string;
 }) {
   const ics = useDownloadIcs(projectId);
-  const gcal = googleCalendarUrl(session, { title: `UAT ${milestoneTitle}`, stagingUrl });
+  const meetingUrl = safeHttpUrl(session.meeting_url);
+  const staging = safeHttpUrl(stagingUrl);
+  const gcal = googleCalendarUrl(
+    { ...session, meeting_url: meetingUrl },
+    { title: `UAT ${milestoneTitle}`, stagingUrl: staging }
+  );
   return (
     <div className="flex flex-wrap gap-2">
-      {session.meeting_url && (
+      {meetingUrl && (
         <Button asChild className={linkBtn}>
-          <a href={session.meeting_url} target="_blank" rel="noreferrer">
+          <a href={meetingUrl} {...EXTERNAL_LINK}>
             <Video />
             Gabung meeting
           </a>
         </Button>
       )}
-      {stagingUrl && (
+      {staging && (
         <Button asChild variant="outline" className={linkBtn}>
-          <a href={stagingUrl} target="_blank" rel="noreferrer">
+          <a href={staging} {...EXTERNAL_LINK}>
             <ExternalLink />
             Buka staging
           </a>
@@ -85,7 +93,7 @@ export function UatLinks({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem className="min-h-10" asChild>
-            <a href={gcal} target="_blank" rel="noreferrer">
+            <a href={gcal} {...EXTERNAL_LINK}>
               Google Calendar
             </a>
           </DropdownMenuItem>
@@ -281,7 +289,9 @@ export function UatPanel({
         </p>
         {version && <p className="text-muted-foreground">Versi {version}</p>}
         {session.review_until && (
-          <p className="text-muted-foreground">Uji mandiri sampai {session.review_until}</p>
+          <p className="text-muted-foreground">
+            Uji mandiri sampai {formatProjectDate(session.review_until)}
+          </p>
         )}
         {session.notes && <p className="break-words text-muted-foreground">{session.notes}</p>}
       </div>

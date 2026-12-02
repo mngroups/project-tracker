@@ -18,7 +18,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 
 import type { Project } from "@/features/projects/schema";
 
-import { DURATION_OPTIONS, splitStartsAt, TIME_OPTIONS, toStartsAt } from "../helpers/schedule";
+import { DURATION_OPTIONS, splitStartsAt, timeOptions, toStartsAt } from "../helpers/schedule";
 import { useCreateUat, useUat, useUpdateUat } from "../hooks/use-uat";
 import { isOpenSession, type UatFormValues, type UatInput, uatFormSchema } from "../schema";
 
@@ -81,8 +81,9 @@ export function UatFormModal({ project }: { project: Project }) {
         time,
         duration_minutes: String(existing.duration_minutes),
         meeting_url: existing.meeting_url ?? "",
-        staging_url: existing.staging_url ?? data?.effective_staging_url ?? "",
-        build_version: existing.build_version ?? data?.effective_build_version ?? "",
+        // Only the session's own override; the project's value shows as the placeholder.
+        staging_url: existing.staging_url ?? "",
+        build_version: existing.build_version ?? "",
         review_until: existing.review_until ?? "",
         notes: existing.notes,
         scenarios: existing.scenarios.map((s) => ({
@@ -151,13 +152,13 @@ export function UatFormModal({ project }: { project: Project }) {
           <p className="text-sm text-muted-foreground">
             Klien akan diminta menguji skenario di bawah. Waktu memakai zona waktu perangkat Anda.
           </p>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <FormDatePicker control={form.control} name="date" label="Tanggal" testId="uat-date" />
+          <FormDatePicker control={form.control} name="date" label="Tanggal" testId="uat-date" />
+          <div className="grid grid-cols-2 gap-4">
             <FloatingSelect
               control={form.control}
               name="time"
               label="Jam"
-              options={TIME_OPTIONS}
+              options={timeOptions(form.watch("time"))}
               testId="uat-time"
             />
             <FloatingSelect
@@ -180,7 +181,7 @@ export function UatFormModal({ project }: { project: Project }) {
               control={form.control}
               name="staging_url"
               label="URL staging"
-              placeholder="https://staging…"
+              placeholder={project.staging_url ?? "https://staging…"}
               inputMode="url"
             />
             <FloatingInput control={form.control} name="build_version" label="Versi" />
@@ -192,7 +193,7 @@ export function UatFormModal({ project }: { project: Project }) {
             testId="uat-review-until"
           />
           <FloatingTextarea control={form.control} name="notes" label="Catatan" maxChars={2000} />
-          <section className="space-y-2" aria-labelledby="uat-scenarios">
+          <section className="space-y-3" aria-labelledby="uat-scenarios">
             <h3 id="uat-scenarios" className="text-sm font-semibold">
               Skenario uji
             </h3>

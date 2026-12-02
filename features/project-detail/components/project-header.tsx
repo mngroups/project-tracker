@@ -16,6 +16,8 @@ import {
   type Project,
 } from "@/features/projects/schema";
 
+import { EXTERNAL_LINK, safeHttpUrl } from "@/lib/safe-url";
+
 import { ContactPm } from "./contact-pm";
 
 export function ProjectHeader({ project }: { project: Project }) {
@@ -30,20 +32,19 @@ export function ProjectHeader({ project }: { project: Project }) {
         className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full bg-primary/15 blur-3xl"
       />
       <div className="relative space-y-4 md:space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
             <Link href="/projects" data-testid="project-back">
               <ArrowLeft />
               Semua project
             </Link>
           </Button>
-          <div className="flex items-center gap-2">
-            {project.staging_url && (
+          <div className="flex flex-wrap items-center gap-2">
+            {safeHttpUrl(project.staging_url) && (
               <Button asChild variant="outline" size="sm" className="bg-card/70 backdrop-blur">
                 <a
-                  href={project.staging_url}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={safeHttpUrl(project.staging_url) ?? ""}
+                  {...EXTERNAL_LINK}
                   data-testid="project-staging"
                 >
                   <ExternalLink />

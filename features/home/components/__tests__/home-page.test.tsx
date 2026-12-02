@@ -165,6 +165,28 @@ describe("HomePage", () => {
     expect(screen.getByRole("link", { name: /Tinjau/ })).toBeInTheDocument();
   });
 
+  it("does not link an unsafe meeting URL on the UAT card", async () => {
+    const base = home().awaiting[0];
+    getHomeAction.mockResolvedValue(
+      home({
+        awaiting: [
+          {
+            ...base,
+            uat: {
+              starts_at: "2026-12-03T07:00:00.000Z",
+              meeting_url: "javascript:x",
+              staging_url: null,
+              round: 1,
+            },
+          },
+        ],
+      })
+    );
+    renderPage();
+    await screen.findByText(/UAT Desain UI/);
+    expect(screen.queryByRole("link", { name: /Gabung meeting/ })).not.toBeInTheDocument();
+  });
+
   it("lists the approval action with its deep link for an approver", async () => {
     renderPage();
     expect(await screen.findByText(/Setujui milestone/)).toBeInTheDocument();

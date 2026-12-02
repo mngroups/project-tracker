@@ -146,6 +146,44 @@ describe("NotificationBell", () => {
     expect(push).toHaveBeenCalledWith("/projects/p1?tab=milestone&modal=approval&target=m1");
   });
 
+  it("counts a milestone once when it is both upcoming UAT and awaiting, and hides unsafe meeting links", () => {
+    notifications.data = {
+      awaiting: [
+        {
+          project_id: "p1",
+          project_name: "Portal Klien",
+          milestone_id: "m1",
+          milestone_title: "Sprint 2",
+          due_date: null,
+          href: "/projects/p1",
+        },
+      ],
+      uat_upcoming: [
+        {
+          session_id: "s1",
+          project_id: "p1",
+          project_name: "Portal Klien",
+          milestone_id: "m1",
+          milestone_title: "Sprint 2",
+          round: 1,
+          starts_at: "2026-11-26T03:00:00Z",
+          meeting_url: "javascript:alert(1)",
+          staging_url: null,
+          starts_in_minutes: 60,
+          soon: true,
+          label: "Mulai 1 jam lagi",
+          href: "/projects/p1",
+        },
+      ],
+      items: [],
+      unseen_count: 0,
+    };
+    setup();
+    expect(screen.getByRole("button", { name: "Notifikasi, 1 baru" })).toBeInTheDocument();
+    open();
+    expect(screen.queryByRole("link", { name: "Gabung meeting" })).not.toBeInTheDocument();
+  });
+
   it("shows new intakes in their own section, counted in the badge", () => {
     notifications.data = {
       intakes_pending: [

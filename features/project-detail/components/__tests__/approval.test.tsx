@@ -305,6 +305,14 @@ describe("client approval", () => {
     expect(milestoneActions.approveMilestoneAction).not.toHaveBeenCalled();
   });
 
+  it("keeps Setujui disabled while the UAT data is loading", async () => {
+    uatActions.getUatAction.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderPage();
+    const modal = await openReview(user);
+    expect(within(modal).getByRole("button", { name: "Setujui" })).toBeDisabled();
+  });
+
   it("enables Setujui when all are tested and explains failed scenarios become tasks", async () => {
     uatActions.getUatAction.mockResolvedValue(uatView(["passed", "failed"]));
     const user = userEvent.setup();
@@ -314,9 +322,11 @@ describe("client approval", () => {
       "1 lulus, 1 gagal, 0 belum diuji"
     );
     expect(within(modal).getByRole("button", { name: "Setujui" })).toBeEnabled();
-    expect(
-      within(modal).getByText(/Skenario yang gagal \(1\) menjadi task di sprint berikutnya/)
-    ).toBeInTheDocument();
+    const hint = within(modal).getByTestId("uat-decision-hint");
+    expect(hint).toHaveTextContent(
+      "Minta revisi: 1 skenario gagal akan menjadi task di sprint berikutnya."
+    );
+    expect(hint).toHaveTextContent("Setujui: berarti menerima hasil walau ada skenario gagal.");
     expect(within(modal).getByRole("link", { name: /Buka staging/ })).toBeInTheDocument();
   });
 });

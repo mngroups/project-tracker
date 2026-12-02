@@ -8,6 +8,7 @@ import { SectionTitle } from "@/components/section-title";
 import { relativeTime } from "@/features/activity/helpers/relative-time";
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
 import { formatUatWhen } from "@/features/uat/helpers/schedule";
+import { EXTERNAL_LINK, safeHttpUrl } from "@/lib/safe-url";
 
 import type { Home } from "../schema";
 
@@ -32,7 +33,7 @@ export function ActionList({ items }: { items: Home["awaiting"] }) {
                 <ClipboardCheck className="size-6" aria-hidden />
               </span>
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-lg font-semibold break-words">
+                <p className="text-lg font-semibold text-balance break-words">
                   {item.uat
                     ? `UAT ${item.milestone_title} · ${formatUatWhen(item.uat.starts_at)}`
                     : `Setujui milestone “${item.milestone_title}”`}
@@ -47,9 +48,9 @@ export function ActionList({ items }: { items: Home["awaiting"] }) {
                   </p>
                 )}
               </div>
-              {item.uat?.meeting_url && (
+              {safeHttpUrl(item.uat?.meeting_url) && (
                 <Button asChild size="lg" variant="outline" className="max-md:w-full">
-                  <a href={item.uat.meeting_url} target="_blank" rel="noreferrer">
+                  <a href={safeHttpUrl(item.uat?.meeting_url) ?? ""} {...EXTERNAL_LINK}>
                     <Video className="size-4" aria-hidden />
                     Gabung meeting
                   </a>
