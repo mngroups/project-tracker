@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { AuthCard, AuthCardTitle, AuthLayout } from "../auth-card";
@@ -23,7 +23,7 @@ describe("AuthLayout + AuthCard", () => {
     expect(container.firstElementChild?.children).toHaveLength(1);
   });
 
-  it("shows the app name in the card without a logo", () => {
+  it("shows the Project Tracker logo in the card without an org logo", () => {
     render(
       <AuthLayout>
         <AuthCard>
@@ -32,8 +32,10 @@ describe("AuthLayout + AuthCard", () => {
       </AuthLayout>
     );
     const card = screen.getByRole("heading", { name: "Keluar" }).parentElement as HTMLElement;
-    expect(card).toHaveTextContent("Project Tracker");
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(within(card).getByRole("img", { name: "Project Tracker" })).toHaveAttribute(
+      "src",
+      "/brand/logo.png"
+    );
   });
 
   it("uses theme tokens instead of hard-coded colors", () => {

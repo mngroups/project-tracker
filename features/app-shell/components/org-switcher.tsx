@@ -11,6 +11,7 @@ import {
 import { cn, getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, ChevronsUpDown } from "lucide-react";
+import Image from "next/image";
 import { type ReactNode, useEffect, useState } from "react";
 import { listOrgsAction, switchOrgAction } from "@/features/auth/actions/org.actions";
 import type { Org } from "@/features/auth/schema";
@@ -32,16 +33,40 @@ export function OrgSwitcher({
   orgCount: number;
   appName: string;
 }) {
-  if (!org) return <span className="truncate font-semibold">{appName}</span>;
+  if (!org) {
+    return (
+      <span className="flex min-w-0 items-center gap-2.5">
+        <AppMark />
+        <span className="truncate font-semibold">{appName}</span>
+      </span>
+    );
+  }
 
   const label = (
-    <span className="flex min-w-0 flex-col text-left leading-tight">
-      <span className="truncate font-semibold">{org.name}</span>
-      <span className="truncate text-xs text-muted-foreground">{appName}</span>
+    <span className="flex min-w-0 items-center gap-2.5">
+      <AppMark />
+      <span className="flex min-w-0 flex-col text-left leading-tight">
+        <span className="truncate font-semibold">{org.name}</span>
+        <span className="truncate text-xs text-muted-foreground">{appName}</span>
+      </span>
     </span>
   );
   if (orgCount <= 1) return label;
   return <OrgMenu active={org} label={label} />;
+}
+
+/** The Project Tracker mark beside the org name. */
+export function AppMark({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/mark.png"
+      alt=""
+      width={32}
+      height={32}
+      className={cn("size-8 shrink-0 object-contain", className)}
+      priority
+    />
+  );
 }
 
 function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {

@@ -14,7 +14,7 @@ import { useNotificationFeed } from "@/features/notifications/hooks/use-notifica
 import { APP_NAME, COOKIES } from "@/lib/app-config";
 
 import { MENU_ITEMS } from "../constants/menu-items";
-import { OrgSwitcher } from "./org-switcher";
+import { AppMark, OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
   children,
@@ -56,6 +56,7 @@ export function AppShell({
       pathname={pathname}
       linkComponent={Link}
       brand={<OrgSwitcher org={org} orgCount={orgCount} appName={APP_NAME} />}
+      brandMark={<AppMark />}
       user={{ name: userName, description: roleLabel }}
       headerActions={isMobile ? undefined : <NotificationBell />}
       onLogout={logout}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { APP_NAME } from "@/lib/app-config";
@@ -26,10 +27,18 @@ export function BrandMark({ logoUrl }: { logoUrl: string | null }) {
   }, []);
 
   if (!logoUrl || failed) {
+    // No org logo: the Project Tracker logo, which has the app name in it.
     return (
-      <p className="mb-6 text-center text-2xl font-bold tracking-wide text-card-foreground">
-        {APP_NAME}
-      </p>
+      <div className="mb-6 flex justify-center">
+        <Image
+          src="/brand/logo.png"
+          alt={APP_NAME}
+          width={1200}
+          height={323}
+          priority
+          className="h-auto w-full max-w-[260px]"
+        />
+      </div>
     );
   }
   const darkUrl = `${logoUrl}?variant=dark`;
