@@ -3,6 +3,7 @@ import "server-only";
 import { createAuthFlow, createSession } from "@mono/auth/server";
 
 import { APP_COOKIE_PREFIX, COOKIES, getAuthMode } from "./app-config";
+import { redactUrl } from "./redact-url";
 
 // The app's one session stack (cookie tokens → deduped refresh → auto-logout →
 // apiClient), built by @mono/auth from this app's cookie names and BE URL.
@@ -18,6 +19,8 @@ const session = createSession({
     extra: [COOKIES.username],
   },
   debug: process.env.API_CLIENT_DEBUG === "true",
+  // The public form's URL carries a secret token; keep it out of the client's log lines.
+  redactUrl,
 });
 
 export const {

@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -48,7 +49,8 @@ export function useIntakeLinks(enabled: boolean) {
 export function useCreateInviteLink() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (values: InviteFormValues) => createIntakeLinkAction({ kind: "invite", ...values }),
+    mutationFn: async (values: InviteFormValues) =>
+      unwrapServerAction(await createIntakeLinkAction({ kind: "invite", ...values })),
     onSuccess: () => qc.invalidateQueries({ queryKey: INTAKES_KEY }),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -57,7 +59,7 @@ export function useCreateInviteLink() {
 export function useRotatePublicLink() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => createIntakeLinkAction({ kind: "public" }),
+    mutationFn: async () => unwrapServerAction(await createIntakeLinkAction({ kind: "public" })),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...INTAKES_KEY, "links"] }),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -66,7 +68,7 @@ export function useRotatePublicLink() {
 export function useRejectIntake(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (reason: string) => rejectIntakeAction(id, reason),
+    mutationFn: async (reason: string) => unwrapServerAction(await rejectIntakeAction(id, reason)),
     onSuccess: () => {
       toast.success("Calon project ditolak");
       return Promise.all([
@@ -81,7 +83,8 @@ export function useRejectIntake(id: string) {
 export function useApproveIntake(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: ApproveBody) => approveIntakeAction(id, body),
+    mutationFn: async (body: ApproveBody) =>
+      unwrapServerAction(await approveIntakeAction(id, body)),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: INTAKES_KEY }),

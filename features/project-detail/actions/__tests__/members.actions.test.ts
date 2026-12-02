@@ -26,7 +26,7 @@ describe("members actions", () => {
       ok({ user_id: "u1", email: "b@b.id", name: "Budi", created: true, temporary_password: "pw" })
     );
     const res = await addMemberAction("p1", { name: "Budi", email: "b@b.id" });
-    expect(res.temporary_password).toBe("pw");
+    expect(res).toMatchObject({ ok: true, data: { temporary_password: "pw" } });
     expect(apiClient.mock.calls[0][1]).toMatchObject({ method: "POST" });
   });
 
@@ -40,7 +40,11 @@ describe("members actions", () => {
   it("throws failed envelopes", async () => {
     apiClient.mockResolvedValue(fail);
     await expect(listMembersAction("p")).rejects.toThrow("Gagal");
-    await expect(addMemberAction("p", { name: "a", email: "a@a.id" })).rejects.toThrow("Gagal");
-    await expect(removeMemberAction("p", "u")).rejects.toThrow("Gagal");
+    // Writes return a result: production masks the message of a thrown Server Action error.
+    expect(await addMemberAction("p", { name: "a", email: "a@a.id" })).toMatchObject({
+      ok: false,
+      error: { message: "Gagal" },
+    });
+    expect(await removeMemberAction("p", "u")).toMatchObject({ ok: false });
   });
 });

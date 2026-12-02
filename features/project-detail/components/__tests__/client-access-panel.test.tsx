@@ -63,11 +63,14 @@ describe("ClientAccessPanel", () => {
 
   it("adds a client and shows the one-time password", async () => {
     addMemberAction.mockResolvedValue({
-      user_id: "u2",
-      email: "ani@klien.id",
-      name: "Ani",
-      created: true,
-      temporary_password: "Tmp-Ani-42",
+      ok: true,
+      data: {
+        user_id: "u2",
+        email: "ani@klien.id",
+        name: "Ani",
+        created: true,
+        temporary_password: "Tmp-Ani-42",
+      },
     });
     render();
     await userEvent.click(await screen.findByTestId("client-add"));
@@ -88,7 +91,10 @@ describe("ClientAccessPanel", () => {
   });
 
   it("validates the email and toasts a failure", async () => {
-    addMemberAction.mockRejectedValue(new Error("Gagal membuat akun klien, coba lagi"));
+    addMemberAction.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: "Gagal membuat akun klien, coba lagi" },
+    });
     render();
     await userEvent.click(await screen.findByTestId("client-add"));
     const modal = await screen.findByTestId("add-client-modal");
@@ -104,7 +110,7 @@ describe("ClientAccessPanel", () => {
   });
 
   it("removes a client after confirming", async () => {
-    removeMemberAction.mockResolvedValue(undefined);
+    removeMemberAction.mockResolvedValue({ ok: true, data: undefined });
     render();
     await userEvent.click(await screen.findByRole("button", { name: "Cabut akses Budi Santoso" }));
     const modal = await screen.findByTestId("confirm-remove-client-modal");

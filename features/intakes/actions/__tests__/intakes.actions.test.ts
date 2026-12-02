@@ -1,3 +1,4 @@
+import { ApiError } from "@mono/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiClient = vi.fn();
@@ -78,7 +79,10 @@ describe("intakes actions", () => {
 
   it("creates a public link and an invite without empty optional fields", async () => {
     apiClient.mockResolvedValue(ok({ id: "l", kind: "public", token: "tok", intake_id: null }));
-    expect((await createIntakeLinkAction({ kind: "public" })).token).toBe("tok");
+    expect(await createIntakeLinkAction({ kind: "public" })).toMatchObject({
+      ok: true,
+      data: { token: "tok" },
+    });
     expect(JSON.parse(apiClient.mock.calls[0][1].body)).toEqual({ kind: "public" });
     await createIntakeLinkAction({
       kind: "invite",
@@ -110,19 +114,31 @@ describe("intakes actions", () => {
       name: "App",
       create_client_account: true,
     });
-    expect(res.client?.temporary_password).toBe("pw");
+    expect(res).toMatchObject({ ok: true, data: { client: { temporary_password: "pw" } } });
   });
 
-  it("throws the envelope failure", async () => {
+  it("throws the envelope failure from the read actions", async () => {
     apiClient.mockResolvedValue(fail);
-    await expect(rejectIntakeAction("i1", "x")).rejects.toMatchObject({ message: "Gagal" });
-    await expect(
-      approveIntakeAction("i1", { code: "c", name: "n", create_client_account: false })
-    ).rejects.toThrow();
     await expect(listIntakesAction()).rejects.toThrow();
     await expect(getIntakeDetailAction("i")).rejects.toThrow();
     await expect(getIntakeFileUrlAction("i", "f")).rejects.toThrow();
     await expect(listIntakeLinksAction()).rejects.toThrow();
-    await expect(createIntakeLinkAction({ kind: "public" })).rejects.toThrow();
+  });
+
+  it("returns failures of the write actions as results, so the message survives production", async () => {
+    apiClient.mockRejectedValue(new ApiError("Kode project sudah dipakai", 409));
+    expect(
+      await approveIntakeAction("i1", { code: "c", name: "n", create_client_account: false })
+    ).toMatchObject({ ok: false, error: { status: 409, message: "Kode project sudah dipakai" } });
+    expect(await rejectIntakeAction("i1", "x")).toMatchObject({
+      ok: false,
+      error: { status: 409 },
+    });
+    expect(await createIntakeLinkAction({ kind: "public" })).toMatchObject({ ok: false });
+    apiClient.mockResolvedValue(fail);
+    expect(await rejectIntakeAction("i1", "x")).toMatchObject({
+      ok: false,
+      error: { message: "Gagal" },
+    });
   });
 });

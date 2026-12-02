@@ -206,7 +206,7 @@ describe("IntakeDetailPage", () => {
 
   describe("reject", () => {
     it("requires a reason", async () => {
-      rejectIntakeAction.mockResolvedValue(undefined);
+      rejectIntakeAction.mockResolvedValue({ ok: true, data: undefined });
       render(PM);
       await userEvent.click(await screen.findByTestId("intake-reject"));
       const modal = await screen.findByTestId("reject-intake-modal");
@@ -246,9 +246,12 @@ describe("IntakeDetailPage", () => {
       expect(within(modal).getByTestId("approve-create-account")).not.toBeChecked();
       expect(within(modal).getByTestId("approve-email-hint")).toHaveTextContent(PUBLIC_EMAIL_HINT);
       approveIntakeAction.mockResolvedValue({
-        project_id: "p1",
-        client: null,
-        client_access: "skipped",
+        ok: true,
+        data: {
+          project_id: "p1",
+          client: null,
+          client_access: "skipped",
+        },
       });
       await approve(modal);
       await waitFor(() =>
@@ -262,14 +265,17 @@ describe("IntakeDetailPage", () => {
 
     it("shows the one-time password for a new account and the WhatsApp message", async () => {
       approveIntakeAction.mockResolvedValue({
-        project_id: "p1",
-        client: {
-          user_id: "u1",
-          email: "rudi@rudi.id",
-          created: true,
-          temporary_password: "Tmp-Pass-123",
+        ok: true,
+        data: {
+          project_id: "p1",
+          client: {
+            user_id: "u1",
+            email: "rudi@rudi.id",
+            created: true,
+            temporary_password: "Tmp-Pass-123",
+          },
+          client_access: "granted",
         },
-        client_access: "granted",
       });
       const modal = await openApprove();
       await approve(modal);
@@ -301,14 +307,17 @@ describe("IntakeDetailPage", () => {
 
     it("still shows the result when the refetch turns the intake into approved", async () => {
       approveIntakeAction.mockResolvedValue({
-        project_id: "p1",
-        client: {
-          user_id: "u1",
-          email: "rudi@rudi.id",
-          created: true,
-          temporary_password: "After-Refetch-1",
+        ok: true,
+        data: {
+          project_id: "p1",
+          client: {
+            user_id: "u1",
+            email: "rudi@rudi.id",
+            created: true,
+            temporary_password: "After-Refetch-1",
+          },
+          client_access: "granted",
         },
-        client_access: "granted",
       });
       const modal = await openApprove();
       getIntakeDetailAction.mockResolvedValue(detail({ status: "approved", project_id: "p1" }));
@@ -319,9 +328,12 @@ describe("IntakeDetailPage", () => {
 
     it("tells that an existing account can log in", async () => {
       approveIntakeAction.mockResolvedValue({
-        project_id: "p1",
-        client: { user_id: "u1", email: "rudi@rudi.id", created: false },
-        client_access: "granted",
+        ok: true,
+        data: {
+          project_id: "p1",
+          client: { user_id: "u1", email: "rudi@rudi.id", created: false },
+          client_access: "granted",
+        },
       });
       const modal = await openApprove();
       await approve(modal);
@@ -334,17 +346,23 @@ describe("IntakeDetailPage", () => {
 
     it("retries a failed client account through the members route", async () => {
       approveIntakeAction.mockResolvedValue({
-        project_id: "p1",
-        client: null,
-        client_access: "failed",
-        reason: "unknown",
+        ok: true,
+        data: {
+          project_id: "p1",
+          client: null,
+          client_access: "failed",
+          reason: "unknown",
+        },
       });
       addMemberAction.mockResolvedValue({
-        user_id: "u1",
-        email: "rudi@rudi.id",
-        name: "Rudi",
-        created: true,
-        temporary_password: "Retry-Pass-9",
+        ok: true,
+        data: {
+          user_id: "u1",
+          email: "rudi@rudi.id",
+          name: "Rudi",
+          created: true,
+          temporary_password: "Retry-Pass-9",
+        },
       });
       const modal = await openApprove();
       await approve(modal);
@@ -356,7 +374,10 @@ describe("IntakeDetailPage", () => {
     });
 
     it("toasts a duplicate code and keeps the modal open", async () => {
-      approveIntakeAction.mockRejectedValue(new Error("Kode project sudah dipakai"));
+      approveIntakeAction.mockResolvedValue({
+        ok: false,
+        error: { status: 409, message: "Kode project sudah dipakai" },
+      });
       const modal = await openApprove();
       await approve(modal);
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kode project sudah dipakai"));
@@ -365,14 +386,17 @@ describe("IntakeDetailPage", () => {
 
     it("copies the password", async () => {
       approveIntakeAction.mockResolvedValue({
-        project_id: "p1",
-        client: {
-          user_id: "u1",
-          email: "rudi@rudi.id",
-          created: true,
-          temporary_password: "Copy-Me-1",
+        ok: true,
+        data: {
+          project_id: "p1",
+          client: {
+            user_id: "u1",
+            email: "rudi@rudi.id",
+            created: true,
+            temporary_password: "Copy-Me-1",
+          },
+          client_access: "granted",
         },
-        client_access: "granted",
       });
       const user = userEvent.setup();
       getIntakeDetailAction.mockResolvedValue(detail());

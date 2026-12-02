@@ -135,10 +135,13 @@ describe("IntakesPage", () => {
   describe("invite link modal", () => {
     it("creates a link and shows its URL once", async () => {
       createIntakeLinkAction.mockResolvedValue({
-        id: "l1",
-        kind: "invite",
-        token: "secret-token",
-        intake_id: "i9",
+        ok: true,
+        data: {
+          id: "l1",
+          kind: "invite",
+          token: "secret-token",
+          intake_id: "i9",
+        },
       });
       renderWithProviders(<IntakesPage />);
       await userEvent.click(await screen.findByTestId("intake-invite-link"));
@@ -187,10 +190,13 @@ describe("IntakesPage", () => {
         invites: [],
       });
       createIntakeLinkAction.mockResolvedValue({
-        id: "l2",
-        kind: "public",
-        token: "new-token",
-        intake_id: null,
+        ok: true,
+        data: {
+          id: "l2",
+          kind: "public",
+          token: "new-token",
+          intake_id: null,
+        },
       });
       renderWithProviders(<IntakesPage />);
       await userEvent.click(await screen.findByTestId("intake-public-link"));
@@ -213,10 +219,13 @@ describe("IntakesPage", () => {
         invites: [],
       });
       createIntakeLinkAction.mockResolvedValue({
-        id: "l2",
-        kind: "public",
-        token: "first",
-        intake_id: null,
+        ok: true,
+        data: {
+          id: "l2",
+          kind: "public",
+          token: "first",
+          intake_id: null,
+        },
       });
       renderWithProviders(<IntakesPage />);
       await userEvent.click(await screen.findByTestId("intake-public-link"));

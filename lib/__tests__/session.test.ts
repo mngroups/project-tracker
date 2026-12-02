@@ -26,7 +26,16 @@ describe("lib/session", () => {
         extra: ["pt_username"],
       },
       debug: true,
+      redactUrl: expect.any(Function),
     });
+  });
+
+  it("hides the public intake token from the API client's logs", async () => {
+    await import("../session");
+    const { redactUrl } = createSession.mock.calls[0][0] as { redactUrl: (u: string) => string };
+    expect(redactUrl("http://be/v1/intake/SECRET/submit")).toBe(
+      "http://be/v1/intake/:token/submit"
+    );
   });
 
   it("keeps request tracing off by default", async () => {

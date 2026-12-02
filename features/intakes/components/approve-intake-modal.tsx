@@ -94,6 +94,8 @@ export function ApproveIntakeModal({
       const result = await approve.mutateAsync(toApproveBody(values));
       close();
       onApproved(result);
+      // The temporary password now lives only in the parent's result state, not the mutation cache.
+      approve.reset();
     } catch {
       // The hook already toasted the failure; the modal stays open for a retry.
     }

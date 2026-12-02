@@ -42,9 +42,18 @@ function AddClientModal({
   const close = () => {
     form.reset(EMPTY);
     setGrant(null);
+    add.reset();
     onClose();
   };
-  const submit = form.handleSubmit((values) => add.mutate(values, { onSuccess: setGrant }));
+  const submit = form.handleSubmit((values) =>
+    add.mutate(values, {
+      onSuccess: (result) => {
+        setGrant(result);
+        // The temporary password must not linger in the mutation cache.
+        add.reset();
+      },
+    })
+  );
 
   return (
     <DynamicModal

@@ -2,7 +2,7 @@
 
 import { Button } from "@mono/ui";
 import { Check, Copy, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { toast } from "@/lib/toast";
 
@@ -11,6 +11,8 @@ import { whatsappLink } from "../helpers/share";
 /** "Salin": copies `value` to the clipboard and flips to "Tersalin" for a moment. */
 export function CopyButton({ value, label = "Salin" }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <Button
       type="button"
@@ -21,7 +23,7 @@ export function CopyButton({ value, label = "Salin" }: { value: string; label?: 
         try {
           await navigator.clipboard.writeText(value);
           setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          timer.current = setTimeout(() => setCopied(false), 2000);
         } catch {
           toast.error("Gagal menyalin, salin secara manual");
         }

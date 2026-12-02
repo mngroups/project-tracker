@@ -567,7 +567,7 @@ packages:
     engines: {node: '>= 0.4'}
 
   '@mono/auth@file:vendor/mono-auth-0.3.1.tgz':
-    resolution: {integrity: sha512-+g70/mtCRPEiVAo3CWUQSyiAuOMrI+a01jd+zA5yiByPVr8LcmUZMzm1oaZinLsg5S8olIVT+UKQ8Jb1kSeMKQ==, tarball: file:vendor/mono-auth-0.3.1.tgz}
+    resolution: {integrity: sha512-5/FcAlV9j09nKwk0Wf/AGtucaSJGIBcg9Zy4pizUvP+43uSD22JCqGK1XhJZKlSJ5xONTId+Oz0jsr/EtknATQ==, tarball: file:vendor/mono-auth-0.3.1.tgz}
     version: 0.3.1
     engines: {node: '>=24 <25'}
     peerDependencies:

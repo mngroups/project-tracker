@@ -2,6 +2,7 @@
 
 import { useCan } from "@mono/auth/react";
 import { Button, InfoNote, Skeleton, StatusLabel, TableEmptyState } from "@mono/ui";
+import { cn } from "@mono/utils";
 import { ArrowLeft, Check, ExternalLink, Mail, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -31,7 +32,7 @@ const CARD = "min-w-0 rounded-2xl border bg-card p-5 md:p-6";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={`${CARD} space-y-4`}>
+    <section className={cn(CARD, "space-y-4")}>
       <h2 className={CAPTION}>{title}</h2>
       <dl className="grid min-w-0 gap-4 md:grid-cols-2">{children}</dl>
     </section>
@@ -40,7 +41,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className={`min-w-0 space-y-0.5 ${wide ? "md:col-span-2" : ""}`}>
+    <div className={cn("min-w-0 space-y-0.5", wide && "md:col-span-2")}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="break-words whitespace-pre-line">{children || "-"}</dd>
     </div>
@@ -167,7 +168,7 @@ export function IntakeDetailPage({ id }: { id: string }) {
         />
       )}
       {i.status === "approved" && i.project_id && (
-        <section className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
+        <section className={cn(CARD, "flex flex-wrap items-center justify-between gap-3")}>
           <div className="min-w-0">
             <p className="font-semibold">Sudah menjadi project</p>
             {i.decided_by_name && (
