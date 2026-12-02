@@ -134,6 +134,21 @@ describe("proxy", () => {
     });
   });
 
+  describe("referrer policy", () => {
+    const referrer = (res: unknown) => (res as { headers: Headers }).headers.get("referrer-policy");
+
+    it("sends no Referer from the public form, signed in or out", async () => {
+      expect(referrer(await proxy(request("/ajukan/secret-token")))).toBe("no-referrer");
+      expect(
+        referrer(await proxy(request("/ajukan/secret-token", { pt_refresh_token: "r" })))
+      ).toBe("no-referrer");
+    });
+
+    it("leaves other pages alone", async () => {
+      expect(referrer(await proxy(request("/example", { pt_access_token: "a" })))).toBeNull();
+    });
+  });
+
   describe("content security policy", () => {
     it("keeps forms on this origin in credentials mode", async () => {
       expect(csp(await proxy(request("/example", { pt_access_token: "a" })))).toBe(

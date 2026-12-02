@@ -5,13 +5,19 @@ import { NextResponse } from "next/server";
 import { COOKIES } from "@/lib/app-config";
 import { contentSecurityPolicy } from "@/lib/security-headers";
 
-function withCsp<T extends { headers: Headers }>(response: T): T {
+/** The public form's URL carries a secret token: it must never leak through the Referer header. */
+const PUBLIC_FORM_PREFIX = "/ajukan";
+
+function withCsp<T extends { headers: Headers }>(response: T, pathname = ""): T {
   response.headers.set("Content-Security-Policy", contentSecurityPolicy());
+  if (pathname.startsWith(PUBLIC_FORM_PREFIX)) {
+    response.headers.set("Referrer-Policy", "no-referrer");
+  }
   return response;
 }
 
 /** Paths that must never spend a refresh token: the SSO hand-off, logout and the public form. */
-const NO_REFRESH = ["/auth/", "/logout", "/ajukan"];
+const NO_REFRESH = ["/auth/", "/logout", PUBLIC_FORM_PREFIX];
 
 type CookieCarrier = {
   cookies: { getAll(): { name: string; value: string }[]; set(...args: never[]): unknown };
@@ -53,7 +59,7 @@ export async function proxy(request: NextRequest) {
     if (pathname !== "/") url.searchParams.set("next", pathname);
     const redirect = NextResponse.redirect(url);
     copyCookies(refreshed, redirect);
-    return withCsp(redirect);
+    return withCsp(redirect, pathname);
   }
 
   const isAuth =
@@ -76,7 +82,7 @@ export async function proxy(request: NextRequest) {
   headers.set("x-pathname", pathname);
   const response = NextResponse.next({ request: { headers } });
   copyCookies(refreshed, response);
-  return withCsp(response);
+  return withCsp(response, pathname);
 }
 
 export const config = {

@@ -1,0 +1,46 @@
+"use client";
+
+import { unwrapServerAction } from "@mono/auth";
+import { useMutation, useQuery } from "@tanstack/react-query";
+
+import {
+  commitIntakeFileAction,
+  getIntakeAction,
+  saveIntakeDraftAction,
+  submitIntakeAction,
+} from "../actions/intake.actions";
+import type { IntakeDraftBody } from "../schema";
+
+export const INTAKE_KEY = ["intake"] as const;
+
+export function useIntakeLink(token: string) {
+  return useQuery({
+    queryKey: [...INTAKE_KEY, token],
+    queryFn: async () => unwrapServerAction(await getIntakeAction(token)),
+    // A dead link will not come back, and the BE rate limit is low: never retry or refocus-refetch.
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSaveIntakeDraft(token: string) {
+  return useMutation({
+    mutationFn: async (values: Partial<IntakeDraftBody>) =>
+      unwrapServerAction(await saveIntakeDraftAction(token, values)),
+  });
+}
+
+export function useSubmitIntake(token: string) {
+  return useMutation({
+    mutationFn: async (values: IntakeDraftBody & { website: string }) =>
+      unwrapServerAction(await submitIntakeAction(token, values)),
+  });
+}
+
+export function useCommitIntakeFile(token: string) {
+  return useMutation({
+    mutationFn: async (body: { upload_uuid: string; s3_key: string; file_name: string }) =>
+      unwrapServerAction(await commitIntakeFileAction(token, body)),
+  });
+}
