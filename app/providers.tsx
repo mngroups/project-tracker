@@ -11,7 +11,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <QueryProvider>
-        <UiConfigProvider>
+        {/* Pinned sheet header/footer with a scrolling body: long forms keep Simpan on screen. */}
+        <UiConfigProvider mobileNavV2>
           {children}
           <Toaster position="top-center" />
         </UiConfigProvider>

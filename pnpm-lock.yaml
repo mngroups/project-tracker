@@ -596,7 +596,7 @@ packages:
         optional: true
 
   '@mono/ui@file:vendor/mono-ui-0.2.3.tgz':
-    resolution: {integrity: sha512-zKM+wiLxgm9y2BAZfdSgAVLSGar1wdqR08JxkdV32jqcMH/dXkcKlPnGSARptfAr7a2ReDpc5IlwaWCo8SdHJA==, tarball: file:vendor/mono-ui-0.2.3.tgz}
+    resolution: {integrity: sha512-YP6V0V+K4y9MLYb1ePPvYGLflGKj+hZO4z2FGeGGE6lFBDHeYmwBnrdh7py6CMwWnUUqO8FGwst2yjehQPN10g==, tarball: file:vendor/mono-ui-0.2.3.tgz}
     version: 0.2.3
     engines: {node: '>=24 <25'}
     peerDependencies:
