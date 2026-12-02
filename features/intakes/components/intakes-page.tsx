@@ -114,6 +114,22 @@ export function IntakesPage() {
     },
   ];
 
+  const actions = [
+    {
+      label: "Link publik",
+      icon: <Link2 className="size-4" />,
+      variant: "secondary" as const,
+      onClick: () => setPublicOpen(true),
+      testId: "intake-public-link",
+    },
+    {
+      label: "Buat link undangan",
+      icon: <UserPlus className="size-4" />,
+      onClick: () => setInviteOpen(true),
+      testId: "intake-invite-link",
+    },
+  ];
+
   let body: React.ReactNode;
   if (isLoading) {
     body = isMobile ? (
@@ -170,22 +186,30 @@ export function IntakesPage() {
         title="Calon project"
         subtitle="Tinjau kebutuhan dari calon klien sebelum menjadi project"
         linkComponent={Link}
-        actions={[
-          {
-            label: "Link publik",
-            icon: <Link2 className="size-4" />,
-            variant: "secondary",
-            onClick: () => setPublicOpen(true),
-            testId: "intake-public-link",
-          },
-          {
-            label: "Buat link undangan",
-            icon: <UserPlus className="size-4" />,
-            onClick: () => setInviteOpen(true),
-            testId: "intake-invite-link",
-          },
-        ]}
+        // Phones collapse header actions to bare icons; two of them would be ambiguous.
+        actions={isMobile ? [] : actions}
       />
+      {isMobile && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setPublicOpen(true)}
+            data-testid="intake-public-link"
+          >
+            <Link2 />
+            Link publik
+          </Button>
+          <Button
+            className="min-h-11"
+            onClick={() => setInviteOpen(true)}
+            data-testid="intake-invite-link"
+          >
+            <UserPlus />
+            Buat link undangan
+          </Button>
+        </div>
+      )}
       <TabBar
         items={INTAKE_TABS.map((key) => ({
           key,

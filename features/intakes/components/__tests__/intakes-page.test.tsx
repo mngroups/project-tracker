@@ -98,6 +98,9 @@ describe("IntakesPage", () => {
     expect(screen.getByText("Toko online")).toBeInTheDocument();
     expect(screen.getByText("Diajukan")).toBeInTheDocument();
     expect(screen.queryByRole("columnheader")).toBeNull();
+    // Labelled buttons replace the icon-only header actions on phones.
+    expect(screen.getByRole("button", { name: "Link publik" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat link undangan" })).toBeInTheDocument();
   });
 
   it("falls back to the link label when a draft has no company yet", async () => {

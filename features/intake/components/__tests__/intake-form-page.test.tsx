@@ -121,7 +121,10 @@ describe("IntakeFormPage", () => {
     await fillStepTwo();
     await userEvent.click(screen.getByRole("button", { name: /Lanjut/ }));
 
-    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+    // Arriving on the last step must not submit by itself (the Lanjut button turns into Kirim).
+    const send = await screen.findByRole("button", { name: /Kirim/ });
+    expect(submitIntakeAction).not.toHaveBeenCalled();
+    await userEvent.click(send);
     expect(await screen.findByText(THANK_YOU_COPY)).toBeInTheDocument();
     expect(submitIntakeAction).toHaveBeenCalledWith(
       "t",

@@ -87,14 +87,17 @@ export function ApproveIntakeModal({
     form.reset(initial());
     onClose();
   };
-  const submit = form.handleSubmit((values) =>
-    approve.mutate(toApproveBody(values), {
-      onSuccess: (result) => {
-        close();
-        onApproved(result);
-      },
-    })
-  );
+  // mutateAsync, not mutate's per-call onSuccess: approving flips the intake out of
+  // "submitted", which unmounts this modal before a per-call callback would run.
+  const submit = form.handleSubmit(async (values) => {
+    try {
+      const result = await approve.mutateAsync(toApproveBody(values));
+      close();
+      onApproved(result);
+    } catch {
+      // The hook already toasted the failure; the modal stays open for a retry.
+    }
+  });
   const createAccount = form.watch("create_client_account");
 
   return (

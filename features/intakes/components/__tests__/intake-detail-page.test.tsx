@@ -299,6 +299,24 @@ describe("IntakeDetailPage", () => {
       await waitFor(() => expect(screen.queryByText("Tmp-Pass-123")).toBeNull());
     });
 
+    it("still shows the result when the refetch turns the intake into approved", async () => {
+      approveIntakeAction.mockResolvedValue({
+        project_id: "p1",
+        client: {
+          user_id: "u1",
+          email: "rudi@rudi.id",
+          created: true,
+          temporary_password: "After-Refetch-1",
+        },
+        client_access: "granted",
+      });
+      const modal = await openApprove();
+      getIntakeDetailAction.mockResolvedValue(detail({ status: "approved", project_id: "p1" }));
+      await approve(modal);
+      expect(await screen.findByText("After-Refetch-1")).toBeInTheDocument();
+      expect(await screen.findByText("Sudah menjadi project")).toBeInTheDocument();
+    });
+
     it("tells that an existing account can log in", async () => {
       approveIntakeAction.mockResolvedValue({
         project_id: "p1",

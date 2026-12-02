@@ -114,8 +114,9 @@ function MembersPanel({ projectId }: { projectId: string }) {
             <li key={m.user_id} className="flex min-w-0 items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="truncate font-medium">{m.name}</p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {m.email} · ditambahkan {formatProjectDay(m.added_at)}
+                <p className="truncate text-sm text-muted-foreground">{m.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  Ditambahkan {formatProjectDay(m.added_at)}
                 </p>
               </div>
               <Button

@@ -4,7 +4,7 @@ import { InfoNote } from "@mono/ui";
 import { useState } from "react";
 
 import { publicFormUrl } from "../helpers/share";
-import { CopyButton, SecretValue, WhatsAppButton } from "./share-actions";
+import { SecretValue, WhatsAppButton } from "./share-actions";
 
 /** A freshly created link: the full URL is shown here once, because the API keeps only a hash. */
 export function IntakeLinkResult({ token, kind }: { token: string; kind: "public" | "invite" }) {
@@ -18,7 +18,6 @@ export function IntakeLinkResult({ token, kind }: { token: string; kind: "public
         description="Link ini hanya ditampilkan sekali dan tidak bisa dilihat lagi setelah jendela ini ditutup. Salin atau kirim sekarang."
       />
       <div className="flex flex-wrap gap-2">
-        <CopyButton value={url} label="Salin link" />
         <WhatsAppButton
           text={
             kind === "invite"

@@ -8,7 +8,6 @@ import { useAddMember } from "@/features/project-detail/hooks/use-members";
 
 import type { ApproveResult, MemberGrant } from "../schema";
 import { ClientGrantBlock } from "./client-grant-block";
-import { DoneButton } from "./share-actions";
 
 /**
  * After approval: a link to the new project and what happened to the client's access.
@@ -43,10 +42,11 @@ export function ApproveResultModal({
       description="Project baru sudah dibuat."
       footer={
         <div className="flex w-full flex-col-reverse gap-2 md:w-auto md:flex-row">
-          <DoneButton label="Tutup" onClick={close} />
+          <Button type="button" variant="outline" className="min-h-11" onClick={close}>
+            Tutup
+          </Button>
           <Button
             type="button"
-            variant="outline"
             className="min-h-11"
             onClick={() => result && router.push(`/projects/${result.project_id}`)}
           >

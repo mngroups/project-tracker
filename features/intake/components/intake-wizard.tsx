@@ -202,7 +202,7 @@ export function IntakeWizard({
             )}
             {step === 2 && (
               <>
-                <div className={GRID}>
+                <div className="space-y-4">
                   <FormDatePicker
                     control={form.control}
                     name="target_date"
@@ -263,12 +263,21 @@ export function IntakeWizard({
                 )}
               </div>
               {last ? (
-                <Button type="submit" className="min-h-11" disabled={busy}>
+                // `key`s keep Lanjut and Kirim as distinct DOM nodes: React would otherwise reuse
+                // the button the visitor just clicked and flip it to type=submit mid-click,
+                // which submits the form on the step change.
+                <Button key="submit" type="submit" className="min-h-11" disabled={busy}>
                   {submit.isPending ? <Loader2 className="animate-spin" /> : <Send />}
                   Kirim
                 </Button>
               ) : (
-                <Button type="button" className="min-h-11" disabled={busy} onClick={next}>
+                <Button
+                  key="next"
+                  type="button"
+                  className="min-h-11"
+                  disabled={busy}
+                  onClick={next}
+                >
                   Lanjut
                   <ArrowRight />
                 </Button>

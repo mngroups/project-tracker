@@ -48,8 +48,8 @@ export function StepIndicator({
               </span>
               <span
                 className={cn(
-                  "text-sm font-medium",
-                  i === current ? "text-foreground" : "text-muted-foreground"
+                  "text-sm font-medium whitespace-nowrap",
+                  i === current ? "text-foreground" : "sr-only"
                 )}
               >
                 {title}

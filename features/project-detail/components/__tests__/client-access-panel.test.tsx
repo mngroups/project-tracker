@@ -40,7 +40,8 @@ describe("ClientAccessPanel", () => {
   it("lists clients with their email and added date", async () => {
     render();
     expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
-    expect(screen.getByText("budi@klien.id · ditambahkan 5 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByText("budi@klien.id")).toBeInTheDocument();
+    expect(screen.getByText("Ditambahkan 5 Nov 2026")).toBeInTheDocument();
     expect(listMembersAction).toHaveBeenCalledWith("p1");
   });
 
