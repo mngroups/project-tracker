@@ -14,7 +14,8 @@ export function useNotificationFeed() {
   const { data: home } = useHome({ enabled: isManager });
   const items = data?.items ?? [];
   const awaiting = data?.awaiting ?? [];
+  const intakes = data?.intakes_pending ?? [];
   const nudges = isManager ? projectsMissingNote(home?.projects ?? []) : [];
-  const count = awaiting.length + (data?.unseen_count ?? 0) + nudges.length;
-  return { items, awaiting, nudges, count, isLoading };
+  const count = awaiting.length + intakes.length + (data?.unseen_count ?? 0) + nudges.length;
+  return { items, awaiting, intakes, nudges, count, isLoading };
 }

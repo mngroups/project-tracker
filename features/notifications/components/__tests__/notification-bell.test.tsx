@@ -99,6 +99,38 @@ describe("NotificationBell", () => {
     expect(push).toHaveBeenCalledWith("/projects/p1?tab=milestone&modal=approval&target=m1");
   });
 
+  it("shows new intakes in their own section, counted in the badge", () => {
+    notifications.data = {
+      intakes_pending: [
+        {
+          id: "i1",
+          company_name: "PT Rudi Jaya",
+          project_title: "Toko online",
+          submitted_at: "2026-11-26T01:00:00Z",
+          href: "/calon-project/i1",
+        },
+      ],
+      items: [],
+      unseen_count: 0,
+    };
+    setup(["project.intake:manage"]);
+    expect(screen.getByRole("button", { name: "Notifikasi, 1 baru" })).toBeInTheDocument();
+    open();
+    expect(screen.getByText("Calon project baru")).toBeInTheDocument();
+    expect(screen.getByText(/Diajukan 1 jam lalu/)).toBeInTheDocument();
+    expect(
+      screen.queryByText("Semua sudah terbaca. Kabar baru akan muncul di sini.")
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("PT Rudi Jaya"));
+    expect(push).toHaveBeenCalledWith("/calon-project/i1");
+  });
+
+  it("omits the intake section when there are none", () => {
+    setup();
+    open();
+    expect(screen.queryByText("Calon project baru")).not.toBeInTheDocument();
+  });
+
   it("shows the same list as a page for the mobile Notifikasi tab", () => {
     notifications.data = { items: [item("3")], unseen_count: 1 };
     renderWithProviders(

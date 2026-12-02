@@ -2,7 +2,7 @@
 
 import { Button, PlainButton, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@mono/ui";
 import { cn } from "@mono/utils";
-import { Bell, ClipboardCheck, NotebookPen } from "lucide-react";
+import { Bell, ClipboardCheck, Inbox, NotebookPen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -72,7 +72,7 @@ export function NotificationPanel({
   className?: string;
 }) {
   const router = useRouter();
-  const { items, awaiting, nudges, isLoading } = useNotificationFeed();
+  const { items, awaiting, intakes, nudges, isLoading } = useNotificationFeed();
   const markAll = useMarkAllSeen();
 
   const go = (href: string) => {
@@ -115,6 +115,32 @@ export function NotificationPanel({
             ))}
           </div>
         )}
+        {intakes.length > 0 && (
+          <div className="bg-sky-50/70 dark:bg-sky-500/10" data-testid="intakes-pending">
+            <p className={cn(CAPTION, "px-4 pt-3")}>Calon project baru</p>
+            {intakes.map((intake) => (
+              <PlainButton
+                key={intake.id}
+                type="button"
+                className={rowClass}
+                onClick={() => go(intake.href)}
+              >
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-400/25 text-sky-700 dark:text-sky-300">
+                  <Inbox className="size-4" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1 space-y-0.5 break-words">
+                  <span className="block text-sm">
+                    <span className="font-semibold">{intake.company_name}</span>
+                    {intake.project_title && ` · ${intake.project_title}`}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Diajukan {relativeTime(intake.submitted_at)}
+                  </span>
+                </span>
+              </PlainButton>
+            ))}
+          </div>
+        )}
         {nudges.map((project) => (
           <PlainButton
             key={project.id}
@@ -133,11 +159,15 @@ export function NotificationPanel({
         {items.map((item) => (
           <NotificationRow key={item.id} item={item} onOpen={() => go(item.href)} />
         ))}
-        {!isLoading && items.length === 0 && nudges.length === 0 && awaiting.length === 0 && (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-            Semua sudah terbaca. Kabar baru akan muncul di sini.
-          </p>
-        )}
+        {!isLoading &&
+          items.length === 0 &&
+          nudges.length === 0 &&
+          awaiting.length === 0 &&
+          intakes.length === 0 && (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+              Semua sudah terbaca. Kabar baru akan muncul di sini.
+            </p>
+          )}
       </div>
       {items.length > 0 && (
         <div className="border-t p-2">

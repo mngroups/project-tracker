@@ -25,7 +25,18 @@ export const notificationActionSchema = z.object({
 });
 export type NotificationAction = z.infer<typeof notificationActionSchema>;
 
+export const pendingIntakeSchema = z.object({
+  id: z.string(),
+  company_name: z.string(),
+  project_title: z.string(),
+  submitted_at: z.string(),
+  href: z.string(),
+});
+export type PendingIntake = z.infer<typeof pendingIntakeSchema>;
+
 export const notificationListSchema = z.object({
+  /** New requirement forms waiting for review (intake managers only); empty on older builds. */
+  intakes_pending: z.array(pendingIntakeSchema).default([]),
   /** Decisions waiting for the viewer; `.default` keeps older API builds parsing. */
   awaiting: z.array(notificationActionSchema).default([]),
   items: z.array(notificationItemSchema),
