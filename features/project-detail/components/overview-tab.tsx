@@ -9,6 +9,7 @@ import {
 import type { Project } from "@/features/projects/schema";
 
 import { scheduleLabel, scheduleState } from "../helpers/schedule";
+import { ClientAccessPanel } from "./client-access-panel";
 import { DeliveryTimeline } from "./delivery-timeline";
 import { LatestUpdateCard } from "./latest-update-card";
 import { ProjectInsights } from "./project-insights";
@@ -81,6 +82,8 @@ export function OverviewTab({ project }: { project: Project }) {
           </dl>
         </Panel>
       </div>
+
+      <ClientAccessPanel projectId={project.id} />
 
       {project.description && (
         <Panel title="Deskripsi">

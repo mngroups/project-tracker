@@ -1,0 +1,35 @@
+"use client";
+
+import { getErrorMessage } from "@mono/utils";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { toast } from "@/lib/toast";
+
+import { addMemberAction, listMembersAction, removeMemberAction } from "../actions/members.actions";
+
+export const MEMBERS_KEY = (projectId: string) =>
+  ["projects", "detail", projectId, "members"] as const;
+
+export const useMembers = (projectId: string) =>
+  useQuery({ queryKey: MEMBERS_KEY(projectId), queryFn: () => listMembersAction(projectId) });
+
+export function useAddMember(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; email: string }) => addMemberAction(projectId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: MEMBERS_KEY(projectId) }),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+export function useRemoveMember(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => removeMemberAction(projectId, userId),
+    onSuccess: () => {
+      toast.success("Akses klien dicabut");
+      return qc.invalidateQueries({ queryKey: MEMBERS_KEY(projectId) });
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
