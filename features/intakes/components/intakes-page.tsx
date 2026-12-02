@@ -24,9 +24,8 @@ import {
   intakeStatusSchema,
 } from "@/features/intake/schema";
 import { formatProjectDay } from "@/features/projects/helpers/format-date";
-import { useProjectTemplates } from "@/features/projects/hooks/use-projects";
 
-import { projectTypeLabel } from "../helpers/labels";
+import { servicesLabel } from "../helpers/labels";
 import { useIntakes } from "../hooks/use-intakes";
 import { INTAKE_TABS, INTAKE_TONE, type IntakeSummary } from "../schema";
 import { IntakeMobileCard } from "./intake-mobile-card";
@@ -58,7 +57,6 @@ export function IntakesPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [publicOpen, setPublicOpen] = useState(false);
   const { data, isLoading, isError, refetch } = useIntakes(status);
-  const templates = useProjectTemplates(true).data;
   const items = data?.items ?? [];
   const counts = data?.counts;
 
@@ -83,7 +81,7 @@ export function IntakesPage() {
         </span>
       ),
     },
-    { id: "type", header: "Jenis", cell: (i) => projectTypeLabel(i.project_type, templates) },
+    { id: "services", header: "Layanan", cell: (i) => servicesLabel(i.services) },
     {
       id: "date",
       header: "Masuk",

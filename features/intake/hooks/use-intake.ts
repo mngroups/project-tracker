@@ -9,7 +9,7 @@ import {
   saveIntakeDraftAction,
   submitIntakeAction,
 } from "../actions/intake.actions";
-import type { IntakeDraftBody } from "../schema";
+import type { Answers } from "../schema";
 
 export const INTAKE_KEY = ["intake"] as const;
 
@@ -26,15 +26,15 @@ export function useIntakeLink(token: string) {
 
 export function useSaveIntakeDraft(token: string) {
   return useMutation({
-    mutationFn: async (values: Partial<IntakeDraftBody>) =>
-      unwrapServerAction(await saveIntakeDraftAction(token, values)),
+    mutationFn: async (answers: Answers) =>
+      unwrapServerAction(await saveIntakeDraftAction(token, answers)),
   });
 }
 
 export function useSubmitIntake(token: string) {
   return useMutation({
-    mutationFn: async (values: IntakeDraftBody & { website: string }) =>
-      unwrapServerAction(await submitIntakeAction(token, values)),
+    mutationFn: async ({ answers, website }: { answers: Answers; website: string }) =>
+      unwrapServerAction(await submitIntakeAction(token, answers, website)),
   });
 }
 

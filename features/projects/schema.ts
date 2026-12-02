@@ -92,6 +92,8 @@ export const projectSchema = projectListItemSchema.extend({
   description: z.string(),
   completed_at: z.string().nullable(),
   milestones: z.array(milestoneSchema),
+  /** The Calon project this was approved from; only org-scope callers get it. */
+  intake_id: z.string().nullable().optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
 

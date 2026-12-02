@@ -1,10 +1,11 @@
-import { OTHER_TYPE } from "@/features/intake/schema";
+export const SERVICE_LABEL: Record<string, string> = {
+  website: "Website",
+  mobile_app: "Mobile app",
+  branding: "Branding",
+  interior: "Interior",
+  lainnya: "Lainnya",
+};
 
-/** `project_type` is a template id or `lainnya`; show the template's name when known. */
-export function projectTypeLabel(
-  type: string,
-  templates: { id: string; name: string }[] | undefined
-): string {
-  if (type === OTHER_TYPE) return "Lainnya";
-  return templates?.find((t) => t.id === type)?.name ?? (type || "-");
-}
+/** "Website, Branding" for the list; unknown values are shown as they are. */
+export const servicesLabel = (services: string[]): string =>
+  services.map((s) => SERVICE_LABEL[s] ?? s).join(", ") || "-";

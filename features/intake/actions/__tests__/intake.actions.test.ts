@@ -17,21 +17,14 @@ const {
 } = await import("../intake.actions");
 
 const ok = (data: unknown) => ({ success: true, message: "ok", code: 200, data });
-const fields = {
-  company_name: "PT A",
-  contact_name: "Ani",
-  contact_email: "a@a.id",
-  contact_phone: "0812345678",
-  contact_title: "",
-  project_title: "App",
-  project_type: "website",
-  goals: "g",
-  scope: "s",
-  target_users: "",
-  references: "",
-  target_date: "",
-  budget_range: "" as const,
-  website: "",
+const view = {
+  kind: "public",
+  label: "Acme",
+  form: { id: "f", title: "T", estimated_minutes: 1, steps: [] },
+  form_version: "discovery-v1",
+  answers: {},
+  status: null,
+  files: [],
 };
 
 describe("intake actions", () => {
@@ -42,9 +35,7 @@ describe("intake actions", () => {
 
   it("reads the link anonymously and forwards the visitor's IP", async () => {
     headerValues.set("x-forwarded-for", "203.0.113.9, 10.0.0.1");
-    apiClient.mockResolvedValue(
-      ok({ kind: "public", label: "Acme", templates: [], intake: null, status: null, files: [] })
-    );
+    apiClient.mockResolvedValue(ok(view));
     const res = await getIntakeAction("to/ken");
     expect(res).toMatchObject({ ok: true, data: { label: "Acme" } });
     const [path, options] = apiClient.mock.calls[0];
@@ -57,9 +48,7 @@ describe("intake actions", () => {
   });
 
   it("falls back to x-real-ip and omits the header without an address", async () => {
-    apiClient.mockResolvedValue(
-      ok({ kind: "public", label: "", templates: [], intake: null, status: null, files: [] })
-    );
+    apiClient.mockResolvedValue(ok({ ...view, label: "" }));
     headerValues.set("x-real-ip", "198.51.100.2");
     await getIntakeAction("t");
     expect(apiClient.mock.calls[0][1].headers).toEqual({ "X-Forwarded-For": "198.51.100.2" });
@@ -73,37 +62,27 @@ describe("intake actions", () => {
     expect(await getIntakeAction("t")).toMatchObject({ ok: false, error: { status: 410 } });
   });
 
-  it("saves a draft with empty date and budget as null", async () => {
-    apiClient.mockResolvedValue(
-      ok({ kind: "invite", label: "A", templates: [], intake: null, status: "draft", files: [] })
-    );
-    await saveIntakeDraftAction("t", fields);
+  it("saves a draft as answers (merge happens on the API)", async () => {
+    apiClient.mockResolvedValue(ok({ ...view, kind: "invite", status: "draft" }));
+    await saveIntakeDraftAction("t", { business_name: "PT A", services: ["website"] });
     const [path, options] = apiClient.mock.calls[0];
     expect(path).toBe("/v1/intake/t");
     expect(options.method).toBe("PUT");
-    expect(JSON.parse(options.body)).toMatchObject({ target_date: null, budget_range: null });
+    expect(JSON.parse(options.body)).toEqual({
+      answers: { business_name: "PT A", services: ["website"] },
+    });
   });
 
-  it("submits, leaving out an empty date and budget but keeping the honeypot", async () => {
+  it("submits the answers with the honeypot", async () => {
     apiClient.mockResolvedValue(ok({ id: "i1", status: "submitted" }));
-    expect(await submitIntakeAction("t", fields)).toEqual({
+    expect(await submitIntakeAction("t", { business_name: "PT A" }, "")).toEqual({
       ok: true,
       data: { id: "i1", status: "submitted" },
     });
-    const body = JSON.parse(apiClient.mock.calls[0][1].body);
-    expect(body).not.toHaveProperty("target_date");
-    expect(body).not.toHaveProperty("budget_range");
-    expect(body.website).toBe("");
-
-    await submitIntakeAction("t", {
-      ...fields,
-      target_date: "2026-12-01",
-      budget_range: "lt_50jt",
-    });
-    expect(JSON.parse(apiClient.mock.calls[1][1].body)).toMatchObject({
-      target_date: "2026-12-01",
-      budget_range: "lt_50jt",
-    });
+    const [path, options] = apiClient.mock.calls[0];
+    expect(path).toBe("/v1/intake/t/submit");
+    expect(options.skipAuthRefresh).toBe(true);
+    expect(JSON.parse(options.body)).toEqual({ answers: { business_name: "PT A" }, website: "" });
   });
 
   it("presigns and commits an upload", async () => {

@@ -56,7 +56,7 @@ export function ApproveIntakeModal({
   const templates = useProjectTemplates(open);
   const isPublic = intake.link_kind === "public";
 
-  // Defaults: the project name from the title, the template from the picked type, and the
+  // Defaults: the project name from the title, the template from the suggestion, and the
   // client account ON unless the prospect typed the email on the public link themselves.
   const initial = (): ApproveFormValues => ({
     code: "",
@@ -75,13 +75,17 @@ export function ApproveIntakeModal({
     defaultValues: initial(),
   });
 
-  // The template follows the intake's type once the list is in, unless the PM already chose.
-  const hasTemplate = templates.data?.some((t) => t.id === intake.project_type) ?? false;
+  // The template is preselected from the API's suggestion once the list is in, unless the PM
+  // already chose one.
+  const suggested = intake.suggested_template_id;
+  const hasTemplate = suggested
+    ? (templates.data?.some((t) => t.id === suggested) ?? false)
+    : false;
   useEffect(() => {
-    if (open && hasTemplate && !form.formState.dirtyFields.template_id) {
-      form.setValue("template_id", intake.project_type);
+    if (open && suggested && hasTemplate && !form.formState.dirtyFields.template_id) {
+      form.setValue("template_id", suggested);
     }
-  }, [open, hasTemplate, intake.project_type, form]);
+  }, [open, hasTemplate, suggested, form]);
 
   const close = () => {
     form.reset(initial());

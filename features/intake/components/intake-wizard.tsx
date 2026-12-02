@@ -1,40 +1,39 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Button,
-  FloatingInput,
-  FloatingSelect,
-  FloatingTextarea,
-  Form,
-  FormDatePicker,
-} from "@mono/ui";
+import { Button, Form } from "@mono/ui";
 import { ArrowLeft, ArrowRight, Loader2, Save, Send } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { type FieldValues, useForm } from "react-hook-form";
 
 import { toast } from "@/lib/toast";
 
 import { intakeErrorCopy } from "../helpers/error-copy";
-import { useSaveIntakeDraft, useSubmitIntake } from "../hooks/use-intake";
 import {
-  BUDGET_OPTIONS,
-  INTAKE_STEPS,
-  type IntakeFile,
-  type IntakeFormValues,
-  type IntakeLinkView,
-  intakeFormSchema,
-  OTHER_TYPE,
-  toFormValues,
-} from "../schema";
+  cleanAnswers,
+  questionError,
+  remainingMinutes,
+  stepErrors,
+  visibleQuestions,
+} from "../helpers/form-spec";
+import { useSaveIntakeDraft, useSubmitIntake } from "../hooks/use-intake";
+import type { Answers, IntakeFile, IntakeLinkView, Question } from "../schema";
 import { IntakeAttachmentsStep } from "./intake-attachments-step";
+import { QuestionField } from "./question-field";
 import { StepIndicator } from "./step-indicator";
 
-const GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
+/** Text-like answers start as "" and multi answers as [], so inputs are controlled from the start. */
+function withDefaults(questions: Question[], answers: Answers): FieldValues {
+  const out: FieldValues = {};
+  for (const q of questions) {
+    if (q.type === "multi") out[q.id] = [];
+    else if (q.type === "checklist_assets") out[q.id] = {};
+    else if (q.type !== "date_or_flexible" && q.type !== "priority_per_choice") out[q.id] = "";
+    if (q.allow_other) out[`${q.id}_other`] = "";
+  }
+  return { ...out, ...answers };
+}
 
-const draftOf = ({ website: _website, ...values }: IntakeFormValues) => values;
-
-/** The multi-step form. Invite links keep a draft on the server; public links do not. */
+/** The spec-driven multi-step form. Invite links keep a draft on the server; public links do not. */
 export function IntakeWizard({
   token,
   view,
@@ -42,32 +41,33 @@ export function IntakeWizard({
 }: {
   token: string;
   view: IntakeLinkView;
-  onSubmitted: () => void;
+  onSubmitted: (answers: Answers) => void;
 }) {
   const isInvite = view.kind === "invite";
-  const steps = isInvite ? INTAKE_STEPS : INTAKE_STEPS.slice(0, 3);
-  const [step, setStep] = useState(0);
+  const spec = view.form;
+  const steps = spec.steps;
+  const allQuestions = steps.flatMap((s) => s.questions);
+  const [stepIndex, setStep] = useState(0);
   const [files, setFiles] = useState<IntakeFile[]>(view.files);
+  // Honeypot: real people never see it.
+  const [website, setWebsite] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useSaveIntakeDraft(token);
   const submit = useSubmitIntake(token);
 
-  const form = useForm<IntakeFormValues>({
-    resolver: zodResolver(intakeFormSchema),
+  const form = useForm<FieldValues>({
     mode: "onChange",
-    defaultValues: toFormValues(view.intake),
+    defaultValues: withDefaults(allQuestions, view.answers),
   });
-
-  const typeOptions = [
-    ...view.templates.map((t) => ({ label: t.name, value: t.id })),
-    { label: "Lainnya", value: OTHER_TYPE },
-  ];
-  const last = step === steps.length - 1;
+  const answers: Answers = form.watch();
+  const step = steps[stepIndex];
+  const last = stepIndex === steps.length - 1;
 
   /** Draft saves are best-effort: a failure (e.g. the rate limit) never traps the visitor. */
   const saveDraft = async (quiet: boolean) => {
     if (!isInvite) return;
     try {
-      await save.mutateAsync(draftOf(form.getValues()));
+      await save.mutateAsync(form.getValues());
       if (!quiet) toast.success("Draf tersimpan");
     } catch (error) {
       toast.error(intakeErrorCopy(error));
@@ -80,48 +80,68 @@ export function IntakeWizard({
     window.scrollTo?.({ top: 0 });
   };
 
-  const next = async () => {
-    const ok = await form.trigger([...steps[step].fields]);
-    if (ok) await goTo(step + 1);
+  const show = (found: Record<string, string>) => {
+    setErrors(found);
+    for (const [id, message] of Object.entries(found)) form.setError(id, { message });
   };
 
-  const send = form.handleSubmit(
-    async (values) => {
-      try {
-        await submit.mutateAsync(values);
-        onSubmitted();
-      } catch (error) {
-        toast.error(intakeErrorCopy(error));
-      }
-    },
-    (errors) => {
-      const failed = steps.findIndex((s) =>
-        s.fields.some((field) => (field as keyof IntakeFormValues) in errors)
-      );
-      if (failed >= 0) setStep(failed);
-      toast.error("Lengkapi data yang masih kurang");
+  const next = async () => {
+    const found = stepErrors(step, form.getValues());
+    if (Object.keys(found).length > 0) {
+      show(found);
+      return;
     }
-  );
+    setErrors({});
+    await goTo(stepIndex + 1);
+  };
+
+  const send = async () => {
+    const values = form.getValues();
+    // Earlier steps were validated on the way here; only the last one is left to check.
+    const found = stepErrors(step, values);
+    if (Object.keys(found).length > 0) {
+      show(found);
+      return;
+    }
+    try {
+      const cleaned = cleanAnswers(spec, values);
+      await submit.mutateAsync({ answers: cleaned, website });
+      onSubmitted(cleaned);
+    } catch (error) {
+      toast.error(intakeErrorCopy(error));
+    }
+  };
 
   const busy = save.isPending || submit.isPending;
+  // An error stays until the answer is fixed, then vanishes without waiting for "Lanjut".
+  const errorOf = (id: string) => {
+    const q = allQuestions.find((x) => x.id === id);
+    return errors[id] && q ? questionError(q, answers) : "";
+  };
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <StepIndicator titles={steps.map((s) => s.title)} current={step} />
+      <StepIndicator titles={steps.map((s) => s.title)} current={stepIndex} />
+      <p className="text-sm text-muted-foreground" data-testid="intake-eta">
+        Sekitar {remainingMinutes(spec, stepIndex)} menit lagi
+      </p>
       <section
-        aria-label={steps[step].title}
+        aria-label={step.title}
         className="min-w-0 rounded-3xl border bg-card p-4 shadow-xs md:p-8"
       >
-        <h2 className="mb-4 text-lg font-semibold md:mb-6 md:text-xl">{steps[step].title}</h2>
+        <h2 className="text-lg font-semibold md:text-xl">{step.title}</h2>
+        {step.description && (
+          <p className="mt-1 text-sm text-muted-foreground">{step.description}</p>
+        )}
         <Form {...form}>
           <form
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              if (last) void send(e);
+              if (last) void send();
               else void next();
             }}
-            className="space-y-4"
+            className="mt-4 space-y-5 md:mt-6"
           >
             {/* Honeypot: invisible to people, tempting to bots. */}
             <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -132,118 +152,41 @@ export function IntakeWizard({
                   tabIndex={-1}
                   autoComplete="off"
                   data-testid="intake-honeypot"
-                  {...form.register("website")}
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
                 />
               </label>
             </div>
 
-            {step === 0 && (
-              <>
-                <FloatingInput
-                  control={form.control}
-                  name="company_name"
-                  label="Nama perusahaan / instansi"
-                />
-                <div className={GRID}>
-                  <FloatingInput control={form.control} name="contact_name" label="Nama Anda" />
-                  <FloatingInput
-                    control={form.control}
-                    name="contact_title"
-                    label="Jabatan (opsional)"
-                  />
-                  <FloatingInput
-                    control={form.control}
-                    name="contact_email"
-                    label="Email"
-                    type="email"
-                    inputMode="email"
-                  />
-                  <FloatingInput
-                    control={form.control}
-                    name="contact_phone"
-                    label="WhatsApp"
-                    inputMode="tel"
-                    placeholder="contoh: 0812 3456 7890"
-                  />
-                </div>
-              </>
-            )}
-            {step === 1 && (
-              <>
-                <FloatingInput control={form.control} name="project_title" label="Judul project" />
-                <FloatingSelect
-                  control={form.control}
-                  name="project_type"
-                  label="Jenis project"
-                  options={typeOptions}
-                  testId="intake-project-type"
-                />
-                <FloatingTextarea
-                  control={form.control}
-                  name="goals"
-                  label="Tujuan project"
-                  maxChars={4000}
-                  rows={4}
-                />
-                <FloatingTextarea
-                  control={form.control}
-                  name="scope"
-                  label="Ruang lingkup / fitur utama"
-                  maxChars={4000}
-                  rows={4}
-                />
-                <FloatingTextarea
-                  control={form.control}
-                  name="target_users"
-                  label="Pengguna sasaran (opsional)"
-                  maxChars={2000}
-                />
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <div className="space-y-4">
-                  <FormDatePicker
-                    control={form.control}
-                    name="target_date"
-                    label="Target selesai (opsional)"
-                    disablePast
-                    testId="intake-target-date"
-                  />
-                  <FloatingSelect
-                    control={form.control}
-                    name="budget_range"
-                    label="Perkiraan anggaran (opsional)"
-                    options={BUDGET_OPTIONS}
-                    testId="intake-budget"
-                  />
-                </div>
-                <FloatingTextarea
-                  control={form.control}
-                  name="references"
-                  label="Referensi (opsional)"
-                  maxChars={2000}
-                  placeholder="Tautan aplikasi atau situs sejenis yang Anda sukai"
-                />
-              </>
-            )}
-            {step === 3 && isInvite && (
-              <IntakeAttachmentsStep
-                token={token}
-                files={files}
-                onCommitted={(f) => setFiles((prev) => [...prev, f])}
+            {visibleQuestions(step, answers).map((q) => (
+              <QuestionField
+                key={q.id}
+                form={form}
+                q={q}
+                all={allQuestions}
+                error={errorOf(q.id)}
               />
+            ))}
+            {step.id === "assets" && isInvite && (
+              <div className="space-y-2 border-t pt-4">
+                <h3 className="text-sm font-medium">Unggah berkas</h3>
+                <IntakeAttachmentsStep
+                  token={token}
+                  files={files}
+                  onCommitted={(f) => setFiles((prev) => [...prev, f])}
+                />
+              </div>
             )}
 
             <div className="flex flex-col-reverse gap-3 border-t pt-4 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-col-reverse gap-3 md:flex-row">
-                {step > 0 && (
+                {stepIndex > 0 && (
                   <Button
                     type="button"
                     variant="outline"
                     className="min-h-11"
                     disabled={busy}
-                    onClick={() => goTo(step - 1)}
+                    onClick={() => goTo(stepIndex - 1)}
                   >
                     <ArrowLeft />
                     Kembali

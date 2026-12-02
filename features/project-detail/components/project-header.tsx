@@ -3,7 +3,7 @@
 import { useCan } from "@mono/auth/react";
 import { useModalToggle } from "@mono/hooks/next";
 import { Button, StatusLabel } from "@mono/ui";
-import { ArrowLeft, CalendarDays, Pencil } from "lucide-react";
+import { ArrowLeft, CalendarDays, ClipboardList, Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { NameAvatar } from "@/components/name-avatar";
@@ -20,6 +20,8 @@ import { ContactPm } from "./contact-pm";
 
 export function ProjectHeader({ project }: { project: Project }) {
   const canManage = useCan("project:manage");
+  // Tim cannot open /calon-project (403), so the link follows the manage permission, not the id.
+  const canSeeDiscovery = useCan("project.intake:manage") && !!project.intake_id;
   const [, setFormOpen] = useModalToggle("project-form", project.id);
   return (
     <header className="relative min-w-0 overflow-hidden rounded-3xl border bg-gradient-to-br from-primary/12 via-primary/4 to-card p-4 md:p-8">
@@ -35,18 +37,28 @@ export function ProjectHeader({ project }: { project: Project }) {
               Semua project
             </Link>
           </Button>
-          {canManage && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="bg-card/70 backdrop-blur"
-              onClick={() => setFormOpen(true)}
-              data-testid="project-edit"
-            >
-              <Pencil />
-              Ubah
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {canSeeDiscovery && (
+              <Button asChild variant="outline" size="sm" className="bg-card/70 backdrop-blur">
+                <Link href={`/calon-project/${project.intake_id}`} data-testid="project-discovery">
+                  <ClipboardList />
+                  Lihat Discovery
+                </Link>
+              </Button>
+            )}
+            {canManage && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-card/70 backdrop-blur"
+                onClick={() => setFormOpen(true)}
+                data-testid="project-edit"
+              >
+                <Pencil />
+                Ubah
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="flex min-w-0 items-center gap-4 md:gap-6">

@@ -9,12 +9,14 @@ import { APP_NAME } from "@/lib/app-config";
 
 import { intakeErrorCopy, isLinkDead } from "../helpers/error-copy";
 import { useIntakeLink } from "../hooks/use-intake";
-import { INTAKE_STATUS_LABEL, type IntakeLinkView } from "../schema";
+import { type Answers, INTAKE_STATUS_LABEL, type IntakeLinkView } from "../schema";
+import { AnswersView } from "./answers-view";
 import { IntakeSummary } from "./intake-summary";
 import { IntakeWizard } from "./intake-wizard";
 
 export const THANK_YOU_COPY =
   "Terima kasih! Tim kami akan meninjau kebutuhan Anda dan menghubungi Anda melalui email/WhatsApp.";
+export const REPLY_COPY = "Kami balas dalam 1×24 jam";
 
 function Shell({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
@@ -53,20 +55,27 @@ function Message({ title, children }: { title: string; children?: React.ReactNod
   );
 }
 
-function ThankYou() {
+function ThankYou({ view, answers }: { view: IntakeLinkView; answers: Answers }) {
   return (
-    <div role="status" className="space-y-4 rounded-3xl border bg-card p-8 text-center md:p-12">
-      <CheckCircle2 className="mx-auto size-14 text-emerald-500" aria-hidden />
-      <p className="text-lg font-semibold md:text-xl">{THANK_YOU_COPY}</p>
+    <div className="space-y-6">
+      <div role="status" className="space-y-3 rounded-3xl border bg-card p-8 text-center md:p-12">
+        <CheckCircle2 className="mx-auto size-14 text-emerald-500" aria-hidden />
+        <p className="text-lg font-semibold md:text-xl">{THANK_YOU_COPY}</p>
+        <p className="text-muted-foreground">{REPLY_COPY}</p>
+      </div>
+      <div className="space-y-3">
+        <h2 className={CAPTION}>Ringkasan jawaban Anda</h2>
+        <AnswersView form={view.form} answers={answers} />
+      </div>
     </div>
   );
 }
 
 function Loaded({ token, view }: { token: string; view: IntakeLinkView }) {
-  const [done, setDone] = useState(false);
-  if (done) return <ThankYou />;
+  const [done, setDone] = useState<Answers | null>(null);
+  if (done) return <ThankYou view={view} answers={done} />;
   // An invite already sent in (also after approval or rejection) is read-only.
-  if (view.status && view.status !== "draft" && view.intake) {
+  if (view.status && view.status !== "draft") {
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -87,7 +96,7 @@ function Loaded({ token, view }: { token: string; view: IntakeLinkView }) {
       </div>
     );
   }
-  return <IntakeWizard token={token} view={view} onSubmitted={() => setDone(true)} />;
+  return <IntakeWizard token={token} view={view} onSubmitted={setDone} />;
 }
 
 export function IntakeFormPage({ token }: { token: string }) {

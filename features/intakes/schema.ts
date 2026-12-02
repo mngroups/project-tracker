@@ -3,8 +3,9 @@ import type { StatusTone } from "@mono/ui";
 import { z } from "zod";
 
 import {
+  answersSchema,
+  formSpecSchema,
   type IntakeStatus,
-  intakeFieldsSchema,
   intakeStatusSchema,
 } from "@/features/intake/schema";
 
@@ -30,7 +31,7 @@ export const intakeSummarySchema = z.object({
   contact_name: z.string(),
   contact_email: z.string(),
   project_title: z.string(),
-  project_type: z.string(),
+  services: z.array(z.string()),
   link_kind: z.enum(["public", "invite"]),
   link_label: z.string(),
   files_count: z.number(),
@@ -52,7 +53,13 @@ export const intakeListResponseSchema = apiEnvelope(
   z.object({ items: z.array(intakeSummarySchema), counts: intakeCountsSchema })
 );
 
-export const intakeDetailSchema = intakeSummarySchema.extend(intakeFieldsSchema.shape).extend({
+export const intakeDetailSchema = intakeSummarySchema.extend({
+  contact_phone: z.string(),
+  form_version: z.string(),
+  form: formSpecSchema,
+  answers: answersSchema,
+  /** Template id mapped from the first chosen service; the approve modal preselects it. */
+  suggested_template_id: z.string().nullable(),
   reject_reason: z.string().nullable(),
   decided_by_name: z.string().nullable(),
   decided_at: z.string().nullable(),

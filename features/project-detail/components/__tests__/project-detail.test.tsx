@@ -155,6 +155,28 @@ describe("ProjectDetailPage", () => {
     expect(await screen.findByDisplayValue(project.name)).toBeInTheDocument();
   });
 
+  it("links to the Discovery only for intake managers, and only when the project has one", async () => {
+    getProjectAction.mockResolvedValue({ ...project, intake_id: "i9" });
+    const { unmount } = renderPage(["project:view", "project.intake:manage"]);
+    expect(await screen.findByRole("link", { name: /Lihat Discovery/ })).toHaveAttribute(
+      "href",
+      "/calon-project/i9"
+    );
+    unmount();
+
+    // Tim (no intake permission) cannot open /calon-project, so no link.
+    const tim = renderPage(["project:view", "project:manage"]);
+    await screen.findByTestId("project-edit");
+    expect(screen.queryByRole("link", { name: /Lihat Discovery/ })).toBeNull();
+    tim.unmount();
+
+    // A project that did not come from an intake has none.
+    getProjectAction.mockResolvedValue({ ...project, intake_id: null });
+    renderPage(["project:view", "project.intake:manage"]);
+    await screen.findByText(project.code);
+    expect(screen.queryByRole("link", { name: /Lihat Discovery/ })).toBeNull();
+  });
+
   it("hides Ubah without project:manage", async () => {
     renderPage(["project:view"]);
     await screen.findByRole("heading", { name: project.name });

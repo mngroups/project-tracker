@@ -11,8 +11,8 @@ import { headers } from "next/headers";
 import { apiClient } from "@/lib/session";
 
 import {
+  type Answers,
   commitFileResponseSchema,
-  type IntakeDraftBody,
   intakeLinkViewResponseSchema,
   submitResponseSchema,
 } from "../schema";
@@ -49,20 +49,12 @@ export async function getIntakeAction(token: string) {
   });
 }
 
-export async function saveIntakeDraftAction(token: string, values: Partial<IntakeDraftBody>) {
+export async function saveIntakeDraftAction(token: string, answers: Answers) {
   return wrapServerAction(async () => {
     const res = throwIfFail(
       await apiClient(
         path(token),
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            ...values,
-            target_date: values.target_date || null,
-            budget_range: values.budget_range || null,
-          }),
-          ...(await publicOptions()),
-        },
+        { method: "PUT", body: JSON.stringify({ answers }), ...(await publicOptions()) },
         intakeLinkViewResponseSchema
       )
     );
@@ -70,22 +62,14 @@ export async function saveIntakeDraftAction(token: string, values: Partial<Intak
   });
 }
 
-export async function submitIntakeAction(
-  token: string,
-  values: IntakeDraftBody & { website: string }
-) {
+export async function submitIntakeAction(token: string, answers: Answers, website: string) {
   return wrapServerAction(async () => {
-    const { target_date, budget_range, ...rest } = values;
     const res = throwIfFail(
       await apiClient(
         path(token, "/submit"),
         {
           method: "POST",
-          body: JSON.stringify({
-            ...rest,
-            ...(target_date && { target_date }),
-            ...(budget_range && { budget_range }),
-          }),
+          body: JSON.stringify({ answers, website }),
           ...(await publicOptions()),
         },
         submitResponseSchema

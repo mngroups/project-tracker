@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FORM } from "@/test-utils/intake-form";
 import { renderWithProviders } from "@/test-utils/render";
 
 const getIntakeDetailAction = vi.fn();
@@ -47,15 +48,28 @@ const detail = (over = {}) => ({
   contact_name: "Rudi",
   contact_email: "rudi@rudi.id",
   contact_phone: "0812 3456 7890",
-  contact_title: "CTO",
+  services: ["website"],
   project_title: "Toko online",
-  project_type: "website",
-  goals: "Jualan online",
-  scope: "Katalog dan checkout",
-  target_users: "Pelanggan UMKM",
-  references: "tokopedia.com",
-  target_date: "2026-12-31",
-  budget_range: "50_150jt",
+  form_version: "discovery-v1",
+  form: FORM,
+  suggested_template_id: "website",
+  answers: {
+    business_name: "PT Rudi Jaya",
+    contact_name: "Rudi",
+    job_title: "CTO",
+    about_business: "Toko kelontong",
+    main_goals: ["penjualan", "lainnya"],
+    main_goals_other: "Ekspor",
+    services: ["website", "interior"],
+    service_priority: { website: "wajib", interior: "pelengkap" },
+    web_platform: "web",
+    assets: {
+      logo: { link: "https://drive.test/logo" },
+      guideline: { link: "javascript:alert(1)" },
+    },
+    target_launch: { flexible: false, date: "2026-12-31" },
+    budget: "lt_25jt",
+  },
   link_kind: "invite",
   link_label: "Rudi Jaya",
   link_id: "l1",
@@ -108,13 +122,26 @@ describe("IntakeDetailPage", () => {
     const wa = screen.getByRole("link", { name: "0812 3456 7890" });
     expect(wa.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/);
     expect(wa).toHaveAttribute("rel", "noreferrer");
-    expect(screen.getByText("Rudi, CTO")).toBeInTheDocument();
-    expect(screen.getByText("Jualan online")).toBeInTheDocument();
-    expect(screen.getByText("Katalog dan checkout")).toBeInTheDocument();
-    expect(screen.getByText("Pelanggan UMKM")).toBeInTheDocument();
-    expect(screen.getByText("31 Des 2026")).toBeInTheDocument();
-    expect(screen.getByText("Rp50–150 juta")).toBeInTheDocument();
-    expect(await screen.findByText("Website")).toBeInTheDocument();
+    expect(screen.queryByTestId("intake-answers")?.textContent).toContain("PT Rudi Jaya");
+    // The answers are grouped by the spec's steps, with chips for chosen options.
+    const answers = within(screen.getByTestId("intake-answers"));
+    expect(answers.getByRole("region", { name: "Aset & konten" })).toBeInTheDocument();
+    expect(answers.getByText("Toko kelontong")).toBeInTheDocument();
+    expect(answers.getByText("Meningkatkan penjualan")).toBeInTheDocument();
+    expect(answers.getByText("Lainnya: Ekspor")).toBeInTheDocument();
+    expect(answers.getByText("Website/Platform digital: Wajib")).toBeInTheDocument();
+    expect(answers.getByText("Interior/Physical space: Pelengkap")).toBeInTheDocument();
+    expect(answers.getByText("31 Des 2026")).toBeInTheDocument();
+    expect(answers.getByText("< Rp25 juta")).toBeInTheDocument();
+    // Conditional answers show only when present and visible.
+    expect(answers.getByText("Web")).toBeInTheDocument();
+    expect(answers.queryByText("Kota/lokasi")).toBeNull();
+    // Only http(s) asset links are clickable, always with noreferrer noopener.
+    const logo = answers.getByRole("link", { name: "https://drive.test/logo" });
+    expect(logo).toHaveAttribute("target", "_blank");
+    expect(logo).toHaveAttribute("rel", "noreferrer noopener");
+    expect(answers.queryByRole("link", { name: /javascript/ })).toBeNull();
+    expect(answers.getByText(/javascript:alert/)).toBeInTheDocument();
     expect(screen.getByText("brief.pdf")).toBeInTheDocument();
   });
 
@@ -135,8 +162,7 @@ describe("IntakeDetailPage", () => {
         files: [],
         contact_phone: "",
         contact_email: "",
-        budget_range: null,
-        target_date: null,
+        answers: {},
       })
     );
     render(PM);
@@ -239,6 +265,22 @@ describe("IntakeDetailPage", () => {
       expect(within(modal).getByTestId("approve-create-account")).toBeChecked();
       expect(within(modal).queryByTestId("approve-email-hint")).toBeNull();
       expect(within(modal).getByLabelText("Nama PM")).toHaveValue("");
+    });
+
+    it("preselects the suggested template, or none when there is no suggestion", async () => {
+      listProjectTemplatesAction.mockResolvedValue([
+        { id: "website", name: "Website", description: "", milestones: [] },
+        { id: "branding", name: "Branding", description: "", milestones: [] },
+      ]);
+      const first = await openApprove({ suggested_template_id: "branding" });
+      await waitFor(() =>
+        expect(within(first).getByTestId("approve-template")).toHaveTextContent("Branding")
+      );
+    });
+
+    it("leaves the template on Tanpa template without a suggestion", async () => {
+      const modal = await openApprove({ suggested_template_id: null });
+      expect(within(modal).getByTestId("approve-template")).toHaveTextContent("Tanpa template");
     });
 
     it("defaults the client account OFF for the public link and hints to check the email", async () => {

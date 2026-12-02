@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { projectTypeLabel } from "../labels";
+import { servicesLabel } from "../labels";
 import { clientLoginMessage, publicFormUrl, whatsappLink, whatsappNumber } from "../share";
 
 describe("share helpers", () => {
@@ -37,10 +37,11 @@ describe("share helpers", () => {
     expect(clientLoginMessage({ origin: "o", email: "e", password: "p" })).toMatch(/^Halo,/);
   });
 
-  it("labels project types", () => {
-    expect(projectTypeLabel("lainnya", undefined)).toBe("Lainnya");
-    expect(projectTypeLabel("website", [{ id: "website", name: "Website" }])).toBe("Website");
-    expect(projectTypeLabel("x", [])).toBe("x");
-    expect(projectTypeLabel("", undefined)).toBe("-");
+  it("labels services", () => {
+    expect(servicesLabel(["website", "mobile_app", "lainnya"])).toBe(
+      "Website, Mobile app, Lainnya"
+    );
+    expect(servicesLabel(["x"])).toBe("x");
+    expect(servicesLabel([])).toBe("-");
   });
 });

@@ -9,14 +9,13 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { CAPTION } from "@/components/section-title";
-import { BUDGET_LABEL, INTAKE_STATUS_LABEL } from "@/features/intake/schema";
+import { AnswersView } from "@/features/intake/components/answers-view";
+import { INTAKE_STATUS_LABEL } from "@/features/intake/schema";
 import { AttachmentList } from "@/features/project-detail/components/attachment-list";
 import type { Attachment } from "@/features/project-detail/schema";
-import { formatProjectDate, formatProjectDay } from "@/features/projects/helpers/format-date";
-import { useProjectTemplates } from "@/features/projects/hooks/use-projects";
+import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
 import { getIntakeFileUrlAction } from "../actions/intakes.actions";
-import { projectTypeLabel } from "../helpers/labels";
 import { whatsappLink } from "../helpers/share";
 import { useIntakeDetail } from "../hooks/use-intakes";
 import { type ApproveResult, INTAKE_TONE, type IntakeDetail } from "../schema";
@@ -68,7 +67,6 @@ function DetailSkeleton() {
 
 export function IntakeDetailPage({ id }: { id: string }) {
   const { data, isLoading, isError, refetch } = useIntakeDetail(id);
-  const templates = useProjectTemplates(true).data;
   const canApprove = useCan("project.intake:approve");
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -196,7 +194,7 @@ export function IntakeDetailPage({ id }: { id: string }) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Section title="Kontak">
-          <Field label="Nama">{[i.contact_name, i.contact_title].filter(Boolean).join(", ")}</Field>
+          <Field label="Nama">{i.contact_name}</Field>
           <Field label="Perusahaan">{i.company_name}</Field>
           <Field label="Email">
             {i.contact_email && (
@@ -223,28 +221,9 @@ export function IntakeDetailPage({ id }: { id: string }) {
             )}
           </Field>
         </Section>
-
-        <Section title="Waktu & anggaran">
-          <Field label="Target selesai">{formatProjectDate(i.target_date)}</Field>
-          <Field label="Perkiraan anggaran">
-            {i.budget_range ? BUDGET_LABEL[i.budget_range] : ""}
-          </Field>
-          <Field label="Referensi" wide>
-            {i.references}
-          </Field>
-        </Section>
       </div>
 
-      <Section title="Tentang project">
-        <Field label="Jenis project">{projectTypeLabel(i.project_type, templates)}</Field>
-        <Field label="Pengguna sasaran">{i.target_users}</Field>
-        <Field label="Tujuan" wide>
-          {i.goals}
-        </Field>
-        <Field label="Ruang lingkup" wide>
-          {i.scope}
-        </Field>
-      </Section>
+      <AnswersView form={i.form} answers={i.answers} />
 
       <section className="space-y-3">
         <h2 className={CAPTION}>Lampiran</h2>
