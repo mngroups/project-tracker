@@ -5,11 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestWrapper } from "@/test-utils/test-wrapper";
 
 const loginAction = vi.fn();
-const logoutAction = vi.fn();
 const toastError = vi.fn();
 const clearAllFormDrafts = vi.fn();
 vi.mock("../../actions/login-action", () => ({ loginAction }));
-vi.mock("../../actions/logout-action", () => ({ logoutAction }));
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError } }));
 vi.mock("@mono/hooks/form-draft", () => ({ clearAllFormDrafts }));
 
@@ -43,25 +41,26 @@ describe("useAuth", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("logs out, wipes drafts and goes to /login", async () => {
-    logoutAction.mockResolvedValue({ endSessionUrl: null });
+  it("logs out with a full-page POST to /logout/confirm and wipes drafts, once", () => {
+    const submitted: HTMLFormElement[] = [];
+    const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(function (
+      this: HTMLFormElement
+    ) {
+      submitted.push(this);
+    });
     const { result } = renderHook(() => useAuth(), { wrapper: TestWrapper });
+    expect(result.current.isLoggingOut).toBe(false);
     act(() => result.current.logout());
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
     expect(clearAllFormDrafts).toHaveBeenCalled();
-    // A Server Action serializes every argument; React Query's context must not reach it.
-    expect(logoutAction).toHaveBeenCalledWith();
-  });
-
-  it("follows the provider's end-session URL after an sso logout", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
-    logoutAction.mockResolvedValue({ endSessionUrl: "https://auth.test/session/end" });
-    const { result } = renderHook(() => useAuth(), { wrapper: TestWrapper });
+    expect(submitted).toHaveLength(1);
+    expect(submitted[0]?.method).toBe("post");
+    expect(new URL(submitted[0]?.action ?? "").pathname).toBe("/logout/confirm");
+    expect(result.current.isLoggingOut).toBe(true);
+    // A double click while the page unloads does not post twice.
     act(() => result.current.logout());
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://auth.test/session/end"));
-    expect(router.replace).not.toHaveBeenCalledWith("/login");
-    vi.unstubAllGlobals();
+    expect(submitted).toHaveLength(1);
+    expect(router.replace).not.toHaveBeenCalled();
+    submit.mockRestore();
   });
 
   it("exposes the last refused login for inline follow-ups", async () => {

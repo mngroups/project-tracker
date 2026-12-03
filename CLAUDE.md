@@ -64,12 +64,12 @@ Shared UI, hooks and helpers are **not** in this repo: they come from `@mono/ui`
 
 `AUTH_MODE` (`credentials` default | `sso`) is server-only and read at runtime; `AUTH_PORTAL_URL` is the monexa-auth origin.
 
-| Route                                  | credentials          | sso                                                                                                  |
-| -------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `/login`                               | form (`loginAction`) | → `/auth/start?next=…`; with `?error=` renders `SsoErrorCard`                                        |
-| `/auth/start`                          | 404                  | `authFlow.beginSsoLogin` → 307 to monexa-auth                                                        |
-| `/auth/callback`                       | 404                  | `authFlow.completeSsoLogin` → `next`, or `/login?error=<reason>`                                     |
-| `POST /logout/confirm`, `logoutAction` | revoke + clear       | also redirect to the provider's end-session URL (explicit logout only; a session expiry stays local) |
+| Route                                                  | credentials          | sso                                                                                                  |
+| ------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/login`                                               | form (`loginAction`) | → `/auth/start?next=…`; with `?error=` renders `SsoErrorCard`                                        |
+| `/auth/start`                                          | 404                  | `authFlow.beginSsoLogin` → 307 to monexa-auth                                                        |
+| `/auth/callback`                                       | 404                  | `authFlow.completeSsoLogin` → `next`, or `/login?error=<reason>`                                     |
+| `POST /logout/confirm` (the shell's Keluar posts here) | revoke + clear       | also redirect to the provider's end-session URL (explicit logout only; a session expiry stays local) |
 - The SSO state/PKCE logic lives in `@mono/auth` (`createAuthFlow`). Fix it there, not here.
 - Refusal reasons come from the BE as `data.reason` (`reasonOf` from `@mono/auth`). Show the BE's message; on `/login?error=` only the known kit reasons may show `message`, everything else gets the generic copy.
 - **CSP is set per request in `proxy.ts`** (`lib/security-headers.ts`), not in `next.config.mjs`: in sso mode `form-action` must also allow the `AUTH_PORTAL_URL` origin, because browsers apply it to the redirects after a form submit (the logout forms end at monexa-auth). Never add a second, static CSP header.

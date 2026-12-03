@@ -5,7 +5,7 @@ const setAuthCookies = vi.fn();
 const clearAuthCookies = vi.fn();
 const getAccessToken = vi.fn();
 const getRefreshToken = vi.fn();
-const authFlow = { logout: vi.fn() };
+const authFlow = {};
 const cookieSet = vi.fn();
 vi.mock("@/lib/session", () => ({
   apiClient,
@@ -18,7 +18,6 @@ vi.mock("@/lib/session", () => ({
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ set: cookieSet })) }));
 
 const { loginAction } = await import("../login-action");
-const { logoutAction } = await import("../logout-action");
 const { getAuthCheckAction } = await import("../auth-check.actions");
 const { ApiError } = await import("@mono/auth");
 
@@ -77,16 +76,6 @@ describe("loginAction", () => {
       success: false,
       status: undefined,
     });
-  });
-});
-
-describe("logoutAction", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("signs out everywhere and hands back the end-session URL", async () => {
-    authFlow.logout.mockResolvedValue({ endSessionUrl: "https://auth.test/end" });
-    expect(await logoutAction()).toEqual({ endSessionUrl: "https://auth.test/end" });
-    expect(authFlow.logout).toHaveBeenCalledWith({ central: true });
   });
 });
 
