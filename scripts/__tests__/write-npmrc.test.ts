@@ -20,7 +20,7 @@ function run(env: Record<string, string>) {
   );
   const out = join(dir, ".npmrc");
   execFileSync("sh", [script], {
-    env: { PATH: process.env.PATH, LOCKFILE: lock, NPMRC_PATH: out, ...env },
+    env: { NODE_ENV: "test", PATH: process.env.PATH, LOCKFILE: lock, NPMRC_PATH: out, ...env },
     stdio: "pipe",
   });
   return readFileSync(out, "utf8");
