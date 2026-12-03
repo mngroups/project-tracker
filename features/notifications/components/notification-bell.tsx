@@ -15,6 +15,7 @@ import type { ActivityItem } from "@/features/activity/schema";
 import { formatShortDate } from "@/features/projects/helpers/format-date";
 import { formatUatWhen } from "@/features/uat/helpers/schedule";
 import { EXTERNAL_LINK, safeHttpUrl } from "@/lib/safe-url";
+import { useHydrated } from "@/lib/use-hydrated";
 
 import { useNotificationFeed } from "../hooks/use-notification-feed";
 import type { NotificationItem } from "../schema";
@@ -61,6 +62,8 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: () 
   );
 }
 
+const EMPTY_FEED = { items: [], awaiting: [], uatUpcoming: [], intakes: [], nudges: [] };
+
 /**
  * The notification list: decisions awaiting the viewer, the Friday note nudge for managers
  * and unseen activity. Shared by the desktop bell popover and the mobile Notifikasi page.
@@ -74,7 +77,13 @@ export function NotificationPanel({
   className?: string;
 }) {
   const router = useRouter();
-  const { items, awaiting, uatUpcoming, intakes, nudges, isLoading } = useNotificationFeed();
+  const feed = useNotificationFeed();
+  // The shell's bell shares this query and hydrates first: until this panel has hydrated,
+  // show the server's skeleton, or a feed that already arrived would not match the HTML.
+  const hydrated = useHydrated();
+  const { items, awaiting, uatUpcoming, intakes, nudges, isLoading } = hydrated
+    ? feed
+    : { ...EMPTY_FEED, isLoading: true };
   const markAll = useMarkAllSeen();
 
   const go = (href: string) => {
