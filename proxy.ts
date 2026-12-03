@@ -87,5 +87,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Every route except static assets, API routes and Next internals.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|health|version).*)"],
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|health|version|sw\\.js|manifest\\.webmanifest|offline\\.html|icons/).*)",
+  ],
 };

@@ -29,6 +29,8 @@ const nextConfig = {
       { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/login", headers: NO_STORE_HEADERS },
       { source: "/logout", headers: NO_STORE_HEADERS },
+      // The service worker must be revalidated on every check, or an update never lands.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },
 };
