@@ -18,7 +18,16 @@ vi.mock("@mono/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mono/ui")>();
   return {
     ...actual,
-    AppShell: ({ menu, bottomNav, onLogout, onOpenChange, pathname, children }: AppShellProps) => (
+    AppShell: ({
+      menu,
+      bottomNav,
+      onLogout,
+      onOpenChange,
+      pathname,
+      user,
+      headerActions,
+      children,
+    }: AppShellProps) => (
       <div data-pathname={pathname}>
         <nav aria-label="Menu">
           {menu.map((item) => (
@@ -27,7 +36,10 @@ vi.mock("@mono/ui", async (importOriginal) => {
         </nav>
         <nav aria-label="Navigasi mobile">
           {bottomNav?.map((item) => (
-            <span key={item.href}>{item.label}</span>
+            <span key={item.href}>
+              {item.label}
+              {item.badge ? ` (${item.badge})` : ""}
+            </span>
           ))}
         </nav>
         <button type="button" onClick={onLogout}>
@@ -36,18 +48,33 @@ vi.mock("@mono/ui", async (importOriginal) => {
         <button type="button" onClick={() => onOpenChange?.(false)}>
           Ciutkan sidebar
         </button>
+        <p>{user?.description}</p>
+        {headerActions && <header>{headerActions}</header>}
         {children}
       </div>
     ),
   };
 });
 
+vi.mock("@/features/notifications/components/notification-bell", () => ({
+  NotificationBell: () => <span>bell</span>,
+}));
+let unread = 3;
+vi.mock("@/features/notifications/hooks/use-notification-feed", () => ({
+  useNotificationFeed: () => ({ count: unread }),
+}));
+let mobile = false;
+vi.mock("@mono/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mono/hooks")>()),
+  useIsMobile: () => mobile,
+}));
+
 const { AppShell } = await import("../app-shell");
 
 function renderShell(permissions: string[] | null) {
   return render(
     <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-      <AppShell defaultOpen userName="budi">
+      <AppShell defaultOpen userName="budi" roleLabel="Klien">
         <p>page</p>
       </AppShell>
     </PermissionsProvider>
@@ -58,6 +85,8 @@ describe("AppShell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pathname = "/projects";
+    unread = 3;
+    mobile = false;
     document.cookie = "sidebar_state=; max-age=0";
   });
 
@@ -74,6 +103,29 @@ describe("AppShell", () => {
       "data-pathname",
       "/projects"
     );
+  });
+
+  it("passes the role label and the bell to the shell", () => {
+    renderShell(["project:view"]);
+    expect(screen.getByText("Klien")).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByText("bell")).toBeInTheDocument();
+  });
+
+  it("adds the Notifikasi tab with the unread badge to the mobile nav only", () => {
+    renderShell(["project:view"]);
+    const mobileNav = screen.getByRole("navigation", { name: "Navigasi mobile" });
+    expect(within(mobileNav).getByText("Notifikasi (3)")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Menu" })).queryByText(/Notifikasi/)
+    ).not.toBeInTheDocument();
+  });
+
+  it("drops the header bell on a phone: the tab replaces it", () => {
+    mobile = true;
+    unread = 0;
+    renderShell(["project:view"]);
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.getByText("Notifikasi")).toBeInTheDocument();
   });
 
   it("hides entries the user can't open", () => {

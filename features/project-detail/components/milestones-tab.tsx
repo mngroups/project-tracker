@@ -6,7 +6,8 @@ import { Button } from "@mono/ui";
 import { Plus } from "lucide-react";
 
 import type { Milestone, Project, Task } from "@/features/projects/schema";
-
+import { UatFormModal } from "@/features/uat/components/uat-form-modal";
+import { hasUatStage, UatPanel } from "@/features/uat/components/uat-panel";
 import { useSetTaskStatus } from "../hooks/use-project-mutations";
 import { ConfirmDeleteModal } from "./confirm-delete-modal";
 import { MILESTONE_FORM_MODAL, MilestoneFormModal, NEW_TARGET } from "./milestone-form-modal";
@@ -42,7 +43,7 @@ export function MilestonesTab({
     setStatus.mutate({ taskId: task.id, status: task.status === "done" ? "todo" : "done" });
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="mx-auto max-w-4xl min-w-0 space-y-6 md:space-y-8">
       <Can perm="project:manage">
         <Button
           variant="outline"
@@ -54,7 +55,7 @@ export function MilestonesTab({
         </Button>
       </Can>
       {milestones.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Belum ada milestone</p>
+        <p className="py-6 text-center text-muted-foreground">Belum ada milestone</p>
       ) : (
         <ol className="min-w-0 pl-1.5">
           {milestones.map((m) => (
@@ -63,6 +64,11 @@ export function MilestonesTab({
               milestone={m}
               defaultOpen={m.id === openId}
               onToggleTask={canUpdateTask ? toggle : undefined}
+              uat={
+                hasUatStage(m.status) ? (
+                  <UatPanel projectId={project.id} milestoneId={m.id} milestoneTitle={m.title} />
+                ) : undefined
+              }
               renderTaskActions={(t) => <TaskManageMenu taskId={t.id} title={t.title} />}
               actions={
                 <div className="flex flex-wrap gap-2">
@@ -80,6 +86,9 @@ export function MilestonesTab({
       )}
       <MilestoneFormModal project={project} />
       <TaskFormModal project={project} />
+      <Can perm="project:manage">
+        <UatFormModal project={project} />
+      </Can>
       <ConfirmDeleteModal project={project} />
     </div>
   );

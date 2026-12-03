@@ -1,9 +1,38 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { PermissionsProvider } from "@mono/auth/react";
+import { screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Milestone, Project, Task } from "@/features/projects/schema";
+import { renderWithProviders } from "@/test-utils/render";
 
-import { OverviewTab } from "../overview-tab";
+const getInsightsAction = vi.fn();
+const getLatestUpdateAction = vi.fn();
+const listNotesAction = vi.fn().mockResolvedValue({ items: [] });
+vi.mock("@/features/activity/actions/activity.actions", () => ({
+  getInsightsAction,
+  getLatestUpdateAction,
+  listNotesAction,
+}));
+vi.mock("@/features/home/actions/home.actions", () => ({ getHomeAction: vi.fn() }));
+vi.mock("@/features/notifications/hooks/use-notifications", () => ({
+  NOTIFICATIONS_KEY: ["notifications"],
+}));
+
+const { OverviewTab } = await import("../overview-tab");
+
+const insights = (forecast: unknown, over: Record<string, unknown> = {}) => ({
+  progress: 68,
+  progress_delta: 12,
+  weekly_progress: [],
+  week: { tasks_done: 4, files_added: 1, milestones_moved: 1 },
+  forecast,
+  ...over,
+});
+
+const render = (ui: React.ReactElement) =>
+  renderWithProviders(
+    <PermissionsProvider permissions={["project:view"]}>{ui}</PermissionsProvider>
+  );
 
 const task = (over: Partial<Task> = {}): Task => ({
   id: "t1",
@@ -39,6 +68,7 @@ const base: Project = {
   description: "Portal untuk klien",
   status: "in_progress",
   health: "on_track",
+  pm_name: null,
   start_date: "2026-01-01",
   target_date: "2999-01-01",
   progress: 68,
@@ -64,14 +94,104 @@ const base: Project = {
 };
 
 describe("OverviewTab", () => {
-  it("shows the stat tiles", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getInsightsAction.mockResolvedValue(insights({ kind: "on_target", date: "2026-12-05" }));
+    getLatestUpdateAction.mockResolvedValue(null);
+  });
+
+  it("orders update card, insights, timeline and panels", async () => {
+    getLatestUpdateAction.mockResolvedValue({
+      week_start: "2026-11-16",
+      summary: {
+        tasks_done: 0,
+        files_added: 0,
+        milestones: [],
+        progress: 68,
+        progress_delta: null,
+        forecast: null,
+        empty: true,
+      },
+      notes: [],
+    });
     render(<OverviewTab project={base} />);
-    expect(screen.getByTestId("next-milestone")).toHaveTextContent("Pengembangan");
-    expect(screen.getByTestId("next-milestone")).toHaveTextContent("Perlu revisi");
-    expect(screen.getByTestId("task-count")).toHaveTextContent("2/3");
-    expect(screen.getByTestId("task-count")).toHaveTextContent("1 masih berjalan");
-    expect(screen.getByTestId("time-left")).toHaveTextContent("hari lagi");
-    expect(screen.getByTestId("time-left")).toHaveTextContent("Target 1 Jan 2999");
+    const update = await screen.findByText("Kabar terbaru");
+    const progress = await screen.findByText("Progres");
+    const timeline = screen.getByText("Timeline pengiriman");
+    const jadwal = screen.getByText("Jadwal");
+    const order = [update, progress, timeline, jadwal];
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(
+        order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  });
+
+  it("shows progress with delta and the 7-day counts", async () => {
+    render(<OverviewTab project={base} />);
+    expect(await screen.findByText(/\+12% dalam 7 hari/)).toBeInTheDocument();
+    expect(screen.getByTestId("insight-progress")).toHaveTextContent(
+      "2 dari 4 milestone disetujui"
+    );
+    const week = screen.getByTestId("insight-week");
+    expect(week).toHaveTextContent("4task selesai");
+    expect(week).toHaveTextContent("1file baru");
+    expect(week).toHaveTextContent("1kabar milestone");
+  });
+
+  it("forecast: on target", async () => {
+    render(<OverviewTab project={base} />);
+    const card = await screen.findByTestId("insight-forecast");
+    expect(card).toHaveTextContent("5 Des 2026");
+    expect(card).toHaveTextContent("Sesuai target");
+    expect(card).toHaveTextContent("target 1 Jan 2999".replace("1 Jan 2999", "1 Jan"));
+  });
+
+  it("forecast: late, severe gets a warning label", async () => {
+    getInsightsAction.mockResolvedValue(
+      insights({ kind: "late", date: "2027-01-05", days_late: 9, severe: true })
+    );
+    render(<OverviewTab project={base} />);
+    const card = await screen.findByTestId("insight-forecast");
+    expect(card).toHaveTextContent("5 Jan 2027");
+    expect(screen.getByText("Sekitar 9 hari setelah target").className).toMatch(/warning|amber/);
+  });
+
+  it("forecast: late, not severe", async () => {
+    getInsightsAction.mockResolvedValue(
+      insights({ kind: "late", date: "2027-01-05", days_late: 2, severe: false })
+    );
+    render(<OverviewTab project={base} />);
+    expect(await screen.findByTestId("insight-forecast")).toHaveTextContent("Sekitar 2 hari");
+  });
+
+  it("forecast: insufficient data", async () => {
+    getInsightsAction.mockResolvedValue(
+      insights({ kind: "insufficient" }, { progress_delta: null })
+    );
+    render(<OverviewTab project={base} />);
+    expect(
+      await screen.findByText("Perkiraan muncul setelah progres tercatat selama 7 hari")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/minggu ini$/)).not.toBeInTheDocument();
+  });
+
+  it("forecast: null hides the card", async () => {
+    getInsightsAction.mockResolvedValue(insights(null));
+    render(<OverviewTab project={base} />);
+    await screen.findByTestId("insight-progress");
+    expect(screen.queryByTestId("insight-forecast")).not.toBeInTheDocument();
+  });
+
+  it("shows skeleton cards while insights load", () => {
+    getInsightsAction.mockReturnValue(new Promise(() => {}));
+    render(<OverviewTab project={base} />);
+    expect(screen.getByTestId("insights-skeleton")).toBeInTheDocument();
+  });
+
+  it("shows time left in the Jadwal panel", () => {
+    render(<OverviewTab project={base} />);
+    expect(screen.getByTestId("schedule")).toHaveTextContent("hari lagi");
   });
 
   it("draws the timeline in position order with done / current / upcoming steps", () => {
@@ -122,11 +242,7 @@ describe("OverviewTab", () => {
         }}
       />
     );
-    expect(screen.getByTestId("next-milestone")).toHaveTextContent(
-      "Semua milestone telah disetujui"
-    );
-    expect(screen.getByTestId("task-count")).toHaveTextContent("Belum ada task");
-    expect(screen.getByTestId("time-left")).toHaveTextContent("Selesai");
+    expect(screen.getByTestId("schedule")).toHaveTextContent("Selesai");
     expect(screen.getByText("Belum ada milestone")).toBeInTheDocument();
     expect(screen.getByTestId("schedule")).toHaveTextContent("Selesai pada");
     expect(screen.queryByText("Deskripsi")).not.toBeInTheDocument();

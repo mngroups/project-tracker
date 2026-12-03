@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
 import { renderWithProviders } from "@/test-utils/render";
 
 const listProjectsAction = vi.fn();
@@ -86,10 +85,13 @@ describe("ProjectsPage", () => {
   it("renders the table with code, name, health, progress and overdue badge", async () => {
     renderPage();
     expect(await screen.findByText("PRJ-1")).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: item.name });
-    expect(link).toHaveAttribute("href", "/projects/p1");
-    expect(screen.getByText("Berisiko")).toBeInTheDocument();
-    expect(screen.getByText("Berjalan")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: item.name })).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Aksi" })).toBeInTheDocument();
+    const detail = screen.getByRole("link", { name: /lihat detail/i });
+    expect(detail).toHaveAttribute("href", "/projects/p1");
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Berisiko")).toBeInTheDocument();
+    expect(table.getByText("Berjalan")).toBeInTheDocument();
     expect(screen.getByText("45%")).toBeInTheDocument();
     expect(screen.getByText("1 Mar 2026")).toBeInTheDocument();
     expect(screen.getByText("Terlambat")).toBeInTheDocument();
@@ -100,22 +102,51 @@ describe("ProjectsPage", () => {
     renderPage();
     const title = await screen.findByText(item.name);
     expect(title).toHaveClass("break-words", "min-w-0");
-    expect(title.closest("a")).toHaveAttribute("href", "/projects/p1");
+    expect(title.closest("a")).toBeNull();
     // Cards, not the table: no column headers.
     expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
-    expect(screen.getByText("45%")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: `Progres ${item.name}` })).toHaveTextContent(
+      "45%"
+    );
+    expect(screen.getByRole("link", { name: `Lihat detail ${item.name}` })).toHaveAttribute(
+      "href",
+      "/projects/p1"
+    );
   });
 
-  it("shows the empty state", async () => {
+  it("shows the empty state with a create CTA for managers", async () => {
     listProjectsAction.mockResolvedValue({ items: [], total: 0 });
     renderPage();
     expect(await screen.findByText("Belum ada project")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Tambah project" }));
+    await waitFor(() => expect(window.location.search).toContain("modal=project-form"));
   });
 
-  it("shows an error state when the list fails", async () => {
+  it("hides the create CTA in the empty state without project:manage", async () => {
+    listProjectsAction.mockResolvedValue({ items: [], total: 0 });
+    renderPage(["project:view"]);
+    expect(await screen.findByText("Belum ada project")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tambah project" })).not.toBeInTheDocument();
+  });
+
+  it("tells a filtered-out list apart and clears the filters", async () => {
+    window.history.replaceState(null, "", "/?search=zzz&status=on_hold");
+    listProjectsAction.mockResolvedValue({ items: [], total: 0 });
+    renderPage();
+    expect(
+      await screen.findByText("Tidak ada project yang cocok dengan filter")
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Hapus filter" }));
+    await waitFor(() => expect(window.location.search).toBe(""));
+  });
+
+  it("shows an error state with a retry when the list fails", async () => {
     listProjectsAction.mockRejectedValue(new Error("x"));
     renderPage();
     expect(await screen.findByText("Gagal memuat project")).toBeInTheDocument();
+    listProjectsAction.mockResolvedValue({ items: [item], total: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(await screen.findByText("PRJ-1")).toBeInTheDocument();
   });
 
   it("reads filters from the URL", async () => {
@@ -143,7 +174,7 @@ describe("ProjectsPage", () => {
   it("changing the health filter updates the URL and refetches", async () => {
     renderPage();
     await screen.findByText("PRJ-1");
-    await userEvent.click(screen.getByRole("combobox", { name: /kesehatan/i }));
+    await userEvent.click(screen.getByRole("combobox", { name: /kondisi/i }));
     await userEvent.click(await screen.findByRole("option", { name: "Bermasalah" }));
     await waitFor(() => expect(window.location.search).toContain("health=off_track"));
     await waitFor(() =>
@@ -183,17 +214,17 @@ describe("ProjectsPage", () => {
     expect(listProjectsAction).toHaveBeenLastCalledWith({ page: 1, page_size: 10 });
   });
 
-  it("hides Project Baru without project:manage", async () => {
+  it("hides Tambah Project without project:manage", async () => {
     renderPage(["project:view"]);
     await screen.findByText("PRJ-1");
-    expect(screen.queryByRole("button", { name: /project baru/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /tambah project/i })).not.toBeInTheDocument();
   });
 
   it("opens the create modal through the URL and creates a project", async () => {
     createProjectAction.mockResolvedValue({ id: "new" });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: /project baru/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /tambah project/i }));
     await waitFor(() => expect(window.location.search).toContain("modal=project-form"));
-    expect(await screen.findByText("Buat Project")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });

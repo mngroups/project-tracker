@@ -2,6 +2,8 @@
 
 /** Product name shown in the browser tab and metadata. */
 export const APP_NAME = "Project Tracker";
+/** The app icon's brand teal: browser/status-bar colour and the PWA manifest's theme. */
+export const THEME_COLOR = "#0097b2";
 
 /**
  * Prefix of every cookie the app sets. Change it per app so two apps on the same

@@ -1,3 +1,5 @@
+import { formatDateTime, formatDay } from "@/lib/datetime";
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 /**
@@ -8,4 +10,31 @@ export function formatProjectDate(value: string | null): string {
   if (!value) return "-";
   const [year, month, day] = value.split("-");
   return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+}
+
+/** A BE timestamp → its local calendar day, e.g. "1 Okt 2026". */
+export function formatProjectDay(timestamp: string): string {
+  return formatProjectDate(formatDay(timestamp));
+}
+
+/** A BE timestamp → "1 Okt 2026, 14:30". */
+export function formatProjectDateTime(timestamp: string): string {
+  return `${formatProjectDay(timestamp)}, ${formatDateTime(timestamp, "HH:mm")}`;
+}
+
+/** `YYYY-MM-DD` → "18 Des" (no year). */
+export function formatShortDate(value: string): string {
+  const [, month, day] = value.split("-");
+  return `${Number(day)} ${MONTHS[Number(month) - 1]}`;
+}
+
+/** The week starting at `weekStart` (`YYYY-MM-DD`) as "16–22 Nov" or "30 Nov–6 Des". */
+export function formatWeekRange(weekStart: string): string {
+  const [y, m, d] = weekStart.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + 6)).toISOString().slice(0, 10);
+  const start = formatShortDate(weekStart);
+  const last = formatShortDate(end);
+  const [startDay, startMonth] = start.split(" ");
+  const [endDay, endMonth] = last.split(" ");
+  return startMonth === endMonth ? `${startDay}–${endDay} ${endMonth}` : `${start}–${last}`;
 }

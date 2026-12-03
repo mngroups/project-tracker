@@ -6,7 +6,7 @@ import type { Task } from "@/features/projects/schema";
 
 export const TASK_STATUS_LABEL: Record<Task["status"], string> = {
   todo: "Belum dikerjakan",
-  in_progress: "Dikerjakan",
+  in_progress: "Sedang dikerjakan",
   done: "Selesai",
 };
 
@@ -32,13 +32,14 @@ export function TaskRow({ task, onToggle, actions }: TaskRowProps) {
       )}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 text-sm font-medium break-words">{task.title}</span>
+          <span className="min-w-0 font-medium break-words">{task.title}</span>
           {task.is_internal && <StatusLabel tone="default">Internal</StatusLabel>}
+          {task.source === "uat" && <StatusLabel tone="warning">Temuan UAT</StatusLabel>}
         </div>
-        <p className="text-xs break-words text-muted-foreground">
+        <p className="text-sm break-words text-muted-foreground">
           {TASK_STATUS_LABEL[task.status]}
-          {task.assignee_name ? ` · ${task.assignee_name}` : ""}
-          {task.due_date ? ` · ${formatProjectDate(task.due_date)}` : ""}
+          {task.assignee_name ? ` · PJ: ${task.assignee_name}` : ""}
+          {task.due_date ? ` · Tenggat ${formatProjectDate(task.due_date)}` : ""}
         </p>
       </div>
       {actions}

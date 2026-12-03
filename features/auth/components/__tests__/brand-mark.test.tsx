@@ -26,17 +26,25 @@ describe("BrandMark", () => {
     expect(imgs[0]).not.toHaveClass("dark:hidden");
   });
 
-  it("falls back to the app name when the logo can't load", () => {
+  it("falls back to the app logo when the org logo can't load", () => {
     const { container } = render(<BrandMark logoUrl={LOGO} />);
     fireEvent.error(container.querySelectorAll("img")[0]);
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("Project Tracker")).toBeInTheDocument();
+    // The org logo is gone; only the app logo remains.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Project Tracker" })).toHaveAttribute(
+      "src",
+      "/brand/logo.png"
+    );
   });
 
-  it("shows the app name without a logo", () => {
+  it("shows the app logo without an org logo", () => {
     render(<BrandMark logoUrl={null} />);
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("Project Tracker")).toBeInTheDocument();
+    // The org logo is gone; only the app logo remains.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Project Tracker" })).toHaveAttribute(
+      "src",
+      "/brand/logo.png"
+    );
   });
 
   describe("a logo that already failed before hydration", () => {
@@ -46,8 +54,11 @@ describe("BrandMark", () => {
       vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
       vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
       render(<BrandMark logoUrl="https://auth.test/branding/orgs/none/logo" />);
-      expect(screen.queryByRole("img")).not.toBeInTheDocument();
-      expect(screen.getByText("Project Tracker")).toBeInTheDocument();
+      expect(screen.getAllByRole("img")).toHaveLength(1);
+      expect(screen.getByRole("img", { name: "Project Tracker" })).toHaveAttribute(
+        "src",
+        "/brand/logo.png"
+      );
     });
 
     it("drops only the dark variant when it failed before hydration", () => {

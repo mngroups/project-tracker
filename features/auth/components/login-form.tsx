@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, FloatingInput, Form } from "@mono/ui";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
@@ -61,7 +60,7 @@ export default function LoginForm({
             <FloatingInput
               control={form.control}
               name="password"
-              label="Password"
+              label="Kata sandi"
               type="password"
               autoComplete="current-password"
               data-testid="login-password-input"
@@ -81,15 +80,10 @@ export default function LoginForm({
           <p role="alert" className="mt-4 text-center text-sm text-muted-foreground">
             {loginRefusal.message}{" "}
             <a href={passwordChangeUrl} className="font-medium text-primary hover:underline">
-              Ganti password
+              Ganti kata sandi
             </a>
           </p>
         )}
-        <p className="mt-5 text-center text-sm text-muted-foreground">
-          <Link href="/template" className="font-medium text-primary hover:underline">
-            Tentang template
-          </Link>
-        </p>
       </AuthCard>
     </AuthLayout>
   );

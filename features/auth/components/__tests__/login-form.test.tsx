@@ -20,14 +20,6 @@ describe("LoginForm", () => {
     loginRefusal = null;
   });
 
-  it("links to the public template overview", () => {
-    render(<LoginForm />);
-    expect(screen.getByRole("link", { name: "Tentang template" })).toHaveAttribute(
-      "href",
-      "/template"
-    );
-  });
-
   it("enables submit only once both fields are filled, then logs in", async () => {
     render(<LoginForm />);
     const submit = screen.getByTestId("login-submit-button");
@@ -60,11 +52,11 @@ describe("LoginForm", () => {
     const url = "https://auth.test/account/password";
     loginRefusal = { reason: "invalid_credentials", message: "Username atau password salah" };
     const { rerender } = render(<LoginForm passwordChangeUrl={url} />);
-    expect(screen.queryByRole("link", { name: "Ganti password" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ganti kata sandi" })).not.toBeInTheDocument();
 
     loginRefusal = { reason: "password_change_required", message: "Password harus diganti" };
     rerender(<LoginForm passwordChangeUrl={url} />);
     expect(screen.getByText("Password harus diganti")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ganti password" })).toHaveAttribute("href", url);
+    expect(screen.getByRole("link", { name: "Ganti kata sandi" })).toHaveAttribute("href", url);
   });
 });

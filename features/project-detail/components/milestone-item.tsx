@@ -2,10 +2,11 @@
 
 import type { StatusTone } from "@mono/ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, StatusLabel } from "@mono/ui";
-import { ChevronDown } from "lucide-react";
+import { cn } from "@mono/utils";
+import { Check, ChevronDown, Clock, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { ProjectProgress } from "@/features/projects/components/project-progress";
-import { formatProjectDate } from "@/features/projects/helpers/format-date";
+import { formatProjectDate, formatProjectDay } from "@/features/projects/helpers/format-date";
 import type { Milestone, Task } from "@/features/projects/schema";
 
 import { TaskRow } from "./task-row";
@@ -26,6 +27,41 @@ export const MILESTONE_STATUS_TONE: Record<Milestone["status"], StatusTone> = {
   changes_requested: "danger",
 };
 
+/** Timeline node per status: filled check when approved, a pulse while work is under way. */
+function Node({ status }: { status: Milestone["status"] }) {
+  const base =
+    "absolute top-0.5 -left-[15px] inline-flex size-7 items-center justify-center rounded-full ring-4 ring-background";
+  if (status === "approved")
+    return (
+      <span aria-hidden className={cn(base, "bg-emerald-500 text-white")}>
+        <Check className="size-4" strokeWidth={3} />
+      </span>
+    );
+  if (status === "awaiting_approval")
+    return (
+      <span aria-hidden className={cn(base, "bg-amber-400 text-amber-950")}>
+        <Clock className="size-4" />
+      </span>
+    );
+  if (status === "changes_requested")
+    return (
+      <span aria-hidden className={cn(base, "bg-rose-500 text-white")}>
+        <RotateCcw className="size-3.5" />
+      </span>
+    );
+  if (status === "in_progress")
+    return (
+      <span aria-hidden className={cn(base, "bg-primary/15")}>
+        <span className="size-3 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
+      </span>
+    );
+  return (
+    <span aria-hidden className={cn(base, "border-2 border-border bg-card")}>
+      <span className="size-2 rounded-full bg-muted-foreground/40" />
+    </span>
+  );
+}
+
 type MilestoneItemProps = {
   milestone: Milestone;
   /** Slot for manage and approve/decide controls. */
@@ -33,6 +69,8 @@ type MilestoneItemProps = {
   defaultOpen?: boolean;
   /** Present once the viewer may update tasks: shows each task's checkbox. */
   onToggleTask?: (task: Task) => void;
+  /** The UAT block (schedule + checklist), shown above the tasks. */
+  uat?: ReactNode;
   /** Trailing controls for one task row. */
   renderTaskActions?: (task: Task) => ReactNode;
 };
@@ -43,6 +81,7 @@ export function MilestoneItem({
   actions,
   defaultOpen = false,
   onToggleTask,
+  uat,
   renderTaskActions,
 }: MilestoneItemProps) {
   const tasks = [...milestone.tasks].sort((a, b) => a.position - b.position);
@@ -50,21 +89,21 @@ export function MilestoneItem({
     <li
       data-testid="milestone-item"
       data-milestone-id={milestone.id}
-      className="relative min-w-0 border-l-2 border-border pb-6 pl-5 last:pb-0"
+      className={cn(
+        "relative min-w-0 border-l-2 pb-8 pl-7 last:border-transparent last:pb-0",
+        milestone.status === "approved" ? "border-emerald-400/60" : "border-border"
+      )}
     >
-      <span
-        aria-hidden
-        className="absolute top-1.5 -left-[7px] size-3 rounded-full border-2 border-background bg-primary"
-      />
+      <Node status={milestone.status} />
       <Collapsible defaultOpen={defaultOpen} className="min-w-0 space-y-3">
         <CollapsibleTrigger className="group flex min-h-10 w-full min-w-0 cursor-pointer items-start justify-between gap-2 text-left">
           <span className="min-w-0 space-y-1">
-            <span className="block font-medium break-words">{milestone.title}</span>
+            <span className="block text-base font-semibold break-words">{milestone.title}</span>
             <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <StatusLabel tone={MILESTONE_STATUS_TONE[milestone.status]}>
                 {MILESTONE_STATUS_LABEL[milestone.status]}
               </StatusLabel>
-              {milestone.due_date && <span>{formatProjectDate(milestone.due_date)}</span>}
+              {milestone.due_date && <span>Tenggat {formatProjectDate(milestone.due_date)}</span>}
             </span>
           </span>
           <ChevronDown className="mt-1 size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
@@ -72,23 +111,22 @@ export function MilestoneItem({
         <ProjectProgress value={milestone.progress} />
         <CollapsibleContent className="space-y-3">
           {milestone.description && (
-            <p className="text-sm break-words text-muted-foreground">{milestone.description}</p>
+            <p className="break-words text-muted-foreground">{milestone.description}</p>
           )}
           {milestone.decision_note && (
-            <div className="rounded-md border bg-muted/40 p-3 text-sm">
+            <div className="rounded-md border bg-muted/40 p-3">
               <p className="break-words">{milestone.decision_note}</p>
               {milestone.decided_by_name && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {milestone.decided_by_name}
-                  {milestone.decided_at
-                    ? ` · ${formatProjectDate(milestone.decided_at.slice(0, 10))}`
-                    : ""}
+                  {milestone.decided_at ? ` · ${formatProjectDay(milestone.decided_at)}` : ""}
                 </p>
               )}
             </div>
           )}
+          {uat}
           {tasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada task</p>
+            <p className="text-muted-foreground">Belum ada task</p>
           ) : (
             <ul className="divide-y">
               {tasks.map((t) => (

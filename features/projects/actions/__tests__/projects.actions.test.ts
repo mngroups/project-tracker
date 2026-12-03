@@ -9,6 +9,7 @@ const {
   getProjectAction,
   getProjectSummaryAction,
   listProjectsAction,
+  listProjectTemplatesAction,
   updateProjectAction,
 } = await import("../projects.actions");
 
@@ -18,6 +19,7 @@ const listItem = {
   name: "N",
   status: "planning",
   health: "on_track",
+  pm_name: null,
   start_date: null,
   target_date: null,
   progress: 0,
@@ -41,6 +43,55 @@ const values = {
 
 describe("projects actions", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("sends pm_name as null when blank and omits it when undefined", async () => {
+    apiClient.mockResolvedValue(ok(project, 201));
+    await createProjectAction({ ...values, pm_name: " " });
+    await createProjectAction({ ...values, pm_name: "" });
+    await createProjectAction({ ...values, pm_name: "Sari" });
+    await createProjectAction(values);
+    const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0].pm_name).toBeNull();
+    expect(bodies[1].pm_name).toBeNull();
+    expect(bodies[2].pm_name).toBe("Sari");
+    expect(bodies[3]).not.toHaveProperty("pm_name");
+  });
+
+  it("sends the staging environment, clearing blanks to null and omitting undefined", async () => {
+    apiClient.mockResolvedValue(ok(project, 201));
+    await createProjectAction({ ...values, staging_url: " https://s.id ", staging_version: "v1" });
+    await createProjectAction({ ...values, staging_url: "", staging_version: " " });
+    await createProjectAction(values);
+    const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0]).toMatchObject({ staging_url: "https://s.id", staging_version: "v1" });
+    expect(bodies[1]).toMatchObject({ staging_url: null, staging_version: null });
+    expect(bodies[2]).not.toHaveProperty("staging_url");
+  });
+
+  it("sends a picked template and omits the no-template choice", async () => {
+    apiClient.mockResolvedValue(ok(project, 201));
+    await createProjectAction({ ...values, template_id: "website" });
+    await createProjectAction({ ...values, template_id: "none" });
+    await createProjectAction(values);
+    const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0].template_id).toBe("website");
+    expect(bodies[1]).not.toHaveProperty("template_id");
+    expect(bodies[2]).not.toHaveProperty("template_id");
+  });
+
+  it("lists the project templates", async () => {
+    const data = [
+      {
+        id: "website",
+        name: "Website",
+        description: "d",
+        milestones: [{ title: "Desain", description: "", task_count: 3 }],
+      },
+    ];
+    apiClient.mockResolvedValue(ok(data));
+    await expect(listProjectTemplatesAction()).resolves.toEqual(data);
+    expect(apiClient.mock.calls[0][0]).toBe("/v1/project-templates");
+  });
 
   it("lists with query params", async () => {
     const data = { items: [listItem], total: 1 };
@@ -115,5 +166,6 @@ describe("projects actions", () => {
     await expect(getProjectAction("a")).rejects.toMatchObject({ status: 409 });
     await expect(updateProjectAction("a", values)).rejects.toMatchObject({ status: 409 });
     await expect(archiveProjectAction("a")).rejects.toMatchObject({ status: 409 });
+    await expect(listProjectTemplatesAction()).rejects.toMatchObject({ status: 409 });
   });
 });

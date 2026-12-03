@@ -10,7 +10,8 @@ import {
 } from "@mono/ui";
 import { cn, getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Building2, Check, ChevronsUpDown } from "lucide-react";
+import Image from "next/image";
 import { type ReactNode, useEffect, useState } from "react";
 import { listOrgsAction, switchOrgAction } from "@/features/auth/actions/org.actions";
 import type { Org } from "@/features/auth/schema";
@@ -23,25 +24,46 @@ export const ORGS_KEY = ["orgs"] as const;
  * switch org when the user has more than one. Lives in the AppShell `brand` slot,
  * so desktop sidebar and mobile top bar share it.
  */
-export function OrgSwitcher({
-  org,
-  orgCount,
-  appName,
-}: {
-  org: Org | null;
-  orgCount: number;
-  appName: string;
-}) {
-  if (!org) return <span className="truncate font-semibold">{appName}</span>;
+export function OrgSwitcher({ org, orgCount }: { org: Org | null; orgCount: number }) {
+  // The full logo above already names the app: show only the org, as a chip.
+  if (!org) return null;
 
   const label = (
-    <span className="flex min-w-0 flex-col text-left leading-tight">
-      <span className="truncate font-semibold">{org.name}</span>
-      <span className="truncate text-xs text-muted-foreground">{appName}</span>
+    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+      <Building2 aria-hidden className="size-3.5 shrink-0" />
+      <span className="truncate">{org.name}</span>
     </span>
   );
   if (orgCount <= 1) return label;
   return <OrgMenu active={org} label={label} />;
+}
+
+/** The full Project Tracker logo at the top of the sidebar. */
+export function AppLogo({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/logo.png"
+      alt="Project Tracker"
+      width={1200}
+      height={323}
+      priority
+      className={cn("h-auto w-full max-w-[184px] object-contain", className)}
+    />
+  );
+}
+
+/** The compact Project Tracker mark (collapsed sidebar, nested panels). */
+export function AppMark({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/mark.png"
+      alt=""
+      width={32}
+      height={32}
+      className={cn("size-8 shrink-0 object-contain", className)}
+      priority
+    />
+  );
 }
 
 function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
@@ -77,7 +99,7 @@ function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
         <PlainButton
           type="button"
           disabled={switchOrg.isPending}
-          className="flex w-full min-w-0 items-center gap-2 rounded-md text-left"
+          className="flex w-full min-w-0 items-center gap-1 rounded-full text-left"
         >
           {label}
           <ChevronsUpDown aria-hidden className="ml-auto size-4 shrink-0 opacity-60" />

@@ -49,6 +49,8 @@ export const taskSchema = z.object({
   due_date: dateSchema,
   position: z.number(),
   is_internal: z.boolean(),
+  /** 'uat' for a task created from a failed UAT scenario; optional for older API builds. */
+  source: z.string().nullable().optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 
@@ -73,6 +75,10 @@ export const projectListItemSchema = z.object({
   name: z.string(),
   status: projectStatusSchema,
   health: projectHealthSchema,
+  pm_name: z.string().nullable(),
+  // Optional: older API builds don't send them.
+  pm_email: z.string().nullable().optional(),
+  pm_phone: z.string().nullable().optional(),
   start_date: dateSchema,
   target_date: dateSchema,
   progress: z.number(),
@@ -88,6 +94,11 @@ export const projectSchema = projectListItemSchema.extend({
   description: z.string(),
   completed_at: z.string().nullable(),
   milestones: z.array(milestoneSchema),
+  /** The Calon project this was approved from; only org-scope callers get it. */
+  intake_id: z.string().nullable().optional(),
+  /** "Lingkungan uji"; optional for older API builds. */
+  staging_url: z.string().nullable().optional(),
+  staging_version: z.string().nullable().optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
 
@@ -130,6 +141,17 @@ export const projectFormSchema = z
     // "" means no date; the Server Action sends it as null.
     start_date: optionalDate,
     target_date: optionalDate,
+    pm_name: z.string().trim().max(100, "Maksimal 100 karakter").optional(),
+    pm_email: z.union([z.literal(""), z.email("Email tidak valid")]).optional(),
+    pm_phone: z
+      .string()
+      .trim()
+      .regex(/^(\+?[0-9][0-9\s-]{7,19})?$/, "Nomor WhatsApp tidak valid")
+      .optional(),
+    staging_url: z.union([z.literal(""), z.url("URL tidak valid")]).optional(),
+    staging_version: z.string().trim().max(50, "Maksimal 50 karakter").optional(),
+    // Create only. NO_TEMPLATE means an empty project (a Select item can't hold "").
+    template_id: z.string().optional(),
   })
   .refine((v) => !v.start_date || !v.target_date || v.target_date >= v.start_date, {
     message: "Tanggal target harus setelah tanggal mulai",
@@ -137,3 +159,16 @@ export const projectFormSchema = z
   });
 
 export type ProjectFormValues = z.infer<typeof projectFormSchema>;
+
+export const NO_TEMPLATE = "none";
+
+export const projectTemplateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  milestones: z.array(
+    z.object({ title: z.string(), description: z.string(), task_count: z.number() })
+  ),
+});
+export const projectTemplatesResponseSchema = apiEnvelope(z.array(projectTemplateSchema));
+export type ProjectTemplate = z.infer<typeof projectTemplateSchema>;

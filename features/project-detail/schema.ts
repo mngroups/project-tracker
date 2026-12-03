@@ -61,3 +61,12 @@ export type AttachmentCommit = {
   milestone_id?: string;
   is_internal?: boolean;
 };
+
+/** A client with access to a project (`GET /v1/projects/:id/members`). */
+export const memberSchema = z.object({
+  user_id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  added_at: z.string(),
+});
+export type Member = z.infer<typeof memberSchema>;

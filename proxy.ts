@@ -1,20 +1,67 @@
+import { refreshInProxy } from "@mono/auth/proxy";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { COOKIES } from "@/lib/app-config";
 import { contentSecurityPolicy } from "@/lib/security-headers";
 
-function withCsp<T extends { headers: Headers }>(response: T): T {
+/** The public form's URL carries a secret token: it must never leak through the Referer header. */
+const PUBLIC_FORM_PREFIX = "/ajukan";
+
+function withCsp<T extends { headers: Headers }>(response: T, pathname = ""): T {
   response.headers.set("Content-Security-Policy", contentSecurityPolicy());
+  if (pathname.startsWith(PUBLIC_FORM_PREFIX)) {
+    response.headers.set("Referrer-Policy", "no-referrer");
+  }
   return response;
 }
 
+/** Paths that must never spend a refresh token: the SSO hand-off, logout and the public form. */
+const NO_REFRESH = ["/auth/", "/logout", PUBLIC_FORM_PREFIX];
+
+type CookieCarrier = {
+  cookies: { getAll(): { name: string; value: string }[]; set(...args: never[]): unknown };
+};
+const copyCookies = (from: CookieCarrier, to: CookieCarrier) => {
+  for (const cookie of from.cookies.getAll()) (to.cookies.set as (c: unknown) => void)(cookie);
+};
+
 /**
- * Cheap cookie-based routing only (Next 16 proxy, ex-middleware). Auth itself is
- * enforced by ProtectedPage, and the BE re-checks every request.
+ * Cookie-based routing (Next 16 proxy, ex-middleware) plus the session refresh.
+ *
+ * The refresh lives here because proxy is the only server layer that can write cookies
+ * before a Server Component renders: refreshing during a render rotates the refresh token
+ * and then fails to store it, which logged users out once per access-token lifetime.
+ * Auth itself is still enforced by ProtectedPage, and the BE re-checks every request.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Refresh first, so the redirects below and the render see the new tokens.
+  const refreshed = NextResponse.next();
+  let expired = false;
+  if (!NO_REFRESH.some((prefix) => pathname.startsWith(prefix))) {
+    const { status } = await refreshInProxy({
+      request,
+      response: refreshed,
+      cookieNames: {
+        accessToken: COOKIES.accessToken,
+        refreshToken: COOKIES.refreshToken,
+        extra: [COOKIES.username],
+      },
+      apiBaseUrl: process.env.API_BASE_URL,
+    });
+    expired = status === "expired";
+  }
+
+  if (expired && !pathname.startsWith("/login")) {
+    const url = new URL("/login", request.url);
+    if (pathname !== "/") url.searchParams.set("next", pathname);
+    const redirect = NextResponse.redirect(url);
+    copyCookies(refreshed, redirect);
+    return withCsp(redirect, pathname);
+  }
+
   const isAuth =
     Boolean(request.cookies.get(COOKIES.accessToken)?.value) ||
     Boolean(request.cookies.get(COOKIES.refreshToken)?.value);
@@ -30,12 +77,17 @@ export function proxy(request: NextRequest) {
   }
 
   // Layouts can't read the pathname; the protected layout needs it for the route gate.
+  // Built after the refresh: `request.cookies.set` updated the Cookie header we forward.
   const headers = new Headers(request.headers);
   headers.set("x-pathname", pathname);
-  return withCsp(NextResponse.next({ request: { headers } }));
+  const response = NextResponse.next({ request: { headers } });
+  copyCookies(refreshed, response);
+  return withCsp(response, pathname);
 }
 
 export const config = {
   // Every route except static assets, API routes and Next internals.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|health|version).*)"],
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|health|version|sw\\.js|manifest\\.webmanifest|offline\\.html|icons/).*)",
+  ],
 };

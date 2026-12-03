@@ -1,13 +1,40 @@
 import { ApiError } from "@mono/auth";
 import { PermissionsProvider } from "@mono/auth/react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test-utils/render";
 
 const getProjectAction = vi.fn();
 vi.mock("@/features/projects/actions/projects.actions", () => ({ getProjectAction }));
+const getHomeAction = vi.fn();
+const markProjectSeenAction = vi.fn();
+const listActivitiesAction = vi.fn();
+vi.mock("@/features/home/actions/home.actions", () => ({ getHomeAction }));
+vi.mock("@/features/activity/actions/activity.actions", () => ({
+  markProjectSeenAction,
+  listActivitiesAction,
+  getInsightsAction: vi.fn().mockResolvedValue({
+    progress: 45,
+    progress_delta: null,
+    weekly_progress: [],
+    week: { tasks_done: 0, files_added: 0, milestones_moved: 0 },
+    forecast: null,
+  }),
+  getLatestUpdateAction: vi.fn().mockResolvedValue(null),
+}));
+vi.mock("@/features/notifications/hooks/use-notifications", () => ({
+  NOTIFICATIONS_KEY: ["notifications"],
+}));
+vi.mock("@/features/uat/actions/uat.actions", () => ({
+  getUatAction: vi.fn().mockResolvedValue({
+    session: null,
+    earlier_rounds: [],
+    effective_staging_url: null,
+    effective_build_version: null,
+  }),
+}));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 let mobile = false;
@@ -104,6 +131,9 @@ describe("ProjectDetailPage", () => {
     vi.clearAllMocks();
     mobile = false;
     getProjectAction.mockResolvedValue(project);
+    getHomeAction.mockResolvedValue({ projects: [{ id: "p1", unseen_count: 6 }] });
+    markProjectSeenAction.mockResolvedValue(undefined);
+    listActivitiesAction.mockResolvedValue({ items: [], total: 0, last_seen_at: null });
   });
 
   it("shows the skeleton while loading", () => {
@@ -126,17 +156,74 @@ describe("ProjectDetailPage", () => {
     expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "45");
   });
 
-  it("shows Edit only with project:manage and opens the prefilled form", async () => {
+  it("shows Ubah only with project:manage and opens the prefilled form", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Ubah" }));
     expect(await screen.findByDisplayValue(project.name)).toBeInTheDocument();
   });
 
-  it("hides Edit without project:manage", async () => {
+  it("links to the Discovery only for intake managers, and only when the project has one", async () => {
+    getProjectAction.mockResolvedValue({ ...project, intake_id: "i9" });
+    const { unmount } = renderPage(["project:view", "project.intake:manage"]);
+    expect(await screen.findByRole("link", { name: /Lihat Discovery/ })).toHaveAttribute(
+      "href",
+      "/calon-project/i9"
+    );
+    unmount();
+
+    // Tim (no intake permission) cannot open /calon-project, so no link.
+    const tim = renderPage(["project:view", "project:manage"]);
+    await screen.findByTestId("project-edit");
+    expect(screen.queryByRole("link", { name: /Lihat Discovery/ })).toBeNull();
+    tim.unmount();
+
+    // A project that did not come from an intake has none.
+    getProjectAction.mockResolvedValue({ ...project, intake_id: null });
+    renderPage(["project:view", "project.intake:manage"]);
+    await screen.findByText(project.code);
+    expect(screen.queryByRole("link", { name: /Lihat Discovery/ })).toBeNull();
+  });
+
+  it("shows Buka staging (external, noreferrer) only when a staging URL is set", async () => {
+    getProjectAction.mockResolvedValue({ ...project, staging_url: "https://staging.contoh.id" });
+    const { unmount } = renderPage(["project:view"]);
+    const link = await screen.findByRole("link", { name: /Buka staging/ });
+    expect(link).toHaveAttribute("href", "https://staging.contoh.id");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noreferrer noopener");
+    unmount();
+    getProjectAction.mockResolvedValue({ ...project, staging_url: null });
+    renderPage(["project:view"]);
+    await screen.findByText(project.code);
+    expect(screen.queryByRole("link", { name: /Buka staging/ })).toBeNull();
+  });
+
+  it("does not render a non-http staging URL as a link", async () => {
+    getProjectAction.mockResolvedValue({ ...project, staging_url: "javascript:alert(1)" });
+    renderPage(["project:view"]);
+    await screen.findByText(project.code);
+    expect(screen.queryByRole("link", { name: /Buka staging/ })).toBeNull();
+  });
+
+  it("badges a task created from a UAT finding", async () => {
+    window.history.replaceState(null, "", "/?tab=milestone");
+    getProjectAction.mockResolvedValue({
+      ...project,
+      milestones: project.milestones.map((m) =>
+        m.id === "m2"
+          ? { ...m, tasks: [task({ id: "t9", title: "Temuan UAT: Login", source: "uat" })] }
+          : m
+      ),
+    });
+    renderPage();
+    expect(await screen.findByText("Temuan UAT")).toBeInTheDocument();
+  });
+
+  it("hides Ubah without project:manage", async () => {
     renderPage(["project:view"]);
     await screen.findByRole("heading", { name: project.name });
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ubah" })).not.toBeInTheDocument();
   });
 
   it("switching tabs writes ?tab=milestone", async () => {
@@ -154,12 +241,58 @@ describe("ProjectDetailPage", () => {
     expect(tab).toHaveAttribute("aria-selected", "true");
   });
 
-  it("overview shows the next open milestone", async () => {
+  it("shows the PM with a contact button, and no PM row without one", async () => {
+    getProjectAction.mockResolvedValue({
+      ...project,
+      pm_name: "Rina Novita",
+      pm_email: "rina@contoh.id",
+      pm_phone: "6281200000000",
+    });
+    const first = renderPage();
+    expect(await screen.findByText("Project Manager Anda")).toBeInTheDocument();
+    expect(screen.getByText("Rina Novita")).toBeInTheDocument();
+    expect(screen.getByText("PRJ-1")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("contact-pm"));
+    expect(await screen.findByRole("link", { name: /Chat lewat WhatsApp/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://wa.me/6281200000000?text=")
+    );
+    expect(screen.getByRole("link", { name: /rina@contoh\.id/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("mailto:rina@contoh.id?subject=")
+    );
+    expect(screen.getByText("Biasanya membalas dalam 1 hari kerja")).toBeInTheDocument();
+    first.unmount();
+    getProjectAction.mockResolvedValue({ ...project, pm_name: "Rina Novita" });
+    const second = renderPage();
+    await screen.findByText("Project Manager Anda");
+    // A PM without contact details gets no button.
+    expect(screen.queryByTestId("contact-pm")).not.toBeInTheDocument();
+    second.unmount();
+    getProjectAction.mockResolvedValue({ ...project, pm_name: null });
     renderPage();
-    await screen.findByRole("heading", { name: project.name });
-    const next = screen.getByTestId("next-milestone");
-    expect(next).toHaveTextContent("Pengembangan");
-    expect(next).toHaveTextContent("Perlu revisi");
+    expect(await screen.findByText("PRJ-1")).toBeInTheDocument();
+    expect(screen.queryByText("Project Manager Anda")).not.toBeInTheDocument();
+  });
+
+  it("opens the PM contact as a bottom sheet on a phone", async () => {
+    mobile = true;
+    getProjectAction.mockResolvedValue({ ...project, pm_name: "Rina", pm_phone: "628111" });
+    renderPage();
+    await userEvent.click(await screen.findByTestId("contact-pm"));
+    expect(await screen.findByText("Hubungi Project Manager")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Chat lewat WhatsApp/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Kirim email/ })).not.toBeInTheDocument();
+  });
+
+  it("badges the Aktivitas tab with the unseen count and shows the feed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const tab = await screen.findByRole("tab", { name: /Aktivitas/ });
+    await waitFor(() => expect(tab).toHaveTextContent("6"));
+    await user.click(tab);
+    expect(await screen.findByText("Belum ada aktivitas")).toBeInTheDocument();
+    expect(window.location.search).toContain("tab=aktivitas");
   });
 
   it("milestones render in position order with progress and the decision note", async () => {
@@ -196,6 +329,36 @@ describe("ProjectDetailPage", () => {
     renderPage();
     await waitFor(() => expect(screen.getByText("Gagal memuat project")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+  });
+});
+
+describe("mark seen", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, "", "/");
+    getProjectAction.mockResolvedValue(project);
+    getHomeAction.mockResolvedValue({ projects: [] });
+    markProjectSeenAction.mockResolvedValue(undefined);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("marks the project seen 3 s after it loads", async () => {
+    renderPage();
+    await screen.findByRole("heading", { name: project.name });
+    await act(() => vi.advanceTimersByTimeAsync(2900));
+    expect(markProjectSeenAction).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(markProjectSeenAction).toHaveBeenCalledWith("p1");
+  });
+
+  it("does not mark it when left before 3 s", async () => {
+    const view = renderPage();
+    await screen.findByRole("heading", { name: project.name });
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    view.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(markProjectSeenAction).not.toHaveBeenCalled();
   });
 });
 

@@ -3,7 +3,7 @@ import type { UserEvent } from "@testing-library/user-event";
 
 /**
  * Opens a `FormDatePicker` by its `testId` and picks `day` in the month it opens on
- * (the selected date's month, else the current WITA month).
+ * (the selected date's month, else the current local month).
  */
 export async function pickDate(user: UserEvent, testId: string, day: number) {
   await user.click(screen.getByTestId(testId));

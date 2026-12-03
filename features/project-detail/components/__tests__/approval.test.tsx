@@ -19,6 +19,22 @@ const milestoneActions = {
 };
 vi.mock("../../actions/milestones.actions", () => milestoneActions);
 vi.mock("../../actions/tasks.actions", () => ({ setTaskStatusAction: vi.fn() }));
+const attachmentActions = {
+  presignAttachmentAction: vi.fn(),
+  listAttachmentsAction: vi.fn(),
+  commitAttachmentAction: vi.fn(),
+  getDownloadUrlAction: vi.fn(),
+  deleteAttachmentAction: vi.fn(),
+};
+vi.mock("../../actions/attachments.actions", () => attachmentActions);
+const uatActions = {
+  getUatAction: vi.fn(),
+  createUatAction: vi.fn(),
+  updateUatAction: vi.fn(),
+  setScenarioResultAction: vi.fn(),
+  getUatCalendarAction: vi.fn(),
+};
+vi.mock("@/features/uat/actions/uat.actions", () => uatActions);
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
 
@@ -68,6 +84,43 @@ const awaiting = project([
   milestone({ id: "m2", title: "Bangun", position: 2, status: "awaiting_approval" }),
 ]);
 
+const noUat = {
+  session: null,
+  earlier_rounds: [],
+  effective_staging_url: null,
+  effective_build_version: null,
+};
+const uatView = (results: string[]) => ({
+  ...noUat,
+  effective_staging_url: "https://staging.example",
+  session: {
+    id: "s1",
+    milestone_id: "m2",
+    round: 1,
+    status: "in_review",
+    starts_at: "2026-12-05T07:00:00.000Z",
+    ends_at: "2026-12-05T08:00:00.000Z",
+    duration_minutes: 60,
+    meeting_url: null,
+    staging_url: null,
+    build_version: null,
+    review_until: null,
+    notes: "",
+    scenarios: results.map((result, i) => ({
+      id: `c${i}`,
+      task_id: null,
+      title: `Skenario ${i}`,
+      steps: "",
+      position: i,
+      result,
+      client_note: result === "failed" ? "rusak" : null,
+      tested_by_name: null,
+      tested_at: null,
+      followup_task_id: null,
+    })),
+  },
+});
+
 const CLIENT = ["project:view", "project.milestone:approve"];
 
 function renderPage(permissions: string[] = CLIENT) {
@@ -92,6 +145,8 @@ describe("client approval", () => {
     getProjectAction.mockResolvedValue(awaiting);
     milestoneActions.approveMilestoneAction.mockResolvedValue({});
     milestoneActions.requestMilestoneChangesAction.mockResolvedValue({});
+    attachmentActions.listAttachmentsAction.mockResolvedValue([]);
+    uatActions.getUatAction.mockResolvedValue(noUat);
   });
 
   it("shows the banner with the count for a client", async () => {
@@ -120,6 +175,55 @@ describe("client approval", () => {
     expect(window.location.search).toContain("target=m2");
     expect(within(modal).getByText("Bangun")).toBeInTheDocument();
     expect(screen.getByText("Tinjau milestone")).toBeInTheDocument();
+  });
+
+  it("shows the milestone's files with preview and download, and what happens next", async () => {
+    attachmentActions.listAttachmentsAction.mockResolvedValue([
+      {
+        id: "f1",
+        milestone_id: "m2",
+        file_name: "prototipe.pdf",
+        content_type: "application/pdf",
+        size: 4096,
+        uploaded_by_name: "Andi",
+        is_internal: false,
+        created_at: "2026-11-20T01:00:00Z",
+        can_delete: false,
+      },
+      {
+        id: "f2",
+        milestone_id: "m1",
+        file_name: "lain.pdf",
+        content_type: "application/pdf",
+        size: 1,
+        uploaded_by_name: null,
+        is_internal: false,
+        created_at: "2026-11-20T01:00:00Z",
+        can_delete: false,
+      },
+    ]);
+    attachmentActions.getDownloadUrlAction.mockResolvedValue("https://s3.test/prototipe.pdf");
+    const user = userEvent.setup();
+    renderPage();
+    const modal = await openReview(user);
+    expect(await within(modal).findByText("prototipe.pdf")).toBeInTheDocument();
+    expect(within(modal).queryByText("lain.pdf")).not.toBeInTheDocument();
+    expect(within(modal).getByText(/tim lanjut ke “Rilis”/)).toBeInTheDocument();
+    await user.click(within(modal).getByRole("button", { name: "Lihat prototipe.pdf" }));
+    await waitFor(() =>
+      expect(attachmentActions.getDownloadUrlAction).toHaveBeenCalledWith("p1", "f1")
+    );
+  });
+
+  it("tells the client to ask for the work when the milestone has no files", async () => {
+    const user = userEvent.setup();
+    getProjectAction.mockResolvedValue(
+      project([milestone({ id: "m9", title: "Akhir", status: "awaiting_approval" })])
+    );
+    renderPage();
+    const modal = await openReview(user);
+    expect(await within(modal).findByText(/Belum ada file untuk milestone ini/)).toBeVisible();
+    expect(within(modal).getByText(/milestone ini selesai/)).toBeInTheDocument();
   });
 
   it("Minta revisi with an empty note shows the validation message and makes no call", async () => {
@@ -186,5 +290,43 @@ describe("client approval", () => {
     const modal = await screen.findByTestId("approval-modal");
     expect(within(modal).getByRole("button", { name: "Setujui" })).toBeDisabled();
     expect(within(modal).getByRole("button", { name: "Minta revisi" })).toBeDisabled();
+  });
+
+  it("blocks Setujui until every UAT scenario is tested", async () => {
+    uatActions.getUatAction.mockResolvedValue(uatView(["passed", "untested"]));
+    const user = userEvent.setup();
+    renderPage();
+    const modal = await openReview(user);
+    expect(await within(modal).findByTestId("uat-summary")).toHaveTextContent(
+      "1 lulus, 0 gagal, 1 belum diuji"
+    );
+    expect(within(modal).getByRole("button", { name: "Setujui" })).toBeDisabled();
+    expect(within(modal).getByRole("button", { name: "Minta revisi" })).toBeEnabled();
+    expect(milestoneActions.approveMilestoneAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps Setujui disabled while the UAT data is loading", async () => {
+    uatActions.getUatAction.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderPage();
+    const modal = await openReview(user);
+    expect(within(modal).getByRole("button", { name: "Setujui" })).toBeDisabled();
+  });
+
+  it("enables Setujui when all are tested and explains failed scenarios become tasks", async () => {
+    uatActions.getUatAction.mockResolvedValue(uatView(["passed", "failed"]));
+    const user = userEvent.setup();
+    renderPage();
+    const modal = await openReview(user);
+    expect(await within(modal).findByTestId("uat-summary")).toHaveTextContent(
+      "1 lulus, 1 gagal, 0 belum diuji"
+    );
+    expect(within(modal).getByRole("button", { name: "Setujui" })).toBeEnabled();
+    const hint = within(modal).getByTestId("uat-decision-hint");
+    expect(hint).toHaveTextContent(
+      "Minta revisi: 1 skenario gagal akan menjadi task di sprint berikutnya."
+    );
+    expect(hint).toHaveTextContent("Setujui: berarti menerima hasil walau ada skenario gagal.");
+    expect(within(modal).getByRole("link", { name: /Buka staging/ })).toBeInTheDocument();
   });
 });

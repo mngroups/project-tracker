@@ -16,14 +16,14 @@ describe("scheduleState / scheduleLabel", () => {
     [{ status: "completed", target_date: "2026-01-01" }, "Selesai"],
     [{ status: "cancelled", target_date: "2026-01-01" }, "Dibatalkan"],
     [{ status: "in_progress", target_date: null }, "-"],
-    [{ status: "in_progress", target_date: "2026-03-10" }, "Jatuh tempo hari ini"],
+    [{ status: "in_progress", target_date: "2026-03-10" }, "Tenggat hari ini"],
     [{ status: "in_progress", target_date: "2026-03-15" }, "5 hari lagi"],
     [{ status: "on_hold", target_date: "2026-03-07" }, "Terlambat 3 hari"],
   ] as const)("%o → %s", (project, label) => {
     expect(scheduleLabel(scheduleState(project, today))).toBe(label);
   });
 
-  it("defaults to today in WITA", () => {
+  it("defaults to today in the local zone", () => {
     expect(scheduleState({ status: "in_progress", target_date: "2999-01-01" }).kind).toBe(
       "remaining"
     );

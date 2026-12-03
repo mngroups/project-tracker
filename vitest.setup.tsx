@@ -1,3 +1,6 @@
+// Deterministic local-time assertions: pin the zone before anything reads the clock.
+process.env.TZ = "Asia/Jakarta";
+
 import "@testing-library/jest-dom";
 import { clearAllFormDrafts } from "@mono/hooks/form-draft";
 import { cleanup, configure } from "@testing-library/react";
@@ -80,8 +83,8 @@ vi.mock("next/navigation", async () => {
  * ------------------------------------------------------------------ */
 vi.mock("next/link", () => {
   return {
-    default: ({ href, children }: any) => (
-      <a href={href} data-testid="next-link">
+    default: ({ href, children, "aria-label": ariaLabel }: any) => (
+      <a href={href} aria-label={ariaLabel} data-testid="next-link">
         {children}
       </a>
     ),
