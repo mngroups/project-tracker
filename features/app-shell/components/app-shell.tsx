@@ -62,7 +62,6 @@ export function AppShell({
         </div>
       }
       brandMark={<AppMark />}
-      appearance="modern"
       user={{ name: userName, description: roleLabel }}
       headerActions={isMobile ? undefined : <NotificationBell />}
       onLogout={logout}
