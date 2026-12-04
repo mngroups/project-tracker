@@ -1,3 +1,12 @@
+
+
+## [0.4.0](https://github.com/mngroups/project-tracker/compare/v0.3.0...v0.4.0) (2026-12-04)
+
+
+### Added
+
+* generated project codes, no more Kode field ([#12](https://github.com/mngroups/project-tracker/issues/12)) ([6fdc4b9](https://github.com/mngroups/project-tracker/commit/6fdc4b97985407c0dbe6413ea6917f435158902f))
+
 ## [0.3.0](https://github.com/mngroups/project-tracker/compare/v0.2.0...v0.3.0) (2026-12-04)
 
 
