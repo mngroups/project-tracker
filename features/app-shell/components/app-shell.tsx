@@ -13,7 +13,7 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 import { useNotificationFeed } from "@/features/notifications/hooks/use-notification-feed";
 import { COOKIES } from "@/lib/app-config";
 
-import { MENU_ITEMS } from "../constants/menu-items";
+import { HANDBOOK_ITEM, MENU_ITEMS } from "../constants/menu-items";
 import { AppLogo, AppMark, OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -36,12 +36,13 @@ export function AppShell({
   const pathname = usePathname();
   const { canAccessRoute } = usePermissions();
   const { logout } = useAuth();
-  const menu = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
+  const gated = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
+  const menu = [...gated, HANDBOOK_ITEM];
   const isMobile = useIsMobile();
   const { count } = useNotificationFeed();
   // Mobile: notifications are their own bottom-nav tab instead of the header bell.
   const bottomNav = [
-    ...menu
+    ...gated
       .filter((item): item is AppShellItem => !("children" in item))
       .map(({ href, label, icon }) => ({ href, label, icon })),
     ...(canAccessRoute("/notifikasi")
