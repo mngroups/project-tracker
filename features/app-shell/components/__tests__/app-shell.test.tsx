@@ -128,9 +128,19 @@ describe("AppShell", () => {
     expect(screen.getByText("Notifikasi")).toBeInTheDocument();
   });
 
-  it("hides entries the user can't open", () => {
+  it("hides entries the user can't open, but always lists the Handbook", () => {
     renderShell([]);
     expect(screen.queryByText("Project")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Menu" })).getByText("Handbook")
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the Handbook out of the mobile tabs", () => {
+    renderShell(["project:view"]);
+    expect(
+      within(screen.getByRole("navigation", { name: "Navigasi mobile" })).queryByText("Handbook")
+    ).not.toBeInTheDocument();
   });
 
   it("logs out", () => {
