@@ -1,4 +1,9 @@
+## [0.3.0](https://github.com/mngroups/project-tracker/compare/v0.2.0...v0.3.0) (2026-12-04)
 
+
+### Added
+
+* add an in-app user handbook ([#10](https://github.com/mngroups/project-tracker/pull/10)) ([a8a5b69](https://github.com/mngroups/project-tracker/commit/a8a5b69d5deca2a467e149e017caa057aa4426c0))
 
 ## 0.2.0 (2026-12-03)
 
