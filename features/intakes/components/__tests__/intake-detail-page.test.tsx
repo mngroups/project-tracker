@@ -251,7 +251,8 @@ describe("IntakeDetailPage", () => {
       render(PM);
       await userEvent.click(await screen.findByTestId("intake-approve"));
       const modal = await screen.findByTestId("approve-intake-modal");
-      await userEvent.type(within(modal).getByLabelText("Kode"), "TOK-1");
+      expect(within(modal).queryByLabelText("Kode")).toBeNull();
+      expect(within(modal).getByText(/Kode project dibuat otomatis/)).toBeInTheDocument();
       return modal;
     }
     const approve = (modal: HTMLElement) =>
@@ -322,7 +323,6 @@ describe("IntakeDetailPage", () => {
       const modal = await openApprove();
       await approve(modal);
       expect(approveIntakeAction).toHaveBeenCalledWith("i1", {
-        code: "TOK-1",
         name: "Toko online",
         template_id: "website",
         create_client_account: true,
@@ -415,14 +415,14 @@ describe("IntakeDetailPage", () => {
       expect(screen.queryByTestId("client-access-failed")).toBeNull();
     });
 
-    it("toasts a duplicate code and keeps the modal open", async () => {
+    it("toasts a code clash and keeps the modal open", async () => {
       approveIntakeAction.mockResolvedValue({
         ok: false,
-        error: { status: 409, message: "Kode project sudah dipakai" },
+        error: { status: 409, message: "Kode project bentrok" },
       });
       const modal = await openApprove();
       await approve(modal);
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kode project sudah dipakai"));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kode project bentrok"));
       expect(screen.getByTestId("approve-intake-modal")).toBeInTheDocument();
     });
 
@@ -445,7 +445,6 @@ describe("IntakeDetailPage", () => {
       render(PM);
       await user.click(await screen.findByTestId("intake-approve"));
       const modal = await screen.findByTestId("approve-intake-modal");
-      await user.type(within(modal).getByLabelText("Kode"), "TOK-1");
       await user.click(within(modal).getByRole("button", { name: "Setujui" }));
       await screen.findByText("Copy-Me-1");
       const pw = screen.getByTestId("secret-password-sementara").parentElement as HTMLElement;

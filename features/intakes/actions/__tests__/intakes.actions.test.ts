@@ -110,7 +110,6 @@ describe("intakes actions", () => {
       })
     );
     const res = await approveIntakeAction("i1", {
-      code: "P-1",
       name: "App",
       create_client_account: true,
     });
@@ -128,7 +127,7 @@ describe("intakes actions", () => {
   it("returns failures of the write actions as results, so the message survives production", async () => {
     apiClient.mockRejectedValue(new ApiError("Kode project sudah dipakai", 409));
     expect(
-      await approveIntakeAction("i1", { code: "c", name: "n", create_client_account: false })
+      await approveIntakeAction("i1", { name: "n", create_client_account: false })
     ).toMatchObject({ ok: false, error: { status: 409, message: "Kode project sudah dipakai" } });
     expect(await rejectIntakeAction("i1", "x")).toMatchObject({
       ok: false,

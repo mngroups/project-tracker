@@ -72,7 +72,6 @@ describe("ProjectFormModal (create)", () => {
 
     const save = await screen.findByRole("button", { name: "Simpan" });
     expect(save).toBeDisabled();
-    await userEvent.type(screen.getByLabelText("Kode"), "  PRJ-9 ");
     await userEvent.type(screen.getByLabelText("Nama"), " Beta  ");
     await userEvent.type(screen.getByLabelText("Project Manager"), " Rina ");
     await waitFor(() => expect(save).toBeEnabled());
@@ -81,7 +80,6 @@ describe("ProjectFormModal (create)", () => {
     fireEvent.click(save);
     await waitFor(() =>
       expect(createProjectAction).toHaveBeenCalledWith({
-        code: "PRJ-9",
         name: "Beta",
         description: "",
         status: "planning",
@@ -115,27 +113,27 @@ describe("ProjectFormModal (create)", () => {
     expect(preview).toHaveTextContent("1. Perencanaan");
     expect(preview).toHaveTextContent("2. Desain");
 
-    await userEvent.type(screen.getByLabelText("Kode"), "WEB-1");
     await userEvent.type(screen.getByLabelText("Nama"), "Web");
     const save = screen.getByRole("button", { name: "Simpan" });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await waitFor(() =>
       expect(createProjectAction).toHaveBeenCalledWith(
-        expect.objectContaining({ code: "WEB-1", template_id: "website" })
+        expect.objectContaining({ name: "Web", template_id: "website" })
       )
     );
   });
 
   it("shows a 409 message as a toast as-is and stays open", async () => {
-    createProjectAction.mockRejectedValue(new Error("Kode project sudah dipakai"));
+    createProjectAction.mockRejectedValue(new Error("Kode project bentrok"));
     renderWithProviders(<ProjectFormModal mode="create" />);
-    await userEvent.type(await screen.findByLabelText("Kode"), "DUP");
+    expect(await screen.findByText(/Kode project dibuat otomatis/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Kode")).toBeNull();
     await userEvent.type(screen.getByLabelText("Nama"), "Dup");
     const save = screen.getByRole("button", { name: "Simpan" });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kode project sudah dipakai"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Kode project bentrok"));
     expect(window.location.search).toContain("modal=project-form");
   });
 
@@ -149,8 +147,7 @@ describe("ProjectFormModal (create)", () => {
 
   it("blocks a target date before the start date", async () => {
     renderWithProviders(<ProjectFormModal mode="create" />);
-    await userEvent.type(await screen.findByLabelText("Kode"), "A");
-    await userEvent.type(screen.getByLabelText("Nama"), "B");
+    await userEvent.type(await screen.findByLabelText("Nama"), "B");
     const user = userEvent.setup();
     await pickDate(user, "project-start-date", 15);
     await pickDate(user, "project-target-date", 10);
@@ -160,7 +157,7 @@ describe("ProjectFormModal (create)", () => {
 
   it("closes on Batal and clears the draft", async () => {
     renderWithProviders(<ProjectFormModal mode="create" />);
-    await userEvent.type(await screen.findByLabelText("Kode"), "A");
+    await userEvent.type(await screen.findByLabelText("Nama"), "A");
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     await waitFor(() => expect(window.location.search).not.toContain("modal=project-form"));
     expect(readFormDraft("project-form:create")).toBeNull();
@@ -193,7 +190,8 @@ describe("ProjectFormModal (edit)", () => {
     updateProjectAction.mockResolvedValue(project);
     renderWithProviders(<ProjectFormModal mode="edit" project={project} />);
     expect(await screen.findByText("Ubah Project")).toBeInTheDocument();
-    expect(screen.getByLabelText("Kode")).toHaveValue("PRJ-1");
+    expect(screen.getByTestId("project-code")).toHaveTextContent("PRJ-1");
+    expect(screen.queryByLabelText("Kode")).toBeNull();
     expect(screen.getByTestId("project-start-date")).toHaveTextContent("01 Jan 2026");
     expect(screen.getByTestId("project-target-date")).toHaveTextContent("Pilih tanggal");
 
@@ -203,7 +201,6 @@ describe("ProjectFormModal (edit)", () => {
     fireEvent.click(save);
     await waitFor(() =>
       expect(updateProjectAction).toHaveBeenCalledWith("p1", {
-        code: "PRJ-1",
         name: "Alpha 2",
         description: "Deskripsi",
         status: "on_hold",

@@ -100,7 +100,7 @@ export const HANDBOOK_SECTIONS: HandbookSection[] = [
         steps: [
           "Buka tab Diajukan, lalu tekan Lihat detail.",
           "Periksa Kontak, jawaban klien, dan lampiran. Hubungi lewat WhatsApp bila perlu.",
-          "Tekan Setujui, isi Kode dan Nama project, pilih Template milestone, data PM, dan tanggal.",
+          "Tekan Setujui, periksa Nama project, pilih Template milestone, lalu isi data PM dan tanggal.",
           "Biarkan Buat akun klien tercentang agar klien langsung bisa login, lalu tekan Setujui.",
           "Salin email dan password sementara (tampil sekali) atau Salin link login, lalu kirim ke klien.",
         ],
@@ -141,10 +141,11 @@ export const HANDBOOK_SECTIONS: HandbookSection[] = [
         title: "Membuat project (Project Manager)",
         steps: [
           "Tekan Tambah Project.",
-          "Isi Kode dan Nama (wajib), data PM, Deskripsi, URL staging, dan Versi.",
+          "Isi Nama (wajib), data PM, Deskripsi, URL staging, dan Versi.",
           "Pilih Template milestone bila ingin milestone dibuat otomatis.",
           "Atur Status, Kondisi, Tanggal mulai, dan Tanggal target, lalu Simpan.",
         ],
+        note: "Kode project dibuat otomatis saat disimpan, berurutan per tahun (mis. PRJ-2026-001), dan tidak bisa diubah.",
       },
     ],
   },
