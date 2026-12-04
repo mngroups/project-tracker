@@ -7,6 +7,9 @@ module.exports = {
     tagName: "v${version}",
   },
   github: {
+    // The remote may use an SSH host alias (github-m134:…); pin the real host for
+    // the release link and API.
+    host: "github.com",
     release: true,
     web: true,
     releaseName: "v${version}",
@@ -28,6 +31,8 @@ module.exports = {
         ],
       },
       infile: "CHANGELOG.md",
+      // Link commits and PRs to github.com even when the remote uses an SSH host alias.
+      context: { host: "https://github.com", owner: "mngroups", repository: "project-tracker" },
       ignoreRecommendedBump: true,
       // Start a new changelog section only at stable tags. By default every
       // rc tag opens one, so a stable release's notes came out as a stack of
