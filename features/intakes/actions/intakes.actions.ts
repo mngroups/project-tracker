@@ -19,7 +19,6 @@ import {
 } from "../schema";
 
 export type ApproveBody = {
-  code: string;
   name: string;
   template_id?: string;
   pm_name?: string;

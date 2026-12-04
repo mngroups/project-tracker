@@ -10,7 +10,6 @@ import {
 } from "../schema";
 
 const valid = {
-  code: "PRJ-1",
   name: "Alpha",
   description: "",
   status: "planning",
@@ -21,8 +20,7 @@ const valid = {
 
 describe("projectFormSchema", () => {
   it("accepts a valid form and trims text", () => {
-    const parsed = projectFormSchema.parse({ ...valid, code: " PRJ-1 ", name: " Alpha " });
-    expect(parsed.code).toBe("PRJ-1");
+    const parsed = projectFormSchema.parse({ ...valid, name: " Alpha " });
     expect(parsed.name).toBe("Alpha");
   });
 
@@ -39,10 +37,8 @@ describe("projectFormSchema", () => {
     expect(res.error?.issues[0].path).toEqual(["target_date"]);
   });
 
-  it("rejects blank code and name, and over-long values", () => {
-    expect(projectFormSchema.safeParse({ ...valid, code: "  " }).success).toBe(false);
+  it("rejects a blank name and over-long values", () => {
     expect(projectFormSchema.safeParse({ ...valid, name: "" }).success).toBe(false);
-    expect(projectFormSchema.safeParse({ ...valid, code: "x".repeat(21) }).success).toBe(false);
     expect(projectFormSchema.safeParse({ ...valid, name: "x".repeat(151) }).success).toBe(false);
     expect(projectFormSchema.safeParse({ ...valid, description: "x".repeat(2001) }).success).toBe(
       false

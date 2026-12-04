@@ -126,7 +126,6 @@ const optionalDate = z.union([z.literal(""), z.iso.date()]);
 
 export const approveFormSchema = z
   .object({
-    code: z.string().trim().min(1, "Kode wajib diisi").max(20, "Maksimal 20 karakter"),
     name: z.string().trim().min(1, "Nama wajib diisi").max(150, "Maksimal 150 karakter"),
     template_id: z.string(),
     pm_name: z.string().trim().max(100, "Maksimal 100 karakter"),

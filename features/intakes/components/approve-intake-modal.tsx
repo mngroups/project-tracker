@@ -29,7 +29,6 @@ export const PUBLIC_EMAIL_HINT = "Pastikan email ini benar sebelum membuat akun"
 /** Empty fields are left out so the API applies its own defaults. */
 export function toApproveBody(values: ApproveFormValues): ApproveBody {
   return {
-    code: values.code,
     name: values.name,
     create_client_account: values.create_client_account,
     ...(values.template_id !== NO_TEMPLATE && { template_id: values.template_id }),
@@ -59,7 +58,6 @@ export function ApproveIntakeModal({
   // Defaults: the project name from the title, the template from the suggestion, and the
   // client account ON unless the prospect typed the email on the public link themselves.
   const initial = (): ApproveFormValues => ({
-    code: "",
     name: intake.project_title,
     template_id: NO_TEMPLATE,
     pm_name: "",
@@ -121,13 +119,11 @@ export function ApproveIntakeModal({
     >
       <Form {...form}>
         <form onSubmit={submit} className="space-y-4">
-          <FloatingInput
-            control={form.control}
-            name="code"
-            label="Kode"
-            placeholder="contoh: PRO-01"
-          />
           <FloatingInput control={form.control} name="name" label="Nama project" />
+          <p className="text-xs text-muted-foreground">
+            Kode project dibuat otomatis,{" "}
+            <span className="whitespace-nowrap">mis. PRJ-2026-001.</span>
+          </p>
           <FloatingSelect
             control={form.control}
             name="template_id"
