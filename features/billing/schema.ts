@@ -251,7 +251,10 @@ export const billingProfileFormSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Za-z0-9-]{1,20}$/, "Prefix hanya huruf, angka atau tanda minus"),
-  default_due_days: z.number().int().min(0).max(365),
+  default_due_days: z
+    .string()
+    .regex(/^\d{1,3}$/, "Isi jumlah hari 0–365")
+    .refine((v) => Number(v) <= 365, "Isi jumlah hari 0–365"),
   footer_note: optionalText(500),
 });
 export type BillingProfileFormValues = z.infer<typeof billingProfileFormSchema>;

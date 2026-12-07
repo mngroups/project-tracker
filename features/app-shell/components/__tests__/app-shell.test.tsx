@@ -136,6 +136,15 @@ describe("AppShell", () => {
     ).toBeInTheDocument();
   });
 
+  it("lists Pengaturan only for the billing team", () => {
+    const { unmount } = renderShell(["project:view"]);
+    expect(screen.queryByText("Pengaturan")).not.toBeInTheDocument();
+    unmount();
+    renderShell(["project:view", "project.billing:manage"]);
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    expect(within(menu).getByText("Pengaturan")).toBeInTheDocument();
+  });
+
   it("keeps the Handbook out of the mobile tabs", () => {
     renderShell(["project:view"]);
     expect(

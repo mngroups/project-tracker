@@ -1,5 +1,7 @@
 "use client";
 
+import { unwrapServerAction } from "@mono/auth";
+import { xhrTransport } from "@mono/hooks/upload";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -18,6 +20,7 @@ import {
   getProjectBillingAction,
   issueInvoiceAction,
   listLetterheadsAction,
+  presignLetterheadAction,
   putBillingProfileAction,
   putLetterheadAction,
   putProjectBillingAction,
@@ -27,6 +30,7 @@ import {
   updateTermAction,
   voidInvoiceAction,
 } from "../actions/billing.actions";
+import { normalizeLetterhead } from "../helpers/normalize-letterhead";
 import type {
   BillingProfile,
   InvoiceUpdateBody,
@@ -213,4 +217,34 @@ export function useLetterheadMutations() {
       onError,
     }),
   };
+}
+
+/**
+ * Upload a letterhead: scale to A4 JPEG in the browser, presign, send to storage, then save.
+ * Errors stay with the caller (shown inline), not toasted.
+ */
+export function useUploadLetterhead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ file, layout }: { file: File; layout: LetterheadLayout }) => {
+      const { blob, width, height } = await normalizeLetterhead(file);
+      const jpeg = new File([blob], "kop.jpg", { type: "image/jpeg" });
+      const target = unwrapServerAction(
+        await presignLetterheadAction({
+          filename: jpeg.name,
+          content_type: jpeg.type,
+          size: jpeg.size,
+        })
+      );
+      await xhrTransport(target, jpeg, {
+        signal: new AbortController().signal,
+        onProgress: () => {},
+      });
+      return putLetterheadAction({ s3_key: target.s3_key, width, height, layout });
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: LETTERHEADS_KEY });
+      toast.success("Template dokumen disimpan");
+    },
+  });
 }
