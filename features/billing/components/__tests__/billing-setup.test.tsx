@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickDate } from "@/test-utils/date-picker";
 import { renderWithProviders } from "@/test-utils/render";
 
 const actions = { putProjectBillingAction: vi.fn(), applyPresetAction: vi.fn() };
@@ -47,6 +48,8 @@ describe("billing setup modal", () => {
     const preview = screen.getByTestId("term-preview");
     expect(within(preview).getAllByText("Rp 15.000.000")).toHaveLength(2);
     expect(within(preview).getByText("Rp 20.000.000")).toBeInTheDocument();
+    expect(within(preview).getByText("Pilih tanggal termin")).toBeInTheDocument();
+    await pickDate(user, "middle-date-2", 15);
     expect(within(preview).getByText("Total 100%")).toBeInTheDocument();
   });
 
@@ -130,5 +133,19 @@ describe("billing setup modal", () => {
     expect(screen.getByTestId("term-preview")).toHaveTextContent(
       "Draft invoice Rp 5.000.000 dibuat setiap tanggal 1"
     );
+  });
+
+  it("keeps a new middle term quiet until it is filled, and bills it on a milestone", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(await screen.findByRole("button", { name: "Tambah termin" }));
+    const row = screen.getByRole("listitem", { name: "Termin 3" });
+    expect(within(row).queryByText("Pilih tanggal termin")).not.toBeInTheDocument();
+    // The preview still says what is missing.
+    expect(within(screen.getByTestId("term-preview")).getByRole("alert")).toBeInTheDocument();
+    const trigger = within(row).getByRole("group", { name: "Ditagih saat termin 3" });
+    await user.click(within(trigger).getByRole("button", { name: "Milestone" }));
+    expect(within(row).getByTestId("middle-milestone-3")).toBeInTheDocument();
+    expect(within(row).queryByTestId("middle-date-3")).not.toBeInTheDocument();
   });
 });

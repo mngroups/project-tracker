@@ -1,7 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 
 import { formatRupiah, parseRupiahInput } from "../helpers/money";
-import { type BillingSetupValues, previewTerms, SETUP_MESSAGES } from "../helpers/setup";
+import { type BillingSetupValues, middleGap, previewTerms, SETUP_MESSAGES } from "../helpers/setup";
 
 type Milestone = { id: string; title: string };
 
@@ -26,9 +26,15 @@ export function TermPreview({
   const contract = parseRupiahInput(values.contract_value) ?? 0;
   const percentSum = terms.reduce((s, t) => s + (t.percent ?? 0), 0);
   const amountSum = terms.reduce((s, t) => s + t.amount, 0);
-  const ok =
+  const gap = values.scheme === "dp_terms" ? middleGap(values.middle) : null;
+  const sumOk =
     values.scheme === "dp_terms" ? percentSum === 100 : contract > 0 && amountSum === contract;
-  const error = values.scheme === "dp_terms" ? SETUP_MESSAGES.percentSum : SETUP_MESSAGES.amountSum;
+  const ok = sumOk && !gap;
+  const error = !sumOk
+    ? values.scheme === "dp_terms"
+      ? SETUP_MESSAGES.percentSum
+      : SETUP_MESSAGES.amountSum
+    : gap;
 
   return (
     <div className="space-y-2 rounded-xl bg-muted/50 p-3 text-sm" data-testid="term-preview">

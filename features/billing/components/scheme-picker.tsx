@@ -18,19 +18,27 @@ type Props = {
 function Choice({
   pressed,
   onClick,
+  small = false,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
+  /** Segment inside a muted track instead of a standalone outline button. */
+  small?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={small ? "ghost" : "outline"}
       aria-pressed={pressed}
       onClick={onClick}
-      className={cn("min-h-10", pressed && "border-primary bg-primary/10 text-primary")}
+      className={cn(
+        "min-h-10",
+        small ? "flex-1 px-3 md:flex-none" : "w-full",
+        pressed &&
+          (small ? "bg-card text-primary shadow-xs" : "border-primary bg-primary/10 text-primary")
+      )}
     >
       {children}
     </Button>
@@ -40,81 +48,105 @@ function Choice({
 function DpTermsFields({ form, milestones }: Omit<Props, "schemes">) {
   const percents = useFieldArray({ control: form.control, name: "percents" });
   const middle = useWatch({ control: form.control, name: "middle" });
+  const opts = { shouldDirty: true, shouldValidate: true } as const;
   const sync = (count: number) =>
-    form.setValue("middle", resizeMiddle(form.getValues("middle"), count), {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-  const triggerOptions = [
-    { label: "Tanggal", value: "date" },
-    ...(milestones.length > 0
-      ? [{ label: "Milestone disetujui", value: "milestone_approved" }]
-      : []),
-  ];
+    form.setValue("middle", resizeMiddle(form.getValues("middle"), count), opts);
   const milestoneOptions = milestones.map((m) => ({ label: m.title, value: m.id }));
   const last = percents.fields.length - 1;
 
   return (
     <div className="space-y-3">
-      {percents.fields.map((field, i) => (
-        <div key={field.id} className="space-y-2 rounded-xl border p-3">
-          <div className="flex items-start gap-2">
-            <p className="min-w-0 flex-1 pt-2 text-sm font-medium">
-              {i === 0 ? "DP" : i === last ? "Pelunasan" : `Termin ${i + 1}`}
-            </p>
-            <div className="w-28">
-              <FloatingInput
-                control={form.control}
-                name={`percents.${i}.value`}
-                label="Persen"
-                aria-label={`Persen termin ${i + 1}`}
-                inputMode="numeric"
-                suffix="%"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-10"
-              disabled={percents.fields.length <= 2}
-              aria-label={`Hapus termin ${i + 1}`}
-              onClick={() => {
-                percents.remove(i);
-                sync(percents.fields.length - 1);
-              }}
-            >
-              <Trash2 />
-            </Button>
-          </div>
-          {i > 0 && i < last && middle[i - 1] && (
-            <div className="grid gap-2 md:grid-cols-2">
-              <FloatingSelect
-                control={form.control}
-                name={`middle.${i - 1}.trigger`}
-                label="Ditagih saat"
-                options={triggerOptions}
-                testId={`middle-trigger-${i + 1}`}
-              />
-              {middle[i - 1]?.trigger === "milestone_approved" ? (
-                <FloatingSelect
-                  control={form.control}
-                  name={`middle.${i - 1}.milestone_id`}
-                  label="Milestone"
-                  options={milestoneOptions}
-                  testId={`middle-milestone-${i + 1}`}
-                />
-              ) : (
-                <FormDatePicker
-                  control={form.control}
-                  name={`middle.${i - 1}.due_on`}
-                  label="Tanggal tagih"
-                  testId={`middle-date-${i + 1}`}
-                />
+      <ol className="divide-y rounded-xl border" aria-label="Termin">
+        {percents.fields.map((field, i) => {
+          const label = i === 0 ? "DP" : i === last ? "Pelunasan" : `Termin ${i + 1}`;
+          const row = i > 0 && i < last ? middle[i - 1] : undefined;
+          return (
+            <li key={field.id} aria-label={label} className="space-y-3 p-3">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{label}</p>
+                  {!row && (
+                    <p className="text-xs text-muted-foreground">
+                      {i === 0 ? "Ditagih saat proyek mulai" : "Ditagih saat proyek selesai"}
+                    </p>
+                  )}
+                </div>
+                <div className="w-24 shrink-0">
+                  <FloatingInput
+                    control={form.control}
+                    name={`percents.${i}.value`}
+                    label="0"
+                    aria-label={`Persen termin ${i + 1}`}
+                    inputMode="numeric"
+                    suffix="%"
+                    disableFloating
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-10 shrink-0 px-2"
+                  disabled={percents.fields.length <= 2}
+                  aria-label={`Hapus termin ${i + 1}`}
+                  onClick={() => {
+                    percents.remove(i);
+                    sync(percents.fields.length - 1);
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+              {row && (
+                <div className="flex flex-col gap-2 md:flex-row md:items-center">
+                  <div
+                    role="group"
+                    aria-label={`Ditagih saat termin ${i + 1}`}
+                    className="flex shrink-0 gap-1 rounded-lg bg-muted p-1"
+                  >
+                    <Choice
+                      small
+                      pressed={row.trigger === "date"}
+                      onClick={() => form.setValue(`middle.${i - 1}.trigger`, "date", opts)}
+                    >
+                      Tanggal
+                    </Choice>
+                    {milestones.length > 0 && (
+                      <Choice
+                        small
+                        pressed={row.trigger === "milestone_approved"}
+                        onClick={() =>
+                          form.setValue(`middle.${i - 1}.trigger`, "milestone_approved", opts)
+                        }
+                      >
+                        Milestone
+                      </Choice>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {row.trigger === "milestone_approved" ? (
+                      <FloatingSelect
+                        control={form.control}
+                        name={`middle.${i - 1}.milestone_id`}
+                        label="Pilih milestone"
+                        options={milestoneOptions}
+                        disableFloating
+                        testId={`middle-milestone-${i + 1}`}
+                      />
+                    ) : (
+                      <FormDatePicker
+                        control={form.control}
+                        name={`middle.${i - 1}.due_on`}
+                        placeholder="Pilih tanggal tagih"
+                        testId={`middle-date-${i + 1}`}
+                      />
+                    )}
+                  </div>
+                </div>
               )}
-            </div>
-          )}
-        </div>
-      ))}
+            </li>
+          );
+        })}
+      </ol>
       <Button
         type="button"
         variant="outline"
@@ -161,7 +193,7 @@ export function SchemePicker({ form, milestones, schemes }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Skema pembayaran">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Skema pembayaran">
         {schemes.map((s) => (
           <Choice key={s} pressed={scheme === s} onClick={() => setScheme(s)}>
             {SCHEME_LABEL[s]}
@@ -171,7 +203,7 @@ export function SchemePicker({ form, milestones, schemes }: Props) {
       {scheme === "dp_terms" && <DpTermsFields form={form} milestones={milestones} />}
       {scheme === "per_milestone" && <PerMilestoneFields form={form} milestones={milestones} />}
       {scheme === "lump_sum" && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Waktu pembayaran">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Waktu pembayaran">
           <Choice pressed={lumpAt === "start"} onClick={() => setLumpAt("start")}>
             Di awal proyek
           </Choice>

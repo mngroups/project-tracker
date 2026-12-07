@@ -18,7 +18,16 @@ vi.mock("../../actions/billing.actions", () => actions);
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
 
+const fetchMock = vi.fn();
+beforeEach(() => {
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue(new Response(new Blob(["%PDF"]), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+});
+
 beforeAll(() => {
+  URL.createObjectURL = vi.fn(() => "blob:invoice");
+  URL.revokeObjectURL = vi.fn();
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => {};
   Element.prototype.scrollIntoView ??= () => {};
@@ -170,5 +179,54 @@ describe("invoice modal", () => {
     expect(screen.queryByRole("button", { name: "Catat pembayaran" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Batalkan invoice" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
+  });
+
+  it("previews a clean draft's PDF inside the app", async () => {
+    actions.getInvoiceAction.mockResolvedValue(invoice());
+    const user = userEvent.setup();
+    renderModal(TEAM);
+    await user.click(await screen.findByRole("button", { name: "Pratinjau PDF" }));
+    const frame = await screen.findByTitle("Pratinjau invoice");
+    // Fetched, then shown from a blob: the page itself must never be framed.
+    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/^\/invoices\/i1\/pdf\?v=\d+$/);
+    expect(frame).toHaveAttribute("src", "blob:invoice");
+    expect(actions.updateInvoiceAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Buka di tab baru" })).toHaveAttribute(
+      "href",
+      "/invoices/i1/pdf"
+    );
+  });
+
+  it("saves pending draft edits before previewing", async () => {
+    actions.getInvoiceAction.mockResolvedValue(invoice());
+    actions.updateInvoiceAction.mockResolvedValue(invoice());
+    const user = userEvent.setup();
+    renderModal(TEAM);
+    const qty = await screen.findByLabelText("Jumlah 1");
+    await user.clear(qty);
+    await user.type(qty, "2");
+    await user.click(screen.getByRole("button", { name: "Pratinjau PDF" }));
+    await waitFor(() => expect(actions.updateInvoiceAction).toHaveBeenCalled());
+    expect(await screen.findByTitle("Pratinjau invoice")).toBeInTheDocument();
+  });
+
+  it("shows the API's message when the preview fails", async () => {
+    actions.getInvoiceAction.mockResolvedValue(issued());
+    fetchMock.mockResolvedValue(new Response("Sesi berakhir, muat ulang halaman", { status: 401 }));
+    const user = userEvent.setup();
+    renderModal(CLIENT);
+    await user.click(await screen.findByRole("button", { name: "Pratinjau" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Sesi berakhir, muat ulang halaman"
+    );
+    expect(screen.queryByTitle("Pratinjau invoice")).not.toBeInTheDocument();
+  });
+
+  it("previews an issued invoice, for a client too", async () => {
+    actions.getInvoiceAction.mockResolvedValue(issued());
+    const user = userEvent.setup();
+    renderModal(CLIENT);
+    await user.click(await screen.findByRole("button", { name: "Pratinjau" }));
+    expect(await screen.findByTitle("Pratinjau invoice")).toBeInTheDocument();
   });
 });

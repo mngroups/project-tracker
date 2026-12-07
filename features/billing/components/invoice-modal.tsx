@@ -3,7 +3,7 @@
 import { useCan } from "@mono/auth/react";
 import { useModalParam } from "@mono/hooks/next";
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
-import { Ban, Download, Plus } from "lucide-react";
+import { Ban, Download, ExternalLink, Eye, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
@@ -21,6 +21,7 @@ import { invoicePdfHref } from "./invoice-list";
 import { InvoiceTotals } from "./invoice-totals";
 import { PaymentForm } from "./payment-form";
 import { PaymentList } from "./payment-list";
+import { PdfFrame } from "./pdf-frame";
 
 export const INVOICE_MODAL = "invoice";
 const MODES = [INVOICE_MODAL] as const;
@@ -74,13 +75,21 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
   const { data: invoice, isLoading } = useInvoice(id);
   const m = useInvoiceMutations(projectId, id ?? "");
   const [paying, setPaying] = useState(false);
+  /** Cache-buster of the open preview; null while closed. */
+  const [preview, setPreview] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<
     null | { kind: "issue"; pending: InvoiceUpdateBody | null } | { kind: "void" }
   >(null);
 
   const close = () => {
     setPaying(false);
+    setPreview(null);
     closeModal();
+  };
+
+  const openPreview = async (pending: InvoiceUpdateBody | null) => {
+    if (pending) await m.update.mutateAsync(pending);
+    setPreview(Date.now());
   };
 
   const issue = async (pending: InvoiceUpdateBody | null) => {
@@ -98,7 +107,7 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
   return (
     <>
       <DynamicModal
-        open={!!modal && confirm === null}
+        open={!!modal && confirm === null && preview === null}
         onOpenChange={close}
         title={invoice?.number ?? "Draft invoice"}
         description={invoice ? INVOICE_STATUS_LABEL[invoice.status] : undefined}
@@ -116,6 +125,7 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
             saving={m.update.isPending || m.issue.isPending}
             onSave={(body) => m.update.mutate(body)}
             onIssue={(pending) => setConfirm({ kind: "issue", pending })}
+            onPreview={(pending) => openPreview(pending).catch(() => undefined)}
           />
         ) : (
           <div className="space-y-5">
@@ -174,6 +184,16 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
                 </div>
               )}
               {invoice.status !== "void" && (
+                <Button
+                  variant="outline"
+                  className="min-h-10"
+                  onClick={() => setPreview(Date.now())}
+                >
+                  <Eye />
+                  Pratinjau
+                </Button>
+              )}
+              {invoice.status !== "void" && (
                 <Button asChild className="min-h-10">
                   <a href={invoicePdfHref(invoice.id)} target="_blank" rel="noopener">
                     <Download />
@@ -181,6 +201,29 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
                   </a>
                 </Button>
               )}
+            </div>
+          </div>
+        )}
+      </DynamicModal>
+      <DynamicModal
+        open={!!modal && preview !== null}
+        onOpenChange={() => setPreview(null)}
+        title="Pratinjau PDF"
+        description={invoice?.number ?? "Draft invoice"}
+        modalWidth={880}
+        mobileFullHeight
+        testId="invoice-preview"
+      >
+        {id && preview !== null && (
+          <div className="space-y-3">
+            <PdfFrame title="Pratinjau invoice" src={`${invoicePdfHref(id)}?v=${preview}`} />
+            <div className="flex justify-end">
+              <Button asChild variant="ghost" className="min-h-10">
+                <a href={invoicePdfHref(id)} target="_blank" rel="noopener">
+                  <ExternalLink />
+                  Buka di tab baru
+                </a>
+              </Button>
             </div>
           </div>
         )}

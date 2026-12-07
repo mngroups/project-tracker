@@ -52,22 +52,9 @@ export const billingSetupSchema = z
       if (!valid || percents.reduce((a, b) => a + b, 0) !== 100) {
         ctx.addIssue({ code: "custom", path: ["percents"], message: SETUP_MESSAGES.percentSum });
       }
-      v.middle.forEach((m, i) => {
-        if (m.trigger === "date" && !m.due_on) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["middle", i, "due_on"],
-            message: SETUP_MESSAGES.date,
-          });
-        }
-        if (m.trigger === "milestone_approved" && !m.milestone_id) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["middle", i, "milestone_id"],
-            message: SETUP_MESSAGES.milestone,
-          });
-        }
-      });
+      // On the list, not the field: a just-added row must not open in red.
+      const gap = middleGap(v.middle);
+      if (gap) ctx.addIssue({ code: "custom", path: ["middle"], message: gap });
     }
     if (v.scheme === "per_milestone") {
       const sum = v.amounts.reduce((s, a) => s + (parseRupiahInput(a.amount) ?? 0), 0);
@@ -106,6 +93,15 @@ export const DEFAULT_SETUP: BillingSetupValues = {
   retainer_amount: "",
   retainer_day: "1",
 };
+
+/** What a middle term still needs, or null when it is complete. */
+export function middleGap(middle: BillingSetupValues["middle"]): string | null {
+  for (const m of middle) {
+    if (m.trigger === "date" && !m.due_on) return SETUP_MESSAGES.date;
+    if (m.trigger === "milestone_approved" && !m.milestone_id) return SETUP_MESSAGES.milestone;
+  }
+  return null;
+}
 
 /** Middle rows follow the percent rows: one per term between DP and Pelunasan. */
 export function resizeMiddle(

@@ -20,7 +20,6 @@ import {
 } from "../helpers/forms";
 import { computeTotals, parseRupiahInput } from "../helpers/money";
 import type { InvoiceDetail, InvoiceUpdateBody } from "../schema";
-import { invoicePdfHref } from "./invoice-list";
 import { InvoiceTotals } from "./invoice-totals";
 
 const toValues = (invoice: InvoiceDetail): InvoiceDraftFormValues => ({
@@ -51,10 +50,12 @@ type Props = {
   onSave: (body: InvoiceUpdateBody) => void;
   /** Issue, saving pending edits first when there are any. */
   onIssue: (pending: InvoiceUpdateBody | null) => void;
+  /** Preview the PDF, saving pending edits first when there are any. */
+  onPreview: (pending: InvoiceUpdateBody | null) => void;
 };
 
 /** Editable draft: rows, notes and dates, with totals that follow every keystroke. */
-export function InvoiceItemsEditor({ invoice, saving, onSave, onIssue }: Props) {
+export function InvoiceItemsEditor({ invoice, saving, onSave, onIssue, onPreview }: Props) {
   const form = useForm<InvoiceDraftFormValues>({
     resolver: zodResolver(invoiceDraftFormSchema),
     mode: "onChange",
@@ -66,6 +67,7 @@ export function InvoiceItemsEditor({ invoice, saving, onSave, onIssue }: Props) 
   const { isDirty, isValid } = form.formState;
 
   const issue = form.handleSubmit((values) => onIssue(isDirty ? toUpdateBody(values) : null));
+  const preview = form.handleSubmit((values) => onPreview(isDirty ? toUpdateBody(values) : null));
 
   return (
     <Form {...form}>
@@ -142,11 +144,15 @@ export function InvoiceItemsEditor({ invoice, saving, onSave, onIssue }: Props) 
         </div>
         <FloatingTextarea control={form.control} name="notes" label="Catatan" />
         <StickyFormFooter surface="modal" className="flex flex-wrap justify-end gap-2 pt-2">
-          <Button asChild variant="ghost" className="min-h-10">
-            <a href={invoicePdfHref(invoice.id)} target="_blank" rel="noopener">
-              <Eye />
-              Pratinjau PDF
-            </a>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-10"
+            disabled={saving || !isValid}
+            onClick={preview}
+          >
+            <Eye />
+            Pratinjau PDF
           </Button>
           <Button
             type="submit"
