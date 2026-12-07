@@ -210,7 +210,7 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
         onOpenChange={() => setPreview(null)}
         title="Pratinjau PDF"
         description={invoice?.number ?? "Draft invoice"}
-        modalWidth={880}
+        modalWidth={720}
         mobileFullHeight
         testId="invoice-preview"
       >

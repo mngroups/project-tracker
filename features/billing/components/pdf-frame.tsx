@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "@mono/ui";
+import { cn } from "@mono/utils";
 import { useEffect, useState } from "react";
 
 /**
@@ -8,6 +9,9 @@ import { useEffect, useState } from "react";
  * answers `X-Frame-Options: DENY`, and a blob URL is the one way to frame it without
  * loosening that for the whole app.
  */
+/** Tall enough for a page even in a short window; the modal scrolls past it there. */
+const FRAME = "h-[75dvh] min-h-[28rem] w-full rounded-xl";
+
 export function PdfFrame({ src, title }: { src: string; title: string }) {
   const [state, setState] = useState<{ url: string } | { error: string } | null>(null);
 
@@ -34,7 +38,7 @@ export function PdfFrame({ src, title }: { src: string; title: string }) {
     };
   }, [src]);
 
-  if (state === null) return <Skeleton className="h-[70vh] w-full rounded-xl" />;
+  if (state === null) return <Skeleton className={FRAME} />;
   if ("error" in state) {
     return (
       <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
@@ -43,6 +47,8 @@ export function PdfFrame({ src, title }: { src: string; title: string }) {
     );
   }
   return (
-    <iframe title={title} src={state.url} className="h-[70vh] w-full rounded-xl border bg-white" />
+    // Fit the whole page: by default the viewer fits the width, and a wide frame then shows
+    // only the letterhead.
+    <iframe title={title} src={`${state.url}#view=Fit`} className={cn(FRAME, "border bg-white")} />
   );
 }

@@ -189,7 +189,8 @@ describe("invoice modal", () => {
     const frame = await screen.findByTitle("Pratinjau invoice");
     // Fetched, then shown from a blob: the page itself must never be framed.
     expect(fetchMock.mock.calls[0]?.[0]).toMatch(/^\/invoices\/i1\/pdf\?v=\d+$/);
-    expect(frame).toHaveAttribute("src", "blob:invoice");
+    // Whole page in view: a short or wide frame must not crop it to the letterhead.
+    expect(frame).toHaveAttribute("src", "blob:invoice#view=Fit");
     expect(actions.updateInvoiceAction).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Buka di tab baru" })).toHaveAttribute(
       "href",
