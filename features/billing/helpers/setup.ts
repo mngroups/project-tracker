@@ -14,6 +14,7 @@ export type SetupScheme = (typeof SETUP_SCHEMES)[number];
 export const SETUP_MESSAGES = {
   percentSum: "Total persentase harus 100%",
   amountSum: "Total termin harus sama dengan nilai kontrak",
+  amountRest: "Total termin harus sama dengan sisa yang belum ditagih",
   contract: "Nilai kontrak wajib diisi",
   date: "Pilih tanggal termin",
   milestone: "Pilih milestone",
@@ -40,6 +41,8 @@ export const billingSetupSchema = z
     lump_at: z.enum(["start", "end"]),
     retainer_amount: z.string(),
     retainer_day: z.string(),
+    /** Already invoiced or paid; a new scheme splits only the rest, as the API does. */
+    billed: z.number(),
   })
   .superRefine((v, ctx) => {
     const contract = parseRupiahInput(v.contract_value);
@@ -58,8 +61,9 @@ export const billingSetupSchema = z
     }
     if (v.scheme === "per_milestone") {
       const sum = v.amounts.reduce((s, a) => s + (parseRupiahInput(a.amount) ?? 0), 0);
-      if (v.amounts.length === 0 || sum !== contract) {
-        ctx.addIssue({ code: "custom", path: ["amounts"], message: SETUP_MESSAGES.amountSum });
+      if (v.amounts.length === 0 || sum !== (contract ?? 0) - v.billed) {
+        const message = v.billed > 0 ? SETUP_MESSAGES.amountRest : SETUP_MESSAGES.amountSum;
+        ctx.addIssue({ code: "custom", path: ["amounts"], message });
       }
     }
     if (v.scheme === "retainer") {
@@ -92,6 +96,7 @@ export const DEFAULT_SETUP: BillingSetupValues = {
   lump_at: "end",
   retainer_amount: "",
   retainer_day: "1",
+  billed: 0,
 };
 
 /** What a middle term still needs, or null when it is complete. */
@@ -127,7 +132,7 @@ export function previewTerms(
   v: BillingSetupValues,
   milestones: readonly Milestone[]
 ): PreviewTerm[] {
-  const contract = parseRupiahInput(v.contract_value) ?? 0;
+  const contract = (parseRupiahInput(v.contract_value) ?? 0) - v.billed;
   switch (v.scheme) {
     case "dp_terms": {
       const percents = v.percents.map((p) => Number(p.value) || 0);
@@ -226,12 +231,24 @@ export function setupFromBilling(
 ): BillingSetupValues {
   const scheme: SetupScheme =
     b.payment_scheme && b.payment_scheme !== "custom" ? b.payment_scheme : "dp_terms";
-  const percents = b.terms.map((t) => t.percent);
+  const isBilled = (t: { status: string }) => t.status === "invoiced" || t.status === "paid";
+  const billed = b.terms.filter(isBilled).reduce((sum, t) => sum + t.amount, 0);
+  // Only the unbilled terms can change; their percents are of what is left.
+  const open = b.terms.filter((t) => !isBilled(t) && t.status !== "cancelled");
+  const left = (b.contract_value ?? 0) - billed;
+  const percents =
+    billed === 0
+      ? open.map((t) => t.percent)
+      : open.map((t) => (left > 0 ? Math.round((t.amount * 100) / left) : null));
   const dpFromTerms =
-    scheme === "dp_terms" && percents.length >= 2 && percents.every((p) => p !== null);
-  const middleTerms = dpFromTerms ? b.terms.slice(1, -1) : [];
-  const amountOf = (id: string) => b.terms.find((t) => t.milestone_id === id)?.amount;
-  const first = b.terms[0];
+    scheme === "dp_terms" &&
+    percents.length >= 2 &&
+    percents.every((p) => p !== null && p >= 1) &&
+    percents.reduce<number>((sum, p) => sum + (p ?? 0), 0) === 100;
+  const middleTerms = dpFromTerms ? open.slice(1, -1) : [];
+  const amountOf = (id: string) => open.find((t) => t.milestone_id === id)?.amount;
+  const billedMilestones = new Set(b.terms.filter(isBilled).map((t) => t.milestone_id));
+  const first = open[0];
   return {
     ...DEFAULT_SETUP,
     contract_value: b.contract_value === null ? "" : rupiahDigits(b.contract_value),
@@ -253,10 +270,13 @@ export function setupFromBilling(
           : { trigger: "date" as const, due_on: t.due_on ?? "", milestone_id: "" }
       ),
     }),
-    amounts: milestones.map((m) => {
-      const amount = amountOf(m.id);
-      return { milestone_id: m.id, amount: amount === undefined ? "" : rupiahDigits(amount) };
-    }),
+    billed,
+    amounts: milestones
+      .filter((m) => !billedMilestones.has(m.id))
+      .map((m) => {
+        const amount = amountOf(m.id);
+        return { milestone_id: m.id, amount: amount === undefined ? "" : rupiahDigits(amount) };
+      }),
     lump_at: scheme === "lump_sum" && first?.trigger === "project_start" ? "start" : "end",
     retainer_amount: b.retainer.amount === null ? "" : rupiahDigits(b.retainer.amount),
     retainer_day: String(b.retainer.day ?? 1),

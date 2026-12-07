@@ -18,16 +18,29 @@ vi.mock("../../actions/billing.actions", () => actions);
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
 
-const fetchMock = vi.fn();
-beforeEach(() => {
-  fetchMock.mockReset();
-  fetchMock.mockResolvedValue(new Response(new Blob(["%PDF"]), { status: 200 }));
-  vi.stubGlobal("fetch", fetchMock);
-});
+/** The DS previewer renders with pdf.js; the stub shows what it was given. */
+vi.mock("@mono/ui/file-previewer", () => ({
+  FilePreviewer: ({
+    open,
+    title,
+    files,
+  }: {
+    open: boolean;
+    title?: string;
+    files?: { name: string; url: string; mimeType?: string }[];
+  }) =>
+    open ? (
+      <div role="dialog" aria-label={title}>
+        {files?.map((f) => (
+          <a key={f.url} href={f.url} data-mime={f.mimeType}>
+            {f.name}
+          </a>
+        ))}
+      </div>
+    ) : null,
+}));
 
 beforeAll(() => {
-  URL.createObjectURL = vi.fn(() => "blob:invoice");
-  URL.revokeObjectURL = vi.fn();
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => {};
   Element.prototype.scrollIntoView ??= () => {};
@@ -186,16 +199,13 @@ describe("invoice modal", () => {
     const user = userEvent.setup();
     renderModal(TEAM);
     await user.click(await screen.findByRole("button", { name: "Pratinjau PDF" }));
-    const frame = await screen.findByTitle("Pratinjau invoice");
-    // Fetched, then shown from a blob: the page itself must never be framed.
-    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/^\/invoices\/i1\/pdf\?v=\d+$/);
-    // Whole page in view: a short or wide frame must not crop it to the letterhead.
-    expect(frame).toHaveAttribute("src", "blob:invoice#view=Fit");
+    // pdf.js renders the route itself: Chrome's own viewer sized itself while the modal
+    // animated in and showed only a strip of the page.
+    const dialog = await screen.findByRole("dialog", { name: "Pratinjau PDF" });
+    const file = within(dialog).getByRole("link", { name: "Draft invoice.pdf" });
+    expect(file.getAttribute("href")).toMatch(/^\/invoices\/i1\/pdf\?v=\d+$/);
+    expect(file).toHaveAttribute("data-mime", "application/pdf");
     expect(actions.updateInvoiceAction).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Buka di tab baru" })).toHaveAttribute(
-      "href",
-      "/invoices/i1/pdf"
-    );
   });
 
   it("saves pending draft edits before previewing", async () => {
@@ -208,19 +218,7 @@ describe("invoice modal", () => {
     await user.type(qty, "2");
     await user.click(screen.getByRole("button", { name: "Pratinjau PDF" }));
     await waitFor(() => expect(actions.updateInvoiceAction).toHaveBeenCalled());
-    expect(await screen.findByTitle("Pratinjau invoice")).toBeInTheDocument();
-  });
-
-  it("shows the API's message when the preview fails", async () => {
-    actions.getInvoiceAction.mockResolvedValue(issued());
-    fetchMock.mockResolvedValue(new Response("Sesi berakhir, muat ulang halaman", { status: 401 }));
-    const user = userEvent.setup();
-    renderModal(CLIENT);
-    await user.click(await screen.findByRole("button", { name: "Pratinjau" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Sesi berakhir, muat ulang halaman"
-    );
-    expect(screen.queryByTitle("Pratinjau invoice")).not.toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Pratinjau PDF" })).toBeInTheDocument();
   });
 
   it("previews an issued invoice, for a client too", async () => {
@@ -228,6 +226,7 @@ describe("invoice modal", () => {
     const user = userEvent.setup();
     renderModal(CLIENT);
     await user.click(await screen.findByRole("button", { name: "Pratinjau" }));
-    expect(await screen.findByTitle("Pratinjau invoice")).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Pratinjau PDF" });
+    expect(within(dialog).getByRole("link", { name: "INV-2026-12-0002.pdf" })).toBeInTheDocument();
   });
 });

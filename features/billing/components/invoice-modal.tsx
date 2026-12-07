@@ -3,7 +3,8 @@
 import { useCan } from "@mono/auth/react";
 import { useModalParam } from "@mono/hooks/next";
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
-import { Ban, Download, ExternalLink, Eye, Plus } from "lucide-react";
+import { FilePreviewer } from "@mono/ui/file-previewer";
+import { Ban, Download, Eye, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
@@ -21,7 +22,6 @@ import { invoicePdfHref } from "./invoice-list";
 import { InvoiceTotals } from "./invoice-totals";
 import { PaymentForm } from "./payment-form";
 import { PaymentList } from "./payment-list";
-import { PdfFrame } from "./pdf-frame";
 
 export const INVOICE_MODAL = "invoice";
 const MODES = [INVOICE_MODAL] as const;
@@ -205,29 +205,21 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
           </div>
         )}
       </DynamicModal>
-      <DynamicModal
-        open={!!modal && preview !== null}
-        onOpenChange={() => setPreview(null)}
-        title="Pratinjau PDF"
-        description={invoice?.number ?? "Draft invoice"}
-        modalWidth={720}
-        mobileFullHeight
-        testId="invoice-preview"
-      >
-        {id && preview !== null && (
-          <div className="space-y-3">
-            <PdfFrame title="Pratinjau invoice" src={`${invoicePdfHref(id)}?v=${preview}`} />
-            <div className="flex justify-end">
-              <Button asChild variant="ghost" className="min-h-10">
-                <a href={invoicePdfHref(id)} target="_blank" rel="noopener">
-                  <ExternalLink />
-                  Buka di tab baru
-                </a>
-              </Button>
-            </div>
-          </div>
-        )}
-      </DynamicModal>
+      {id && (
+        <FilePreviewer
+          open={!!modal && preview !== null}
+          onOpenChange={(open) => !open && setPreview(null)}
+          title="Pratinjau PDF"
+          files={[
+            {
+              id,
+              name: `${invoice?.number?.replaceAll("/", "-") ?? "Draft invoice"}.pdf`,
+              url: `${invoicePdfHref(id)}?v=${preview}`,
+              mimeType: "application/pdf",
+            },
+          ]}
+        />
+      )}
       <DynamicModal
         open={confirm?.kind === "issue"}
         onOpenChange={() => setConfirm(null)}

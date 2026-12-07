@@ -148,4 +148,41 @@ describe("billing setup modal", () => {
     expect(within(row).getByTestId("middle-milestone-3")).toBeInTheDocument();
     expect(within(row).queryByTestId("middle-date-3")).not.toBeInTheDocument();
   });
+
+  it("says a new scheme only splits what is not billed yet", async () => {
+    const term = (over: Record<string, unknown>) => ({
+      id: "t1",
+      position: 0,
+      label: "DP",
+      amount: 15_000_000,
+      percent: 30,
+      trigger: "project_start",
+      milestone_id: null,
+      due_on: null,
+      status: "invoiced",
+      invoice_id: null,
+      ...over,
+    });
+    renderModal({
+      ...empty,
+      contract_value: 50_000_000,
+      payment_scheme: "dp_terms",
+      terms: [
+        term({}),
+        term({
+          id: "t2",
+          position: 1,
+          label: "Pelunasan",
+          amount: 35_000_000,
+          percent: 70,
+          status: "scheduled",
+          trigger: "project_completed",
+        }),
+      ],
+    } as never);
+    const modal = await screen.findByTestId("billing-setup-modal");
+    expect(within(modal).getByRole("note")).toHaveTextContent(
+      "Sudah ditagih Rp 15.000.000. Skema baru membagi sisa Rp 35.000.000."
+    );
+  });
 });

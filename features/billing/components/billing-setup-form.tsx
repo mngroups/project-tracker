@@ -15,7 +15,7 @@ import {
 } from "@mono/ui";
 import { useEffect, useRef } from "react";
 import { type UseFormReturn, useForm, useWatch } from "react-hook-form";
-
+import { formatRupiah, parseRupiahInput } from "../helpers/money";
 import {
   type BillingSetupValues,
   billingSetupSchema,
@@ -78,6 +78,12 @@ export function BillingSetupFields({
             )}
           />
         </div>
+        {values.billed > 0 && (
+          <p role="note" className="rounded-xl border bg-muted/40 p-3 text-sm">
+            Sudah ditagih {formatRupiah(values.billed)}. Skema baru membagi sisa{" "}
+            {formatRupiah((parseRupiahInput(values.contract_value) ?? 0) - values.billed)}.
+          </p>
+        )}
         <SchemePicker form={form} milestones={milestones} schemes={schemes} />
         <TermPreview values={values} milestones={milestones} />
         <fieldset className="space-y-3">

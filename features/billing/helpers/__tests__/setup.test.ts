@@ -147,4 +147,72 @@ describe("billing setup", () => {
     });
     expect(values.amounts.map((a) => a.milestone_id)).toEqual(MS.map((m) => m.id));
   });
+
+  describe("after part of the contract is billed", () => {
+    // Billed terms stay; a new scheme splits only the rest (the API does the same).
+    it("previews the new scheme on what is left", () => {
+      const v = { ...dp, billed: 15_000_000, scheme: "lump_sum" as const, lump_at: "end" as const };
+      expect(previewTerms(v, MS)).toEqual([
+        { label: "Pembayaran penuh", amount: 35_000_000, percent: 100, trigger: "Proyek selesai" },
+      ]);
+    });
+
+    it("matches per-milestone amounts against what is left", () => {
+      const base = { ...dp, billed: 10_000_000, scheme: "per_milestone" as const };
+      const ok = billingSetupSchema.safeParse({
+        ...base,
+        amounts: [{ milestone_id: MS[1]?.id, amount: "40.000.000" }],
+      });
+      expect(ok.success).toBe(true);
+      const off = billingSetupSchema.safeParse({
+        ...base,
+        amounts: [{ milestone_id: MS[1]?.id, amount: "50.000.000" }],
+      });
+      expect(off.error?.issues.map((i) => i.message)).toContain(
+        "Total termin harus sama dengan sisa yang belum ditagih"
+      );
+    });
+
+    it("prefills from the unbilled terms and leaves billed milestones out", () => {
+      const values = setupFromBilling(
+        {
+          contract_value: 50_000_000,
+          ppn_enabled: false,
+          payment_scheme: "dp_terms",
+          billing: { name: null, address: null, npwp: null, email: null },
+          retainer: { amount: null, day: null },
+          terms: [
+            {
+              status: "paid",
+              amount: 10_000_000,
+              percent: 20,
+              trigger: "milestone_approved",
+              milestone_id: MS[0]?.id,
+              due_on: null,
+            },
+            {
+              status: "scheduled",
+              amount: 20_000_000,
+              percent: 40,
+              trigger: "date",
+              milestone_id: null,
+              due_on: "2027-01-01",
+            },
+            {
+              status: "scheduled",
+              amount: 20_000_000,
+              percent: 40,
+              trigger: "project_completed",
+              milestone_id: null,
+              due_on: null,
+            },
+          ],
+        } as never,
+        MS
+      );
+      expect(values.billed).toBe(10_000_000);
+      expect(values.percents).toEqual([{ value: "50" }, { value: "50" }]);
+      expect(values.amounts.map((a) => a.milestone_id)).toEqual([MS[1]?.id]);
+    });
+  });
 });
