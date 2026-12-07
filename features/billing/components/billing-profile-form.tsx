@@ -1,15 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Button,
-  FloatingInput,
-  FloatingTextarea,
-  Form,
-  PageHeader,
-  Skeleton,
-  StickyFormFooter,
-} from "@mono/ui";
+import { Button, FloatingInput, FloatingTextarea, Form, PageHeader, Skeleton } from "@mono/ui";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -161,7 +153,8 @@ export function BillingProfilePage() {
                 label="Catatan kaki invoice"
               />
             </section>
-            <StickyFormFooter className="flex justify-end gap-3 pt-2">
+            {/* A plain row: the page-surface sticky footer sits under this app's floating bottom nav. */}
+            <div className="flex justify-end gap-3 pt-2 max-md:[&>button]:w-full">
               <Button
                 type="submit"
                 className="min-h-10"
@@ -170,7 +163,7 @@ export function BillingProfilePage() {
                 {save.isPending && <Loader2 className="animate-spin" />}
                 Simpan
               </Button>
-            </StickyFormFooter>
+            </div>
           </form>
         </Form>
       )}

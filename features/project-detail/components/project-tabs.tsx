@@ -69,7 +69,7 @@ export function ProjectTabs({
       onChange={onChange}
       bleed
       // Phones: the tabs share the width instead of scrolling "File" out of view.
-      className="max-md:[&_[role=tab]]:flex-1 max-md:[&_[role=tab]]:px-2"
+      className="max-md:[&_[role=tab]]:flex-1 max-md:[&_[role=tab]]:px-1 max-md:[&_[role=tab]]:text-[13px]"
       aria-label="Bagian project"
     />
   );
