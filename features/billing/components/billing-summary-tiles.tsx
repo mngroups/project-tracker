@@ -27,7 +27,8 @@ const TILES: Tile[] = [
   },
   {
     key: "outstanding",
-    label: "Sisa",
+    // Issued and not yet paid (piutang), not what is left of the contract.
+    label: "Belum dibayar",
     icon: Wallet,
     tone: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
   },

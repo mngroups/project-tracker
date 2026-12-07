@@ -19,7 +19,7 @@ const { BillingTab } = await import("../billing-tab");
 
 const term = (over: Record<string, unknown> = {}) => ({
   id: "t1",
-  position: 1,
+  position: 0,
   label: "DP",
   amount: 15_000_000,
   percent: 30,
@@ -52,7 +52,7 @@ const billing = (over: Record<string, unknown> = {}) => ({
     term(),
     term({
       id: "t2",
-      position: 2,
+      position: 1,
       label: "Termin 2",
       amount: 20_000_000,
       trigger: "manual",
@@ -61,7 +61,7 @@ const billing = (over: Record<string, unknown> = {}) => ({
     }),
     term({
       id: "t3",
-      position: 3,
+      position: 2,
       label: "Pelunasan",
       amount: 15_000_000,
       trigger: "project_completed",
@@ -107,6 +107,15 @@ describe("billing tab", () => {
     expect(within(tiles).getByText("Rp 50.000.000")).toBeInTheDocument();
     expect(within(tiles).getAllByText("Rp 16.650.000")).toHaveLength(2);
     expect(within(tiles).getByText("Rp 38.850.000")).toBeInTheDocument();
+    // Issued but unpaid, not what is left of the contract.
+    expect(within(tiles).getByText("Belum dibayar")).toBeInTheDocument();
+  });
+
+  it("numbers the terms from 1 although the API counts from 0", async () => {
+    renderTab(TEAM);
+    const row = (await screen.findByText("Termin 2")).closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent(/^2$/);
   });
 
   it("lets the team draft an invoice for a manual term", async () => {

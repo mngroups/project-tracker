@@ -138,6 +138,33 @@ describe("ProjectFormModal (create)", () => {
     await waitFor(() => expect(window.location.search).not.toContain("modal=project-form"));
   });
 
+  it("accepts a two-term DP after the middle term is removed", async () => {
+    createProjectAction.mockResolvedValue({ id: "new" });
+    putProjectBillingAction.mockResolvedValue(undefined);
+    applyPresetAction.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    await user.type(await screen.findByLabelText("Nama"), "Toko X");
+    await user.click(screen.getByRole("button", { name: "Pembayaran (opsional)" }));
+    await user.type(screen.getByLabelText("Nilai kontrak"), "20000000");
+    await user.click(screen.getByRole("button", { name: "Hapus termin 2" }));
+    for (const n of [1, 2]) {
+      const input = screen.getByLabelText(`Persen termin ${n}`);
+      await user.clear(input);
+      await user.type(input, "50");
+    }
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() =>
+      expect(applyPresetAction).toHaveBeenCalledWith("new", {
+        scheme: "dp_terms",
+        percents: [50, 50],
+        middle: [],
+      })
+    );
+  });
+
   it("holds the save while an opened billing section is incomplete", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ProjectFormModal mode="create" />);

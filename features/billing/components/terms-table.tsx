@@ -87,6 +87,8 @@ const Status = ({ status }: { status: TermStatus }) => (
 export function TermsTable(props: Props) {
   const isMobile = useIsMobile();
   const { terms, milestones } = props;
+  // The API counts positions from 0; people count terms from 1.
+  const numberOf = new Map(terms.map((t, i) => [t.id, i + 1]));
 
   if (isMobile) {
     return (
@@ -95,7 +97,7 @@ export function TermsTable(props: Props) {
           <li key={t.id} className="rounded-2xl border bg-card p-4 shadow-xs">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Termin {t.position}</p>
+                <p className="text-xs text-muted-foreground">Termin {numberOf.get(t.id)}</p>
                 <p className="font-semibold break-words">{t.label}</p>
               </div>
               <Status status={t.status} />
@@ -112,7 +114,7 @@ export function TermsTable(props: Props) {
   }
 
   const columns: TableColumn<PaymentTerm>[] = [
-    { id: "position", header: "#", cell: (t) => t.position },
+    { id: "position", header: "#", cell: (t) => numberOf.get(t.id) },
     {
       id: "label",
       header: "Termin",
