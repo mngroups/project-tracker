@@ -1,6 +1,6 @@
 import { PermissionsProvider } from "@mono/auth/react";
 import { UiConfigProvider } from "@mono/ui";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -97,6 +97,7 @@ function renderTab(permissions: string[]) {
 describe("billing tab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/?tab=pembayaran");
     actions.getProjectBillingAction.mockResolvedValue(billing());
   });
 
@@ -109,11 +110,14 @@ describe("billing tab", () => {
   });
 
   it("lets the team draft an invoice for a manual term", async () => {
-    actions.draftInvoiceAction.mockResolvedValue(billing());
+    actions.draftInvoiceAction.mockResolvedValue({ id: "i2" });
+    actions.getInvoiceAction.mockReturnValue(new Promise(() => {}));
     renderTab(TEAM);
     const button = await screen.findByRole("button", { name: "Buat invoice Termin 2" });
     await userEvent.click(button);
     expect(actions.draftInvoiceAction).toHaveBeenCalledWith("p1", "t2");
+    // The new draft opens for review.
+    await waitFor(() => expect(window.location.search).toContain("modal=invoice&target=i2"));
     // A completion term waits for its trigger.
     expect(
       screen.queryByRole("button", { name: "Buat invoice Pelunasan" })
@@ -132,6 +136,14 @@ describe("billing tab", () => {
     expect(
       await screen.findByText("Total termin belum sama dengan nilai kontrak")
     ).toBeInTheDocument();
+  });
+
+  it("opens an invoice's detail from its term", async () => {
+    actions.getInvoiceAction.mockReturnValue(new Promise(() => {}));
+    renderTab(TEAM);
+    await userEvent.click(await screen.findByRole("button", { name: "Lihat detail DP" }));
+    expect(window.location.search).toContain("modal=invoice&target=i1");
+    expect(await screen.findByTestId("invoice-modal")).toBeInTheDocument();
   });
 
   it("links each invoice to its PDF", async () => {

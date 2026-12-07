@@ -1,6 +1,7 @@
 "use client";
 
 import { useCan } from "@mono/auth/react";
+import { useModalParam } from "@mono/hooks/next";
 import { Button, Skeleton, TableEmptyState } from "@mono/ui";
 import { AlertTriangle, Settings2 } from "lucide-react";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { SCHEME_LABEL } from "../schema";
 import { BillingEmptyState } from "./billing-empty-state";
 import { BillingSummaryTiles } from "./billing-summary-tiles";
 import { InvoiceList } from "./invoice-list";
+import { INVOICE_MODAL, InvoiceModal } from "./invoice-modal";
 import { TermsTable } from "./terms-table";
 
 type ProjectRef = { id: string; milestones: readonly { id: string; title: string }[] };
@@ -18,7 +20,8 @@ export function BillingTab({ project }: { project: ProjectRef }) {
   const canManage = useCan("project.billing:manage");
   const { data, isLoading, refetch } = useProjectBilling(project.id);
   const { draftInvoice } = useBillingMutations(project.id);
-  const [invoiceId, setInvoiceId] = useState<string | null>(null);
+  const { openModal } = useModalParam([INVOICE_MODAL] as const);
+  const openInvoice = (invoiceId: string) => openModal(INVOICE_MODAL, invoiceId);
   const [setupOpen, setSetupOpen] = useState(false);
 
   if (isLoading) {
@@ -44,11 +47,7 @@ export function BillingTab({ project }: { project: ProjectRef }) {
   const openSetup = () => setSetupOpen(true);
 
   return (
-    <div
-      className="min-w-0 space-y-6"
-      data-setup-open={setupOpen || undefined}
-      data-invoice={invoiceId ?? undefined}
-    >
+    <div className="min-w-0 space-y-6" data-setup-open={setupOpen || undefined}>
       {!hasScheme && data.invoices.length === 0 ? (
         <BillingEmptyState onSetup={canManage ? openSetup : undefined} />
       ) : (
@@ -82,18 +81,21 @@ export function BillingTab({ project }: { project: ProjectRef }) {
                 terms={data.terms}
                 milestones={project.milestones}
                 canManage={canManage}
-                onOpenInvoice={setInvoiceId}
-                onDraft={(termId) => draftInvoice.mutate(termId)}
+                onOpenInvoice={openInvoice}
+                onDraft={(termId) =>
+                  draftInvoice.mutate(termId, { onSuccess: (inv) => openInvoice(inv.id) })
+                }
                 draftingId={draftInvoice.isPending ? (draftInvoice.variables ?? null) : null}
               />
             </section>
           )}
           <section className="space-y-3">
             <h2 className="text-base font-semibold">Invoice</h2>
-            <InvoiceList invoices={data.invoices} onOpen={setInvoiceId} />
+            <InvoiceList invoices={data.invoices} onOpen={openInvoice} />
           </section>
         </>
       )}
+      <InvoiceModal projectId={project.id} />
     </div>
   );
 }
