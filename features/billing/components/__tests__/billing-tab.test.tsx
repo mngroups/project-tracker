@@ -158,7 +158,9 @@ describe("billing tab", () => {
     );
     renderTab(TEAM);
     expect(await screen.findByText("Belum ada skema pembayaran")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Atur pembayaran" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Atur pembayaran" }));
+    expect(window.location.search).toContain("modal=billing-setup");
+    expect(await screen.findByTestId("billing-setup-modal")).toBeInTheDocument();
   });
 
   it("shows a client the empty state without the setup button", async () => {

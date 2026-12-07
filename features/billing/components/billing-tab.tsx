@@ -1,14 +1,14 @@
 "use client";
 
 import { useCan } from "@mono/auth/react";
-import { useModalParam } from "@mono/hooks/next";
+import { useModalParam, useModalToggle } from "@mono/hooks/next";
 import { Button, Skeleton, TableEmptyState } from "@mono/ui";
 import { AlertTriangle, Settings2 } from "lucide-react";
-import { useState } from "react";
 
 import { useBillingMutations, useProjectBilling } from "../hooks/use-billing";
 import { SCHEME_LABEL } from "../schema";
 import { BillingEmptyState } from "./billing-empty-state";
+import { BILLING_SETUP_MODAL, BillingSetupModal } from "./billing-setup-form";
 import { BillingSummaryTiles } from "./billing-summary-tiles";
 import { InvoiceList } from "./invoice-list";
 import { INVOICE_MODAL, InvoiceModal } from "./invoice-modal";
@@ -22,7 +22,7 @@ export function BillingTab({ project }: { project: ProjectRef }) {
   const { draftInvoice } = useBillingMutations(project.id);
   const { openModal } = useModalParam([INVOICE_MODAL] as const);
   const openInvoice = (invoiceId: string) => openModal(INVOICE_MODAL, invoiceId);
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [, setSetupOpen] = useModalToggle(BILLING_SETUP_MODAL);
 
   if (isLoading) {
     return (
@@ -47,7 +47,7 @@ export function BillingTab({ project }: { project: ProjectRef }) {
   const openSetup = () => setSetupOpen(true);
 
   return (
-    <div className="min-w-0 space-y-6" data-setup-open={setupOpen || undefined}>
+    <div className="min-w-0 space-y-6">
       {!hasScheme && data.invoices.length === 0 ? (
         <BillingEmptyState onSetup={canManage ? openSetup : undefined} />
       ) : (
@@ -96,6 +96,9 @@ export function BillingTab({ project }: { project: ProjectRef }) {
         </>
       )}
       <InvoiceModal projectId={project.id} />
+      {canManage && (
+        <BillingSetupModal projectId={project.id} milestones={project.milestones} billing={data} />
+      )}
     </div>
   );
 }

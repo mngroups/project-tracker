@@ -145,6 +145,30 @@ export function useInvoiceMutations(projectId: string, invoiceId: string) {
   };
 }
 
+/** Contract settings, then the scheme's terms: one save from the setup form. */
+export function useBillingSetup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      projectId,
+      settings,
+      preset,
+    }: {
+      projectId: string;
+      settings: ProjectBillingBody;
+      preset: PresetBody;
+    }) => {
+      await putProjectBillingAction(projectId, settings);
+      return applyPresetAction(projectId, preset);
+    },
+    onSuccess: async (_data, { projectId }) => {
+      await qc.invalidateQueries({ queryKey: BILLING_KEY(projectId) });
+      toast.success("Skema pembayaran disimpan");
+    },
+    onError,
+  });
+}
+
 export function useBillingProfile() {
   return useQuery({ queryKey: BILLING_PROFILE_KEY, queryFn: () => getBillingProfileAction() });
 }

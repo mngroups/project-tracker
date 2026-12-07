@@ -100,6 +100,22 @@ describe("billing hooks", () => {
     expect(toast.success).toHaveBeenCalledWith("Pembayaran dicatat");
   });
 
+  it("saves contract settings before applying the scheme", async () => {
+    const order: string[] = [];
+    actions.putProjectBillingAction.mockImplementation(async () => order.push("put"));
+    actions.applyPresetAction.mockImplementation(async () => order.push("preset"));
+    const { spy, wrapper } = setup();
+    const { result } = renderHook(() => hooks.useBillingSetup(), { wrapper });
+    const settings = { contract_value: 1 } as never;
+    const preset = { scheme: "lump_sum", at: "end" } as const;
+    await act(() => result.current.mutateAsync({ projectId: "p1", settings, preset }));
+    expect(order).toEqual(["put", "preset"]);
+    expect(actions.putProjectBillingAction).toHaveBeenCalledWith("p1", settings);
+    expect(actions.applyPresetAction).toHaveBeenCalledWith("p1", preset);
+    expect(keys(spy)).toContainEqual(["billing", "p1"]);
+    expect(toast.success).toHaveBeenCalledWith("Skema pembayaran disimpan");
+  });
+
   it("saves the billing profile and refreshes it", async () => {
     actions.putBillingProfileAction.mockResolvedValue({});
     const { spy, wrapper } = setup();
