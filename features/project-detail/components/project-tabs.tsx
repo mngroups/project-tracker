@@ -3,7 +3,7 @@
 import { TabBar } from "@mono/ui";
 import { useSearchParams } from "next/navigation";
 
-export const PROJECT_TABS = ["ringkasan", "aktivitas", "milestone", "file"] as const;
+export const PROJECT_TABS = ["ringkasan", "aktivitas", "milestone", "file", "pembayaran"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 
 const TAB_ITEMS = [
@@ -11,11 +11,12 @@ const TAB_ITEMS = [
   { key: "aktivitas", label: "Aktivitas" },
   { key: "milestone", label: "Milestone" },
   { key: "file", label: "File" },
+  { key: "pembayaran", label: "Pembayaran" },
 ] as const satisfies readonly { key: ProjectTab; label: string }[];
 
 /** `TabBar` renders `label` as children, so a node with the unseen badge works at runtime. */
-const withBadge = (count: number) =>
-  TAB_ITEMS.map((item) =>
+const withBadge = (count: number, showBilling: boolean) =>
+  TAB_ITEMS.filter((item) => showBilling || item.key !== "pembayaran").map((item) =>
     item.key === "aktivitas" && count > 0
       ? {
           key: item.key,
@@ -51,20 +52,23 @@ export function ProjectTabs({
   value,
   onChange,
   unseenCount = 0,
+  showBilling = false,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
   /** Unseen activity shown as a badge on the Aktivitas tab. */
   unseenCount?: number;
+  /** Pembayaran is listed only for the billing team or once the project has billing. */
+  showBilling?: boolean;
 }) {
   // TabBar, not Tabs: the page swaps its own content, so only the tab strip is rendered.
   return (
     <TabBar
-      items={withBadge(unseenCount)}
+      items={withBadge(unseenCount, showBilling)}
       active={value}
       onChange={onChange}
       bleed
-      // Phones: four tabs share the width instead of scrolling "File" out of view.
+      // Phones: the tabs share the width instead of scrolling "File" out of view.
       className="max-md:[&_[role=tab]]:flex-1 max-md:[&_[role=tab]]:px-2"
       aria-label="Bagian project"
     />

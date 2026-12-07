@@ -36,6 +36,19 @@ vi.mock("@/features/uat/actions/uat.actions", () => ({
   }),
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const getProjectBillingAction = vi.fn();
+vi.mock("@/features/billing/actions/billing.actions", () => ({ getProjectBillingAction }));
+const noBilling = {
+  contract_value: null,
+  ppn_enabled: false,
+  payment_scheme: null,
+  billing: { name: null, address: null, npwp: null, email: null },
+  retainer: { amount: null, day: null },
+  terms: [],
+  invoices: [],
+  totals: { contract: 0, billed: 0, received: 0, outstanding: 0 },
+  sum_matches: true,
+};
 
 let mobile = false;
 vi.mock("@mono/hooks", async (importOriginal) => ({
@@ -134,6 +147,30 @@ describe("ProjectDetailPage", () => {
     getHomeAction.mockResolvedValue({ projects: [{ id: "p1", unseen_count: 6 }] });
     markProjectSeenAction.mockResolvedValue(undefined);
     listActivitiesAction.mockResolvedValue({ items: [], total: 0, last_seen_at: null });
+    getProjectBillingAction.mockResolvedValue(noBilling);
+  });
+
+  it("shows the Pembayaran tab to the billing team even before a scheme exists", async () => {
+    window.history.replaceState(null, "", "/?tab=pembayaran");
+    renderPage(["project:view", "project.billing:manage"]);
+    const tab = await screen.findByRole("tab", { name: "Pembayaran" });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Belum ada skema pembayaran")).toBeInTheDocument();
+  });
+
+  it("hides Pembayaran from a client until the project has billing", async () => {
+    window.history.replaceState(null, "", "/?tab=pembayaran");
+    renderPage(["project:view"]);
+    await screen.findByRole("tab", { name: "Ringkasan" });
+    await waitFor(() => expect(getProjectBillingAction).toHaveBeenCalledWith("p1"));
+    expect(screen.queryByRole("tab", { name: "Pembayaran" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Ringkasan" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("shows Pembayaran to a client once the project has a contract", async () => {
+    getProjectBillingAction.mockResolvedValue({ ...noBilling, contract_value: 50_000_000 });
+    renderPage(["project:view"]);
+    expect(await screen.findByRole("tab", { name: "Pembayaran" })).toBeInTheDocument();
   });
 
   it("shows the skeleton while loading", () => {

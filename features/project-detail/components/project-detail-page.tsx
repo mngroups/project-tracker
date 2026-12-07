@@ -7,6 +7,8 @@ import { Button, TableEmptyState } from "@mono/ui";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useMarkSeen } from "@/features/activity/hooks/use-activity";
+import { BillingTab } from "@/features/billing/components/billing-tab";
+import { useProjectBilling } from "@/features/billing/hooks/use-billing";
 import { useHome } from "@/features/home/hooks/use-home";
 import { ProjectFormModal } from "@/features/projects/components/project-form-modal";
 import { useProject } from "@/features/projects/hooks/use-projects";
@@ -23,8 +25,15 @@ import { ProjectTabs, useProjectTab } from "./project-tabs";
 
 export function ProjectDetailPage({ id }: { id: string }) {
   const { data: project, isLoading, isError, error, refetch } = useProject(id);
-  const [tab, setTab] = useProjectTab();
+  const [requestedTab, setTab] = useProjectTab();
   const canManage = useCan("project:manage");
+  const canManageBilling = useCan("project.billing:manage");
+  // Others learn from the billing itself whether there is anything to show.
+  const { data: billing } = useProjectBilling(id, !canManageBilling);
+  const showBilling =
+    canManageBilling ||
+    (!!billing && (billing.contract_value !== null || billing.invoices.length > 0));
+  const tab = requestedTab === "pembayaran" && !showBilling ? "ringkasan" : requestedTab;
   const canApprove = useCan("project.milestone:approve");
   const { openModal } = useModalParam([APPROVAL_MODAL] as const);
   const { data: home } = useHome();
@@ -67,7 +76,7 @@ export function ProjectDetailPage({ id }: { id: string }) {
       <ProjectHeader project={project} />
       <ApprovalBanner project={project} onShowMilestones={setTab} />
       <div className="sticky top-0 z-20 -mx-4 bg-background/90 px-4 backdrop-blur md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
-        <ProjectTabs value={tab} onChange={setTab} unseenCount={unseen} />
+        <ProjectTabs value={tab} onChange={setTab} unseenCount={unseen} showBilling={showBilling} />
       </div>
       {tab === "ringkasan" && <OverviewTab project={project} />}
       {tab === "aktivitas" && <ActivityTab projectId={project.id} />}
@@ -88,6 +97,7 @@ export function ProjectDetailPage({ id }: { id: string }) {
         />
       )}
       {tab === "file" && <FilesTab project={project} />}
+      {tab === "pembayaran" && <BillingTab project={project} />}
       {canApprove && <ApprovalModal project={project} />}
       {canManage && <NoteFormModal projectId={project.id} />}
       {canManage && <ProjectFormModal mode="edit" project={project} />}
