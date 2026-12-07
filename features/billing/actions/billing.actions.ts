@@ -1,0 +1,140 @@
+"use server";
+
+import {
+  ApiError,
+  apiEnvelope,
+  presignResponseSchema,
+  throwIfFail,
+  toUploadTarget,
+  wrapServerAction,
+} from "@mono/auth";
+import type { z } from "zod";
+import { apiClient } from "@/lib/session";
+
+import {
+  type BillingProfile,
+  emptyResponseSchema,
+  type InvoiceDetail,
+  type InvoiceUpdateBody,
+  invoiceResponseSchema,
+  type Letterhead,
+  type LetterheadLayout,
+  letterheadListResponseSchema,
+  letterheadResponseSchema,
+  type PaymentBody,
+  type PresetBody,
+  type ProjectBilling,
+  type ProjectBillingBody,
+  profileResponseSchema,
+  projectBillingResponseSchema,
+  type TermBody,
+} from "../schema";
+
+type Envelope<T> = z.ZodType<
+  { success: true; data: T } | { success: false; message: string; code: number }
+>;
+
+async function call<T>(path: string, method: string, schema: unknown, body?: unknown): Promise<T> {
+  const res = await apiClient(
+    path,
+    { method, ...(body !== undefined && { body: JSON.stringify(body) }) },
+    schema as Envelope<T>
+  );
+  if (!res.success) throw new ApiError(res.message, res.code, res.code);
+  return res.data as T;
+}
+
+const billing = (path: string, method: string, body?: unknown) =>
+  call<ProjectBilling>(path, method, projectBillingResponseSchema, body);
+const invoice = (path: string, method: string, body?: unknown) =>
+  call<InvoiceDetail>(path, method, invoiceResponseSchema, body);
+
+export async function getProjectBillingAction(projectId: string) {
+  return billing(`/v1/projects/${projectId}/billing`, "GET");
+}
+export async function putProjectBillingAction(projectId: string, body: ProjectBillingBody) {
+  return billing(`/v1/projects/${projectId}/billing`, "PUT", body);
+}
+export async function applyPresetAction(projectId: string, body: PresetBody) {
+  return billing(`/v1/projects/${projectId}/billing/preset`, "POST", body);
+}
+export async function createTermAction(projectId: string, body: TermBody) {
+  return billing(`/v1/projects/${projectId}/payment-terms`, "POST", body);
+}
+export async function updateTermAction(projectId: string, termId: string, body: Partial<TermBody>) {
+  return billing(`/v1/projects/${projectId}/payment-terms/${termId}`, "PATCH", body);
+}
+export async function deleteTermAction(projectId: string, termId: string) {
+  return billing(`/v1/projects/${projectId}/payment-terms/${termId}`, "DELETE");
+}
+export async function draftInvoiceAction(projectId: string, termId: string) {
+  return invoice(`/v1/projects/${projectId}/payment-terms/${termId}/invoice`, "POST");
+}
+
+export async function getInvoiceAction(id: string) {
+  return invoice(`/v1/invoices/${id}`, "GET");
+}
+export async function updateInvoiceAction(id: string, body: InvoiceUpdateBody) {
+  return invoice(`/v1/invoices/${id}`, "PATCH", body);
+}
+export async function issueInvoiceAction(id: string, issueDate?: string) {
+  return invoice(`/v1/invoices/${id}/issue`, "POST", issueDate ? { issue_date: issueDate } : {});
+}
+export async function voidInvoiceAction(id: string) {
+  return invoice(`/v1/invoices/${id}/void`, "POST");
+}
+export async function addPaymentAction(id: string, body: PaymentBody) {
+  return invoice(`/v1/invoices/${id}/payments`, "POST", body);
+}
+export async function removePaymentAction(id: string, paymentId: string) {
+  return invoice(`/v1/invoices/${id}/payments/${paymentId}`, "DELETE");
+}
+
+export async function getBillingProfileAction() {
+  return call<BillingProfile | null>("/v1/billing-profile", "GET", profileResponseSchema);
+}
+export async function putBillingProfileAction(body: BillingProfile) {
+  return call<BillingProfile>("/v1/billing-profile", "PUT", profileResponseSchema, body);
+}
+
+export async function listLetterheadsAction() {
+  return call<Letterhead[]>("/v1/letterheads", "GET", letterheadListResponseSchema);
+}
+export async function putLetterheadAction(body: {
+  s3_key: string;
+  width: number;
+  height: number;
+  layout: LetterheadLayout;
+}) {
+  return call<Letterhead>("/v1/letterheads", "PUT", letterheadResponseSchema, {
+    doc_type: null,
+    ...body,
+  });
+}
+export async function setLetterheadLayoutAction(id: string, layout: LetterheadLayout) {
+  return call<Letterhead>(`/v1/letterheads/${id}/layout`, "PATCH", letterheadResponseSchema, {
+    layout,
+  });
+}
+export async function deleteLetterheadAction(id: string) {
+  return call<null>(`/v1/letterheads/${id}`, "DELETE", emptyResponseSchema);
+}
+
+const presignSchema = apiEnvelope(presignResponseSchema);
+/** Presigns the letterhead upload; `s3_key` rides along for the save. */
+export async function presignLetterheadAction(file: {
+  filename: string;
+  content_type: string;
+  size: number;
+}) {
+  return wrapServerAction(async () => {
+    const res = throwIfFail(
+      await apiClient(
+        "/v1/letterheads/presign",
+        { method: "POST", body: JSON.stringify(file) },
+        presignSchema
+      )
+    );
+    return { ...toUploadTarget(res.data), s3_key: res.data.s3_key ?? "" };
+  });
+}
