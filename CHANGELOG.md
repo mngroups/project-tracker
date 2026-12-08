@@ -1,5 +1,12 @@
 
 
+## [0.5.0](https://github.com/mngroups/project-tracker/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Added
+
+* project billing, invoices and PDF preview ([#13](https://github.com/mngroups/project-tracker/issues/13)) ([2b43e9e](https://github.com/mngroups/project-tracker/commit/2b43e9e271925a97d5cfecc3e16cff157d567225))
+
 ## [0.4.0](https://github.com/mngroups/project-tracker/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 
