@@ -29,6 +29,12 @@ const TEMPLATES = [
 ];
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
+const putProjectBillingAction = vi.fn();
+const applyPresetAction = vi.fn();
+vi.mock("@/features/billing/actions/billing.actions", () => ({
+  putProjectBillingAction,
+  applyPresetAction,
+}));
 
 beforeAll(() => {
   // Radix Select calls these; jsdom lacks them.
@@ -97,6 +103,79 @@ describe("ProjectFormModal (create)", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Project berhasil dibuat"));
     await waitFor(() => expect(window.location.search).not.toContain("modal=project-form"));
     expect(readFormDraft("project-form:create")).toBeNull();
+    // Billing was skipped.
+    expect(putProjectBillingAction).not.toHaveBeenCalled();
+    expect(applyPresetAction).not.toHaveBeenCalled();
+  });
+
+  it("sets up billing for the new project when the section is filled", async () => {
+    const order: string[] = [];
+    createProjectAction.mockImplementation(async () => {
+      order.push("create");
+      return { id: "new" };
+    });
+    putProjectBillingAction.mockImplementation(async () => order.push("put"));
+    applyPresetAction.mockImplementation(async () => order.push("preset"));
+    const user = userEvent.setup();
+    renderWithProviders(<ProjectFormModal mode="create" />);
+
+    await user.type(await screen.findByLabelText("Nama"), "Toko X");
+    await user.click(screen.getByRole("button", { name: "Pembayaran (opsional)" }));
+    // On create there are no milestones yet: per milestone waits for the Pembayaran tab.
+    expect(screen.queryByRole("button", { name: "Per milestone" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Lunas sekaligus" }));
+    await user.type(screen.getByLabelText("Nilai kontrak"), "50000000");
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+
+    await waitFor(() => expect(order).toEqual(["create", "put", "preset"]));
+    expect(putProjectBillingAction).toHaveBeenCalledWith(
+      "new",
+      expect.objectContaining({ contract_value: 50_000_000 })
+    );
+    expect(applyPresetAction).toHaveBeenCalledWith("new", { scheme: "lump_sum", at: "end" });
+    await waitFor(() => expect(window.location.search).not.toContain("modal=project-form"));
+  });
+
+  it("accepts a two-term DP after the middle term is removed", async () => {
+    createProjectAction.mockResolvedValue({ id: "new" });
+    putProjectBillingAction.mockResolvedValue(undefined);
+    applyPresetAction.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    await user.type(await screen.findByLabelText("Nama"), "Toko X");
+    await user.click(screen.getByRole("button", { name: "Pembayaran (opsional)" }));
+    await user.type(screen.getByLabelText("Nilai kontrak"), "20000000");
+    await user.click(screen.getByRole("button", { name: "Hapus termin 2" }));
+    for (const n of [1, 2]) {
+      const input = screen.getByLabelText(`Persen termin ${n}`);
+      await user.clear(input);
+      await user.type(input, "50");
+    }
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() =>
+      expect(applyPresetAction).toHaveBeenCalledWith("new", {
+        scheme: "dp_terms",
+        percents: [50, 50],
+        middle: [],
+      })
+    );
+  });
+
+  it("holds the save while an opened billing section is incomplete", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    await user.type(await screen.findByLabelText("Nama"), "Toko X");
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Pembayaran (opsional)" }));
+    await waitFor(() => expect(save).toBeDisabled());
+    // Closing the section skips billing again.
+    await user.click(screen.getByRole("button", { name: "Pembayaran (opsional)" }));
+    await waitFor(() => expect(save).toBeEnabled());
   });
 
   it("creates from a template and previews its milestones", async () => {

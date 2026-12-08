@@ -1,5 +1,5 @@
-import type { AppShellItem } from "@mono/ui";
-import { BookOpen, FolderKanban, Home, Inbox } from "lucide-react";
+import type { AppShellEntry, AppShellItem } from "@mono/ui";
+import { BookOpen, FolderKanban, Home, Inbox, Settings } from "lucide-react";
 
 /**
  * Sidebar entries, top to bottom. The order is also the post-login landing
@@ -7,11 +7,26 @@ import { BookOpen, FolderKanban, Home, Inbox } from "lucide-react";
  * `resolveLandingRoute`). The same entries appear in the mobile bottom nav.
  * Gate an entry by adding its route to `lib/permissions/routes.ts::ROUTE_PERMISSIONS`.
  */
-export const MENU_ITEMS: AppShellItem[] = [
+export const MENU_ITEMS: AppShellEntry[] = [
   { label: "Beranda", href: "/beranda", icon: Home },
   { label: "Calon project", href: "/calon-project", icon: Inbox },
   { label: "Project", href: "/projects", icon: FolderKanban },
+  {
+    kind: "group",
+    id: "pengaturan",
+    label: "Pengaturan",
+    icon: Settings,
+    children: [
+      { label: "Profil penagihan", href: "/pengaturan/penagihan" },
+      { label: "Template dokumen", href: "/pengaturan/template-dokumen" },
+    ],
+  },
 ];
+
+/** Every page the menu links to, in menu order: the landing order. */
+export const MENU_ROUTES: string[] = MENU_ITEMS.flatMap((item) =>
+  item.kind === "group" ? item.children.map((c) => c.href) : [item.href]
+);
 
 /**
  * The in-app user handbook. Open to every signed-in user, so it stays out of

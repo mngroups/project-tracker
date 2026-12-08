@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useFormDraft } from "@mono/hooks/form-draft";
 import { useModalToggle } from "@mono/hooks/next";
 import {
+  Button,
   DynamicModal,
   FloatingInput,
   FloatingSelect,
@@ -11,8 +12,16 @@ import {
   Form,
   FormDatePicker,
 } from "@mono/ui";
-import { useEffect, useRef } from "react";
+import { ChevronDown, Wallet } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+
+import {
+  BillingSetupFields,
+  useBillingSetupForm,
+} from "@/features/billing/components/billing-setup-form";
+import { DEFAULT_SETUP, type SetupScheme, toSetupRequests } from "@/features/billing/helpers/setup";
+import { useBillingSetup } from "@/features/billing/hooks/use-billing";
 
 import { useCreateProject, useProjectTemplates, useUpdateProject } from "../hooks/use-projects";
 import {
@@ -50,6 +59,9 @@ const HEALTH_OPTIONS = PROJECT_HEALTHS.map((value) => ({
   label: PROJECT_HEALTH_LABEL[value],
   value,
 }));
+
+/** Milestones don't exist until the project does: per milestone is set up from the tab. */
+const CREATE_SCHEMES: readonly SetupScheme[] = ["dp_terms", "lump_sum", "retainer"];
 
 const toValues = (project: Project): ProjectFormValues => ({
   name: project.name,
@@ -108,11 +120,20 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
 
   // Reset on open, before the draft hook restores saved values.
   // Only on the closed -> open transition: a refetch of `project` must not wipe edits.
+  const billingForm = useBillingSetupForm();
+  const setupBilling = useBillingSetup();
+  const [withBilling, setWithBilling] = useState(false);
+  const billingOn = mode === "create" && withBilling;
+
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (open && !wasOpen.current) form.reset(project ? toValues(project) : EMPTY);
+    if (open && !wasOpen.current) {
+      form.reset(project ? toValues(project) : EMPTY);
+      billingForm.reset(DEFAULT_SETUP);
+      setWithBilling(false);
+    }
     wasOpen.current = open;
-  }, [open, form, project]);
+  }, [open, form, billingForm, project]);
   const { clearDraft } = useFormDraft(form, {
     key: open ? `project-form:${mode === "edit" ? `edit:${project.id}` : "create"}` : null,
   });
@@ -122,8 +143,23 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
     setOpen(false);
   };
 
-  const submit = form.handleSubmit((values) => mutation.mutate(values, { onSuccess: close }));
+  const submit = form.handleSubmit(async (values) => {
+    if (billingOn && !(await billingForm.trigger())) return;
+    const billing = billingOn ? toSetupRequests(billingForm.getValues()) : null;
+    mutation.mutate(values, {
+      onSuccess: async (created) => {
+        // The project exists either way; a billing failure is toasted and set later from the tab.
+        if (billing) {
+          await setupBilling
+            .mutateAsync({ projectId: created.id, ...billing })
+            .catch(() => undefined);
+        }
+        close();
+      },
+    });
+  });
   const { isValid, isDirty } = form.formState;
+  const billingValid = billingForm.formState.isValid;
 
   const templates = useProjectTemplates(open && mode === "create");
   const templateOptions = [
@@ -143,8 +179,8 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
-      confirmDisabled={!(isValid && isDirty)}
-      loading={mutation.isPending}
+      confirmDisabled={!(isValid && isDirty) || (billingOn && !billingValid)}
+      loading={mutation.isPending || setupBilling.isPending}
       testId="project-form-modal"
     >
       <Form {...form}>
@@ -231,6 +267,31 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
               testId="project-target-date"
             />
           </div>
+          {mode === "create" && (
+            <section className="space-y-3 rounded-xl border p-3">
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-10 w-full justify-between px-1"
+                aria-expanded={withBilling}
+                onClick={() => setWithBilling((on) => !on)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Wallet className="size-4" aria-hidden />
+                  Pembayaran (opsional)
+                </span>
+                <ChevronDown className={withBilling ? "size-4 rotate-180" : "size-4"} aria-hidden />
+              </Button>
+              {withBilling ? (
+                <BillingSetupFields form={billingForm} milestones={[]} schemes={CREATE_SCHEMES} />
+              ) : (
+                <p className="px-1 text-xs text-muted-foreground">
+                  Tentukan nilai kontrak dan skema pembayaran sekarang, atau nanti dari tab
+                  Pembayaran.
+                </p>
+              )}
+            </section>
+          )}
         </form>
       </Form>
     </DynamicModal>

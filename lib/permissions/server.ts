@@ -4,7 +4,7 @@ import { isRedirectError } from "@mono/auth";
 import { createPermissionGate } from "@mono/auth/server";
 import { cache } from "react";
 
-import { MENU_ITEMS } from "@/features/app-shell/constants/menu-items";
+import { MENU_ROUTES } from "@/features/app-shell/constants/menu-items";
 import { getAuthCheckAction } from "@/features/auth/actions/auth-check.actions";
 import type { Org } from "@/features/auth/schema";
 import { authFlow, hasSession } from "@/lib/session";
@@ -19,7 +19,7 @@ const getAuthCheck = cache(getAuthCheckAction);
 export const { getPermissions, can, canAccessRoute, resolveLandingRoute } = createPermissionGate({
   routes: ROUTE_PERMISSIONS,
   // Menu order is the landing order.
-  landingRoutes: MENU_ITEMS.map((item) => item.href),
+  landingRoutes: MENU_ROUTES,
   hasSession,
   fetchPermissions: async () => (await getAuthCheck()).permissions,
 });
