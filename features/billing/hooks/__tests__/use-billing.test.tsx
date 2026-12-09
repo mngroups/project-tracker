@@ -61,7 +61,7 @@ describe("billing hooks", () => {
   });
 
   it("refreshes the billing after a preset and confirms it", async () => {
-    actions.applyPresetAction.mockResolvedValue({});
+    actions.applyPresetAction.mockResolvedValue({ ok: true, data: {} });
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => hooks.useBillingMutations("p1"), { wrapper });
     await act(() => result.current.applyPreset.mutateAsync({ scheme: "lump_sum", at: "end" }));
@@ -70,8 +70,11 @@ describe("billing hooks", () => {
     expect(toast.success).toHaveBeenCalledWith("Skema pembayaran disimpan");
   });
 
-  it("toasts the API message when a mutation fails", async () => {
-    actions.deleteTermAction.mockRejectedValue(new Error("Termin sudah ditagih"));
+  it("toasts the API message when a mutation is refused", async () => {
+    actions.deleteTermAction.mockResolvedValue({
+      ok: false,
+      error: { message: "Termin sudah ditagih", status: 422 },
+    });
     const { wrapper } = setup();
     const { result } = renderHook(() => hooks.useBillingMutations("p1"), { wrapper });
     await act(() => result.current.deleteTerm.mutateAsync("t1").catch(() => undefined));
@@ -79,7 +82,7 @@ describe("billing hooks", () => {
   });
 
   it("refreshes the invoice, the project's billing and activity after issuing", async () => {
-    actions.issueInvoiceAction.mockResolvedValue({});
+    actions.issueInvoiceAction.mockResolvedValue({ ok: true, data: {} });
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => hooks.useInvoiceMutations("p1", "i1"), { wrapper });
     await act(() => result.current.issue.mutateAsync("2026-12-07"));
@@ -91,7 +94,7 @@ describe("billing hooks", () => {
   });
 
   it("records a payment with its body", async () => {
-    actions.addPaymentAction.mockResolvedValue({});
+    actions.addPaymentAction.mockResolvedValue({ ok: true, data: {} });
     const { wrapper } = setup();
     const { result } = renderHook(() => hooks.useInvoiceMutations("p1", "i1"), { wrapper });
     const body = { paid_on: "2026-12-07", amount_received: 100, pph23_withheld: 2 };
@@ -102,8 +105,14 @@ describe("billing hooks", () => {
 
   it("saves contract settings before applying the scheme", async () => {
     const order: string[] = [];
-    actions.putProjectBillingAction.mockImplementation(async () => order.push("put"));
-    actions.applyPresetAction.mockImplementation(async () => order.push("preset"));
+    actions.putProjectBillingAction.mockImplementation(async () => ({
+      ok: true,
+      data: order.push("put"),
+    }));
+    actions.applyPresetAction.mockImplementation(async () => ({
+      ok: true,
+      data: order.push("preset"),
+    }));
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => hooks.useBillingSetup(), { wrapper });
     const settings = { contract_value: 1 } as never;
@@ -117,7 +126,7 @@ describe("billing hooks", () => {
   });
 
   it("saves the billing profile and refreshes it", async () => {
-    actions.putBillingProfileAction.mockResolvedValue({});
+    actions.putBillingProfileAction.mockResolvedValue({ ok: true, data: {} });
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => hooks.useSaveBillingProfile(), { wrapper });
     await act(() => result.current.mutateAsync({ issuer_name: "PT A" } as never));
@@ -126,7 +135,7 @@ describe("billing hooks", () => {
   });
 
   it("refreshes letterheads after a layout change", async () => {
-    actions.setLetterheadLayoutAction.mockResolvedValue({});
+    actions.setLetterheadLayoutAction.mockResolvedValue({ ok: true, data: {} });
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => hooks.useLetterheadMutations(), { wrapper });
     await act(() => result.current.setLayout.mutateAsync({ id: "l1", layout: {} as never }));

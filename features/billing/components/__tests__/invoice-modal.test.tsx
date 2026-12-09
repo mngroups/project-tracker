@@ -110,7 +110,7 @@ describe("invoice modal", () => {
 
   it("saves the draft's items as whole rupiah", async () => {
     actions.getInvoiceAction.mockResolvedValue(invoice());
-    actions.updateInvoiceAction.mockResolvedValue(invoice());
+    actions.updateInvoiceAction.mockResolvedValue({ ok: true, data: invoice() });
     const user = userEvent.setup();
     renderModal(TEAM);
     const qty = await screen.findByLabelText("Jumlah 1");
@@ -129,7 +129,7 @@ describe("invoice modal", () => {
 
   it("issues the draft after confirmation and closes", async () => {
     actions.getInvoiceAction.mockResolvedValue(invoice());
-    actions.issueInvoiceAction.mockResolvedValue(issued());
+    actions.issueInvoiceAction.mockResolvedValue({ ok: true, data: issued() });
     const user = userEvent.setup();
     renderModal(TEAM);
     await user.click(await screen.findByRole("button", { name: "Terbitkan" }));
@@ -141,7 +141,7 @@ describe("invoice modal", () => {
 
   it("fills PPh 23 at 2% of the subtotal and records the payment", async () => {
     actions.getInvoiceAction.mockResolvedValue(issued());
-    actions.addPaymentAction.mockResolvedValue(issued({ status: "paid" }));
+    actions.addPaymentAction.mockResolvedValue({ ok: true, data: issued({ status: "paid" }) });
     const user = userEvent.setup();
     renderModal(TEAM);
     await user.click(await screen.findByRole("button", { name: "Catat pembayaran" }));
@@ -210,7 +210,7 @@ describe("invoice modal", () => {
 
   it("saves pending draft edits before previewing", async () => {
     actions.getInvoiceAction.mockResolvedValue(invoice());
-    actions.updateInvoiceAction.mockResolvedValue(invoice());
+    actions.updateInvoiceAction.mockResolvedValue({ ok: true, data: invoice() });
     const user = userEvent.setup();
     renderModal(TEAM);
     const qty = await screen.findByLabelText("Jumlah 1");

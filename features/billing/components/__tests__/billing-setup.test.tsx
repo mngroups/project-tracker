@@ -80,8 +80,14 @@ describe("billing setup modal", () => {
 
   it("saves a lump sum: settings first, then the scheme", async () => {
     const order: string[] = [];
-    actions.putProjectBillingAction.mockImplementation(async () => order.push("put"));
-    actions.applyPresetAction.mockImplementation(async () => order.push("preset"));
+    actions.putProjectBillingAction.mockImplementation(async () => ({
+      ok: true,
+      data: order.push("put"),
+    }));
+    actions.applyPresetAction.mockImplementation(async () => ({
+      ok: true,
+      data: order.push("preset"),
+    }));
     const user = userEvent.setup();
     renderModal();
     await user.click(await screen.findByRole("button", { name: "Lunas sekaligus" }));

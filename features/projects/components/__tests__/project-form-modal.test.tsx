@@ -114,8 +114,8 @@ describe("ProjectFormModal (create)", () => {
       order.push("create");
       return { id: "new" };
     });
-    putProjectBillingAction.mockImplementation(async () => order.push("put"));
-    applyPresetAction.mockImplementation(async () => order.push("preset"));
+    putProjectBillingAction.mockImplementation(async () => ({ ok: true, data: order.push("put") }));
+    applyPresetAction.mockImplementation(async () => ({ ok: true, data: order.push("preset") }));
     const user = userEvent.setup();
     renderWithProviders(<ProjectFormModal mode="create" />);
 
@@ -140,8 +140,8 @@ describe("ProjectFormModal (create)", () => {
 
   it("accepts a two-term DP after the middle term is removed", async () => {
     createProjectAction.mockResolvedValue({ id: "new" });
-    putProjectBillingAction.mockResolvedValue(undefined);
-    applyPresetAction.mockResolvedValue(undefined);
+    putProjectBillingAction.mockResolvedValue({ ok: true, data: undefined });
+    applyPresetAction.mockResolvedValue({ ok: true, data: undefined });
     const user = userEvent.setup();
     renderWithProviders(<ProjectFormModal mode="create" />);
     await user.type(await screen.findByLabelText("Nama"), "Toko X");
