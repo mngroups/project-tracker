@@ -1,5 +1,12 @@
 
 
+## [0.6.1](https://github.com/mngroups/project-tracker/compare/v0.6.0...v0.6.1) (2026-12-09)
+
+
+### Fixed
+
+* show the API's message when a billing action is refused ([#17](https://github.com/mngroups/project-tracker/issues/17)) ([e946a0e](https://github.com/mngroups/project-tracker/commit/e946a0e6c0bc0f86c67ce206abd4bfa9ebc9b6c9))
+
 ## [0.6.0](https://github.com/mngroups/project-tracker/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 
