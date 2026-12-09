@@ -1,5 +1,12 @@
 
 
+## [0.6.0](https://github.com/mngroups/project-tracker/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+
+### Added
+
+* page to stop weekly update emails ([#15](https://github.com/mngroups/project-tracker/issues/15)) ([a137457](https://github.com/mngroups/project-tracker/commit/a13745772529ed626123f6c2e0a0d6dacff3eca0))
+
 ## [0.5.0](https://github.com/mngroups/project-tracker/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
