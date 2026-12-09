@@ -75,33 +75,38 @@ export function useBillingMutations(projectId: string) {
 
   return {
     saveSettings: useMutation({
-      mutationFn: (body: ProjectBillingBody) => putProjectBillingAction(projectId, body),
+      mutationFn: async (body: ProjectBillingBody) =>
+        unwrapServerAction(await putProjectBillingAction(projectId, body)),
       onSuccess: done("Pengaturan pembayaran disimpan"),
       onError,
     }),
     applyPreset: useMutation({
-      mutationFn: (body: PresetBody) => applyPresetAction(projectId, body),
+      mutationFn: async (body: PresetBody) =>
+        unwrapServerAction(await applyPresetAction(projectId, body)),
       onSuccess: done("Skema pembayaran disimpan"),
       onError,
     }),
     createTerm: useMutation({
-      mutationFn: (body: TermBody) => createTermAction(projectId, body),
+      mutationFn: async (body: TermBody) =>
+        unwrapServerAction(await createTermAction(projectId, body)),
       onSuccess: done("Termin ditambahkan"),
       onError,
     }),
     updateTerm: useMutation({
-      mutationFn: ({ termId, body }: { termId: string; body: Partial<TermBody> }) =>
-        updateTermAction(projectId, termId, body),
+      mutationFn: async ({ termId, body }: { termId: string; body: Partial<TermBody> }) =>
+        unwrapServerAction(await updateTermAction(projectId, termId, body)),
       onSuccess: done("Termin diperbarui"),
       onError,
     }),
     deleteTerm: useMutation({
-      mutationFn: (termId: string) => deleteTermAction(projectId, termId),
+      mutationFn: async (termId: string) =>
+        unwrapServerAction(await deleteTermAction(projectId, termId)),
       onSuccess: done("Termin dihapus"),
       onError,
     }),
     draftInvoice: useMutation({
-      mutationFn: (termId: string) => draftInvoiceAction(projectId, termId),
+      mutationFn: async (termId: string) =>
+        unwrapServerAction(await draftInvoiceAction(projectId, termId)),
       onSuccess: done("Draf invoice dibuat"),
       onError,
     }),
@@ -122,27 +127,31 @@ export function useInvoiceMutations(projectId: string, invoiceId: string) {
 
   return {
     update: useMutation({
-      mutationFn: (body: InvoiceUpdateBody) => updateInvoiceAction(invoiceId, body),
+      mutationFn: async (body: InvoiceUpdateBody) =>
+        unwrapServerAction(await updateInvoiceAction(invoiceId, body)),
       onSuccess: done("Draf invoice disimpan"),
       onError,
     }),
     issue: useMutation({
-      mutationFn: (issueDate?: string) => issueInvoiceAction(invoiceId, issueDate),
+      mutationFn: async (issueDate?: string) =>
+        unwrapServerAction(await issueInvoiceAction(invoiceId, issueDate)),
       onSuccess: done("Invoice diterbitkan"),
       onError,
     }),
     voidInvoice: useMutation({
-      mutationFn: () => voidInvoiceAction(invoiceId),
+      mutationFn: async () => unwrapServerAction(await voidInvoiceAction(invoiceId)),
       onSuccess: done("Invoice dibatalkan"),
       onError,
     }),
     addPayment: useMutation({
-      mutationFn: (body: PaymentBody) => addPaymentAction(invoiceId, body),
+      mutationFn: async (body: PaymentBody) =>
+        unwrapServerAction(await addPaymentAction(invoiceId, body)),
       onSuccess: done("Pembayaran dicatat"),
       onError,
     }),
     removePayment: useMutation({
-      mutationFn: (paymentId: string) => removePaymentAction(invoiceId, paymentId),
+      mutationFn: async (paymentId: string) =>
+        unwrapServerAction(await removePaymentAction(invoiceId, paymentId)),
       onSuccess: done("Pembayaran dihapus"),
       onError,
     }),
@@ -162,8 +171,8 @@ export function useBillingSetup() {
       settings: ProjectBillingBody;
       preset: PresetBody;
     }) => {
-      await putProjectBillingAction(projectId, settings);
-      return applyPresetAction(projectId, preset);
+      unwrapServerAction(await putProjectBillingAction(projectId, settings));
+      return unwrapServerAction(await applyPresetAction(projectId, preset));
     },
     onSuccess: async (_data, { projectId }) => {
       await qc.invalidateQueries({ queryKey: BILLING_KEY(projectId) });
@@ -180,7 +189,8 @@ export function useBillingProfile() {
 export function useSaveBillingProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: BillingProfile) => putBillingProfileAction(body),
+    mutationFn: async (body: BillingProfile) =>
+      unwrapServerAction(await putBillingProfileAction(body)),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: BILLING_PROFILE_KEY });
       toast.success("Profil penagihan disimpan");
@@ -201,18 +211,19 @@ export function useLetterheadMutations() {
   };
   return {
     put: useMutation({
-      mutationFn: (body: Parameters<typeof putLetterheadAction>[0]) => putLetterheadAction(body),
+      mutationFn: async (body: Parameters<typeof putLetterheadAction>[0]) =>
+        unwrapServerAction(await putLetterheadAction(body)),
       onSuccess: done("Template dokumen disimpan"),
       onError,
     }),
     setLayout: useMutation({
-      mutationFn: ({ id, layout }: { id: string; layout: LetterheadLayout }) =>
-        setLetterheadLayoutAction(id, layout),
+      mutationFn: async ({ id, layout }: { id: string; layout: LetterheadLayout }) =>
+        unwrapServerAction(await setLetterheadLayoutAction(id, layout)),
       onSuccess: done("Tata letak disimpan"),
       onError,
     }),
     remove: useMutation({
-      mutationFn: (id: string) => deleteLetterheadAction(id),
+      mutationFn: async (id: string) => unwrapServerAction(await deleteLetterheadAction(id)),
       onSuccess: done("Template dokumen dihapus"),
       onError,
     }),
@@ -240,7 +251,9 @@ export function useUploadLetterhead() {
         signal: new AbortController().signal,
         onProgress: () => {},
       });
-      return putLetterheadAction({ s3_key: target.s3_key, width, height, layout });
+      return unwrapServerAction(
+        await putLetterheadAction({ s3_key: target.s3_key, width, height, layout })
+      );
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: LETTERHEADS_KEY });

@@ -119,7 +119,7 @@ describe("billing tab", () => {
   });
 
   it("lets the team draft an invoice for a manual term", async () => {
-    actions.draftInvoiceAction.mockResolvedValue({ id: "i2" });
+    actions.draftInvoiceAction.mockResolvedValue({ ok: true, data: { id: "i2" } });
     actions.getInvoiceAction.mockReturnValue(new Promise(() => {}));
     renderTab(TEAM);
     const button = await screen.findByRole("button", { name: "Buat invoice Termin 2" });

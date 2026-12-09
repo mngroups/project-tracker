@@ -44,13 +44,25 @@ async function call<T>(path: string, method: string, schema: unknown, body?: unk
   return res.data as T;
 }
 
+/**
+ * Mutations return a result instead of throwing: in production Next.js replaces a thrown server
+ * action error with a bare 500, which would hide the API's Indonesian message (hooks unwrap it).
+ * Reads still throw, for React Query's error state.
+ */
+const mutate = <T>(path: string, method: string, schema: unknown, body?: unknown) =>
+  wrapServerAction(() => call<T>(path, method, schema, body));
+
 const billing = (path: string, method: string, body?: unknown) =>
-  call<ProjectBilling>(path, method, projectBillingResponseSchema, body);
+  mutate<ProjectBilling>(path, method, projectBillingResponseSchema, body);
 const invoice = (path: string, method: string, body?: unknown) =>
-  call<InvoiceDetail>(path, method, invoiceResponseSchema, body);
+  mutate<InvoiceDetail>(path, method, invoiceResponseSchema, body);
 
 export async function getProjectBillingAction(projectId: string) {
-  return billing(`/v1/projects/${projectId}/billing`, "GET");
+  return call<ProjectBilling>(
+    `/v1/projects/${projectId}/billing`,
+    "GET",
+    projectBillingResponseSchema
+  );
 }
 export async function putProjectBillingAction(projectId: string, body: ProjectBillingBody) {
   return billing(`/v1/projects/${projectId}/billing`, "PUT", body);
@@ -72,7 +84,7 @@ export async function draftInvoiceAction(projectId: string, termId: string) {
 }
 
 export async function getInvoiceAction(id: string) {
-  return invoice(`/v1/invoices/${id}`, "GET");
+  return call<InvoiceDetail>(`/v1/invoices/${id}`, "GET", invoiceResponseSchema);
 }
 export async function updateInvoiceAction(id: string, body: InvoiceUpdateBody) {
   return invoice(`/v1/invoices/${id}`, "PATCH", body);
@@ -94,7 +106,7 @@ export async function getBillingProfileAction() {
   return call<BillingProfile | null>("/v1/billing-profile", "GET", profileResponseSchema);
 }
 export async function putBillingProfileAction(body: BillingProfile) {
-  return call<BillingProfile>("/v1/billing-profile", "PUT", profileResponseSchema, body);
+  return mutate<BillingProfile>("/v1/billing-profile", "PUT", profileResponseSchema, body);
 }
 
 export async function listLetterheadsAction() {
@@ -106,18 +118,18 @@ export async function putLetterheadAction(body: {
   height: number;
   layout: LetterheadLayout;
 }) {
-  return call<Letterhead>("/v1/letterheads", "PUT", letterheadResponseSchema, {
+  return mutate<Letterhead>("/v1/letterheads", "PUT", letterheadResponseSchema, {
     doc_type: null,
     ...body,
   });
 }
 export async function setLetterheadLayoutAction(id: string, layout: LetterheadLayout) {
-  return call<Letterhead>(`/v1/letterheads/${id}/layout`, "PATCH", letterheadResponseSchema, {
+  return mutate<Letterhead>(`/v1/letterheads/${id}/layout`, "PATCH", letterheadResponseSchema, {
     layout,
   });
 }
 export async function deleteLetterheadAction(id: string) {
-  return call<null>(`/v1/letterheads/${id}`, "DELETE", emptyResponseSchema);
+  return mutate<null>(`/v1/letterheads/${id}`, "DELETE", emptyResponseSchema);
 }
 
 const presignSchema = apiEnvelope(presignResponseSchema);

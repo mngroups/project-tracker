@@ -61,15 +61,37 @@ describe("billing actions", () => {
     expect(apiClient).toHaveBeenCalledTimes(11);
   });
 
-  it("throws the API message on failure", async () => {
+  it("returns a mutation's refusal as a result, so production keeps the API message", async () => {
+    // Next.js hides a thrown server action error's message in production (the browser sees a
+    // bare 500), so mutations return the refusal instead of throwing it.
     apiClient.mockResolvedValue({
       success: false,
-      message: "Termin ini sudah memiliki invoice",
-      code: 409,
+      message: "Lengkapi profil penagihan terlebih dahulu",
+      code: 422,
     });
-    await expect(a.draftInvoiceAction("p1", "t1")).rejects.toThrow(
-      "Termin ini sudah memiliki invoice"
-    );
+    for (const run of [
+      () => a.issueInvoiceAction("i1"),
+      () => a.draftInvoiceAction("p1", "t1"),
+      () => a.voidInvoiceAction("i1"),
+      () => a.addPaymentAction("i1", {} as never),
+      () => a.putBillingProfileAction({} as never),
+      () => a.applyPresetAction("p1", { scheme: "lump_sum", at: "end" }),
+    ]) {
+      expect(await run()).toMatchObject({
+        ok: false,
+        error: { message: "Lengkapi profil penagihan terlebih dahulu" },
+      });
+    }
+  });
+
+  it("returns a mutation's data on success", async () => {
+    apiClient.mockResolvedValue({ success: true, data: { id: "i1" } });
+    expect(await a.issueInvoiceAction("i1")).toEqual({ ok: true, data: { id: "i1" } });
+  });
+
+  it("still throws on a failed read, for React Query's error state", async () => {
+    apiClient.mockResolvedValue({ success: false, message: "Invoice tidak ditemukan", code: 404 });
+    await expect(a.getInvoiceAction("i1")).rejects.toThrow("Invoice tidak ditemukan");
   });
 
   it("presigns a letterhead and keeps the key", async () => {

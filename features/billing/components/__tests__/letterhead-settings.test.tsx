@@ -70,7 +70,7 @@ describe("letterhead settings", () => {
       data: { uploadId: "u1", url: "https://s3/up", s3_key: "letterheads/org/new.jpg" },
     });
     xhrTransport.mockResolvedValue(undefined);
-    actions.putLetterheadAction.mockResolvedValue(letterhead);
+    actions.putLetterheadAction.mockResolvedValue({ ok: true, data: letterhead });
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText("Belum ada template")).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe("letterhead settings", () => {
 
   it("saves the layout in mm and restores the defaults", async () => {
     actions.listLetterheadsAction.mockResolvedValue([letterhead]);
-    actions.setLetterheadLayoutAction.mockResolvedValue(letterhead);
+    actions.setLetterheadLayoutAction.mockResolvedValue({ ok: true, data: letterhead });
     const user = userEvent.setup();
     renderPage();
     const top = await screen.findByLabelText("Margin atas (mm)");

@@ -43,7 +43,7 @@ describe("billing profile page", () => {
 
   it("saves edits with empty optionals as null", async () => {
     actions.getBillingProfileAction.mockResolvedValue(profile);
-    actions.putBillingProfileAction.mockResolvedValue(profile);
+    actions.putBillingProfileAction.mockResolvedValue({ ok: true, data: profile });
     const user = userEvent.setup();
     renderWithProviders(<BillingProfilePage />);
     const days = await screen.findByLabelText("Jatuh tempo (hari)");
