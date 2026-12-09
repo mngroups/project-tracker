@@ -128,10 +128,13 @@ describe("proxy", () => {
       expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
-    it.each(["/logout", "/ajukan/abc"])("never refreshes on %s", async (path) => {
-      await proxy(request(path, { pt_refresh_token: "r" }));
-      expect(refreshInProxy).not.toHaveBeenCalled();
-    });
+    it.each(["/logout", "/ajukan/abc", "/email/berhenti"])(
+      "never refreshes on %s",
+      async (path) => {
+        await proxy(request(path, { pt_refresh_token: "r" }));
+        expect(refreshInProxy).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe("referrer policy", () => {
@@ -142,6 +145,12 @@ describe("proxy", () => {
       expect(
         referrer(await proxy(request("/ajukan/secret-token", { pt_refresh_token: "r" })))
       ).toBe("no-referrer");
+    });
+
+    it("sends no Referer from the email preference page and lets it through signed out", async () => {
+      const res = await proxy(request("/email/berhenti"));
+      expect(referrer(res)).toBe("no-referrer");
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
     it("leaves other pages alone", async () => {

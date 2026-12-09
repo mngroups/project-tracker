@@ -7,17 +7,20 @@ import { contentSecurityPolicy } from "@/lib/security-headers";
 
 /** The public form's URL carries a secret token: it must never leak through the Referer header. */
 const PUBLIC_FORM_PREFIX = "/ajukan";
+/** The weekly-email preference page: its `?t=` token is the credential, same rule. */
+const EMAIL_PREFIX = "/email/";
+const SECRET_URL_PREFIXES = [PUBLIC_FORM_PREFIX, EMAIL_PREFIX];
 
 function withCsp<T extends { headers: Headers }>(response: T, pathname = ""): T {
   response.headers.set("Content-Security-Policy", contentSecurityPolicy());
-  if (pathname.startsWith(PUBLIC_FORM_PREFIX)) {
+  if (SECRET_URL_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     response.headers.set("Referrer-Policy", "no-referrer");
   }
   return response;
 }
 
-/** Paths that must never spend a refresh token: the SSO hand-off, logout and the public form. */
-const NO_REFRESH = ["/auth/", "/logout", PUBLIC_FORM_PREFIX];
+/** Paths that must never spend a refresh token: the SSO hand-off, logout and the public pages. */
+const NO_REFRESH = ["/auth/", "/logout", ...SECRET_URL_PREFIXES];
 
 type CookieCarrier = {
   cookies: { getAll(): { name: string; value: string }[]; set(...args: never[]): unknown };
