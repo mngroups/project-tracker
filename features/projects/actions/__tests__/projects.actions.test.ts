@@ -17,6 +17,7 @@ const listItem = {
   id: "1",
   code: "P",
   name: "N",
+  kind: "client",
   status: "planning",
   health: "on_track",
   pm_name: null,
@@ -43,6 +44,31 @@ const values = {
 
 describe("projects actions", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("sends kind and omits client fields for an internal project", async () => {
+    apiClient.mockResolvedValue(ok({ ...project, kind: "internal" }, 201));
+    await createProjectAction({
+      ...values,
+      kind: "internal",
+      pm_name: "Rina",
+      pm_email: "rina@flowkind.id",
+      pm_phone: "0812",
+      staging_url: "https://s.example.com",
+      staging_version: "1.0",
+    });
+    const body = JSON.parse(apiClient.mock.calls[0][1].body);
+    expect(body).toMatchObject({ kind: "internal", pm_name: "Rina" });
+    for (const f of ["pm_email", "pm_phone", "staging_url", "staging_version"]) {
+      expect(body).not.toHaveProperty(f);
+    }
+  });
+
+  it("parses kind on list items and passes the kind filter", async () => {
+    apiClient.mockResolvedValue(ok({ items: [{ ...listItem, kind: "internal" }], total: 1 }));
+    const data = await listProjectsAction({ page: 1, page_size: 20, kind: "internal" });
+    expect(data.items[0]?.kind).toBe("internal");
+    expect(apiClient.mock.calls[0][1].params).toMatchObject({ kind: "internal" });
+  });
 
   it("sends pm_name as null when blank and omits it when undefined", async () => {
     apiClient.mockResolvedValue(ok(project, 201));

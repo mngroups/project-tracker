@@ -16,7 +16,12 @@ import type { Milestone } from "@/features/projects/schema";
 import { UAT_FORM_MODAL } from "@/features/uat/components/uat-form-modal";
 import { useUat } from "@/features/uat/hooks/use-uat";
 import { isOpenSession } from "@/features/uat/schema";
-import { useReorderMilestones, useSubmitMilestone } from "../hooks/use-project-mutations";
+import {
+  useCompleteMilestone,
+  useReopenMilestone,
+  useReorderMilestones,
+  useSubmitMilestone,
+} from "../hooks/use-project-mutations";
 import { CONFIRM_DELETE_MODAL } from "./confirm-delete-modal";
 import { MILESTONE_FORM_MODAL } from "./milestone-form-modal";
 import { newTaskTarget, TASK_FORM_MODAL } from "./task-form-modal";
@@ -33,6 +38,8 @@ type MilestoneManageMenuProps = {
   milestone: Milestone;
   /** All milestone ids in display order. */
   orderedIds: string[];
+  /** Internal project: finish/reopen directly; no UAT and no approval request. */
+  internal?: boolean;
 };
 
 /** PM-only milestone controls. */
@@ -40,18 +47,25 @@ export function MilestoneManageMenu({
   projectId,
   milestone,
   orderedIds,
+  internal = false,
 }: MilestoneManageMenuProps) {
   const { openModal } = useModalParam(MODES);
   const reorder = useReorderMilestones(projectId);
   const submit = useSubmitMilestone(projectId);
+  const complete = useCompleteMilestone(projectId);
+  const reopen = useReopenMilestone(projectId);
   const index = orderedIds.indexOf(milestone.id);
   const isFirst = index <= 0;
   const isLast = index === orderedIds.length - 1;
   const awaiting = milestone.status === "awaiting_approval";
-  const uat = useUat(projectId, milestone.id, awaiting);
+  const uat = useUat(projectId, milestone.id, awaiting && !internal);
   const hasOpenUat = isOpenSession(uat.data?.session);
-  const canUat = milestone.status !== "approved";
-  const canSubmit = milestone.status !== "awaiting_approval" && milestone.status !== "approved";
+  const done = milestone.status === "approved";
+  const canUat = !internal && !done;
+  const canSubmit = !internal && !awaiting && !done;
+  const canComplete =
+    internal && (milestone.status === "pending" || milestone.status === "in_progress");
+  const canReopen = internal && done;
 
   const move = (delta: -1 | 1) => {
     const ids = [...orderedIds];
@@ -109,14 +123,29 @@ export function MilestoneManageMenu({
               Ajukan persetujuan
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            className="min-h-10"
-            onSelect={() => openModal(CONFIRM_DELETE_MODAL, `milestone:${milestone.id}`)}
-          >
-            Hapus
-          </DropdownMenuItem>
+          {canComplete && (
+            <DropdownMenuItem className="min-h-10" onSelect={() => complete.mutate(milestone.id)}>
+              Tandai selesai
+            </DropdownMenuItem>
+          )}
+          {canReopen && (
+            <DropdownMenuItem className="min-h-10" onSelect={() => reopen.mutate(milestone.id)}>
+              Buka lagi
+            </DropdownMenuItem>
+          )}
+          {/* A finished internal milestone is reopened before it can be deleted. */}
+          {!canReopen && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                className="min-h-10"
+                onSelect={() => openModal(CONFIRM_DELETE_MODAL, `milestone:${milestone.id}`)}
+              >
+                Hapus
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </Can>

@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
 import type { Milestone, Project } from "@/features/projects/schema";
 
-import { MILESTONE_STATUS_LABEL, MILESTONE_STATUS_TONE } from "./milestone-item";
+import { MILESTONE_STATUS_TONE, milestoneStatusLabel } from "./milestone-item";
 import { findNextMilestone, sortMilestones } from "./milestones-tab";
 
 type StepState = "done" | "current" | "upcoming";
@@ -36,7 +36,15 @@ function StepIcon({ state }: { state: StepState }) {
   );
 }
 
-function Step({ milestone, state }: { milestone: Milestone; state: StepState }) {
+function Step({
+  milestone,
+  state,
+  internal,
+}: {
+  milestone: Milestone;
+  state: StepState;
+  internal: boolean;
+}) {
   return (
     <li
       data-testid="timeline-step"
@@ -57,7 +65,7 @@ function Step({ milestone, state }: { milestone: Milestone; state: StepState }) 
         <p className="text-sm text-muted-foreground">{formatProjectDate(milestone.due_date)}</p>
         {state !== "upcoming" && (
           <StatusLabel tone={MILESTONE_STATUS_TONE[milestone.status]}>
-            {MILESTONE_STATUS_LABEL[milestone.status]}
+            {milestoneStatusLabel(milestone.status, internal)}
           </StatusLabel>
         )}
       </div>
@@ -86,7 +94,8 @@ export function DeliveryTimeline({ project }: { project: Project }) {
           Timeline pengiriman
         </h2>
         <p className="text-muted-foreground">
-          {project.milestone_done_count} dari {project.milestone_count} milestone disetujui
+          {project.milestone_done_count} dari {project.milestone_count} milestone{" "}
+          {project.kind === "internal" ? "selesai" : "disetujui"}
         </p>
       </div>
 
@@ -110,7 +119,12 @@ export function DeliveryTimeline({ project }: { project: Project }) {
           className="flex flex-col gap-4 md:grid md:grid-cols-[repeat(var(--steps),minmax(0,1fr))] md:gap-3"
         >
           {milestones.map((m) => (
-            <Step key={m.id} milestone={m} state={stepState(m)} />
+            <Step
+              key={m.id}
+              milestone={m}
+              state={stepState(m)}
+              internal={project.kind === "internal"}
+            />
           ))}
         </ol>
       )}

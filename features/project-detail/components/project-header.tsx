@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { NameAvatar } from "@/components/name-avatar";
 import { ProgressRing } from "@/components/progress-ring";
+import { KindBadge } from "@/features/projects/components/kind-badge";
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
 import {
   HEALTH_TONE,
@@ -15,9 +16,7 @@ import {
   PROJECT_STATUS_LABEL,
   type Project,
 } from "@/features/projects/schema";
-
 import { EXTERNAL_LINK, safeHttpUrl } from "@/lib/safe-url";
-
 import { ContactPm } from "./contact-pm";
 
 export function ProjectHeader({ project }: { project: Project }) {
@@ -25,6 +24,7 @@ export function ProjectHeader({ project }: { project: Project }) {
   // Tim cannot open /calon-project (403), so the link follows the manage permission, not the id.
   const canSeeDiscovery = useCan("project.intake:manage") && !!project.intake_id;
   const [, setFormOpen] = useModalToggle("project-form", project.id);
+  const isInternal = project.kind === "internal";
   return (
     <header className="relative min-w-0 overflow-hidden rounded-3xl border bg-gradient-to-br from-primary/12 via-primary/4 to-card p-4 md:p-8">
       <div
@@ -92,6 +92,7 @@ export function ProjectHeader({ project }: { project: Project }) {
               </StatusLabel>
               <StatusLabel tone="default">{PROJECT_STATUS_LABEL[project.status]}</StatusLabel>
               {project.is_overdue && <StatusLabel tone="danger">Terlambat</StatusLabel>}
+              <KindBadge kind={project.kind} />
               {project.target_date && (
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                   <CalendarDays className="size-4" aria-hidden />
@@ -108,10 +109,12 @@ export function ProjectHeader({ project }: { project: Project }) {
               <NameAvatar name={project.pm_name} size="sm" className="md:size-10 md:text-sm" />
               <div className="min-w-0">
                 <p className="truncate font-semibold">{project.pm_name}</p>
-                <p className="text-xs text-muted-foreground md:text-sm">Project Manager Anda</p>
+                <p className="text-xs text-muted-foreground md:text-sm">
+                  {isInternal ? "Penanggung jawab" : "Project Manager Anda"}
+                </p>
               </div>
             </div>
-            <ContactPm project={project} />
+            {!isInternal && <ContactPm project={project} />}
           </div>
         )}
       </div>

@@ -28,11 +28,15 @@ export function ProjectDetailPage({ id }: { id: string }) {
   const [requestedTab, setTab] = useProjectTab();
   const canManage = useCan("project:manage");
   const canManageBilling = useCan("project.billing:manage");
+  // An internal project has no billing at all.
+  const isInternal = project?.kind === "internal";
   // Others learn from the billing itself whether there is anything to show.
-  const { data: billing } = useProjectBilling(id, !canManageBilling);
+  const { data: billing } = useProjectBilling(id, !!project && !isInternal && !canManageBilling);
   const showBilling =
-    canManageBilling ||
-    (!!billing && (billing.contract_value !== null || billing.invoices.length > 0));
+    !!project &&
+    !isInternal &&
+    (canManageBilling ||
+      (!!billing && (billing.contract_value !== null || billing.invoices.length > 0)));
   const tab = requestedTab === "pembayaran" && !showBilling ? "ringkasan" : requestedTab;
   const canApprove = useCan("project.milestone:approve");
   const { openModal } = useModalParam([APPROVAL_MODAL] as const);

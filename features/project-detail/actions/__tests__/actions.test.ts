@@ -26,6 +26,15 @@ describe("milestone actions", () => {
     expect(JSON.parse(init.body)).toEqual({ ids: ["b", "a"] });
   });
 
+  it("complete and reopen POST to their own paths without a body", async () => {
+    apiClient.mockResolvedValue({ success: true, data: {} });
+    await milestones.completeMilestoneAction("p1", "m1");
+    await milestones.reopenMilestoneAction("p1", "m1");
+    expect(apiClient.mock.calls[0][0]).toBe("/v1/projects/p1/milestones/m1/complete");
+    expect(apiClient.mock.calls[0][1]).toMatchObject({ method: "POST", body: undefined });
+    expect(apiClient.mock.calls[1][0]).toBe("/v1/projects/p1/milestones/m1/reopen");
+  });
+
   it("approve sends the trimmed note and request-changes hits its own path", async () => {
     apiClient.mockResolvedValue({ success: true, data: {} });
     await milestones.approveMilestoneAction("p1", "m1", { note: " ok " });

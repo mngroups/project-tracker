@@ -32,6 +32,14 @@ describe("describeActivity", () => {
       "mengajukan persetujuan “Desain”",
     ],
     [{ type: "milestone_approved", payload: { title: "Discovery" } }, "menyetujui “Discovery”"],
+    [
+      { type: "milestone_completed", payload: { title: "Desain" } },
+      "menyelesaikan milestone “Desain”",
+    ],
+    [
+      { type: "milestone_reopened", payload: { title: "Desain" } },
+      "membuka lagi milestone “Desain”",
+    ],
     [{ type: "milestone_changes_requested", payload: { title: "X" } }, "meminta revisi “X”"],
     [{ type: "milestone_started", payload: { title: "Desain" } }, "memulai “Desain”"],
     [{ type: "file_uploaded", payload: { file_name: "a.pdf" } }, "mengunggah a.pdf"],

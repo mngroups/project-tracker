@@ -38,6 +38,7 @@ export function MilestonesTab({
   const { openModal } = useModalParam(MODES);
   const openId = findNextMilestone(project)?.id;
   const orderedIds = milestones.map((m) => m.id);
+  const isInternal = project.kind === "internal";
 
   const toggle = (task: Task) =>
     setStatus.mutate({ taskId: task.id, status: task.status === "done" ? "todo" : "done" });
@@ -62,10 +63,11 @@ export function MilestonesTab({
             <MilestoneItem
               key={m.id}
               milestone={m}
+              internal={isInternal}
               defaultOpen={m.id === openId}
               onToggleTask={canUpdateTask ? toggle : undefined}
               uat={
-                hasUatStage(m.status) ? (
+                !isInternal && hasUatStage(m.status) ? (
                   <UatPanel projectId={project.id} milestoneId={m.id} milestoneTitle={m.title} />
                 ) : undefined
               }
@@ -76,6 +78,7 @@ export function MilestonesTab({
                     projectId={project.id}
                     milestone={m}
                     orderedIds={orderedIds}
+                    internal={isInternal}
                   />
                   {renderMilestoneActions?.(m)}
                 </div>

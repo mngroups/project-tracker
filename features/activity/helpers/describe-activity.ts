@@ -36,6 +36,10 @@ export function describeActivity(item: ActivityItem, _viewerId?: string | null):
       return `mengajukan persetujuan ${quoted(str(p.title))}`;
     case "milestone_approved":
       return `menyetujui ${quoted(str(p.title))}`;
+    case "milestone_completed":
+      return `menyelesaikan milestone ${quoted(str(p.title))}`;
+    case "milestone_reopened":
+      return `membuka lagi milestone ${quoted(str(p.title))}`;
     case "milestone_changes_requested":
       return `meminta revisi ${quoted(str(p.title))}`;
     case "milestone_started":

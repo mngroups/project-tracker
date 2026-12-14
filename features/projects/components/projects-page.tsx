@@ -23,11 +23,14 @@ import {
   PROJECT_HEALTH_LABEL,
   PROJECT_STATUS_LABEL,
   type ProjectHealth,
+  type ProjectKind,
   type ProjectListItem,
   type ProjectStatus,
   projectHealthSchema,
+  projectKindSchema,
   projectStatusSchema,
 } from "../schema";
+import { KindBadge } from "./kind-badge";
 import { ProjectFilters, type ProjectFilterValues } from "./project-filters";
 import { ProjectFormModal } from "./project-form-modal";
 import { ProjectListSkeleton } from "./project-list-skeleton";
@@ -38,7 +41,12 @@ import { ProjectSummaryTiles } from "./project-summary-tiles";
 const PAGE_SIZE = 10;
 
 function ProjectName({ project }: { project: ProjectListItem }) {
-  return <span className="min-w-0 font-medium break-words text-foreground">{project.name}</span>;
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-2">
+      <span className="min-w-0 font-medium break-words text-foreground">{project.name}</span>
+      <KindBadge kind={project.kind} />
+    </span>
+  );
 }
 
 const DETAIL_LABEL = "Lihat detail";
@@ -101,6 +109,7 @@ function parseFilters(params: URLSearchParams) {
     search: params.get("search") ?? "",
     status: projectStatusSchema.safeParse(params.get("status")).data as ProjectStatus | undefined,
     health: projectHealthSchema.safeParse(params.get("health")).data as ProjectHealth | undefined,
+    kind: projectKindSchema.safeParse(params.get("kind")).data as ProjectKind | undefined,
   };
 }
 
@@ -119,7 +128,7 @@ export function ProjectsPage() {
   const isMobile = useIsMobile();
   const canManage = useCan("project:manage");
   const [, setFormOpen] = useModalToggle("project-form");
-  const { page, search, status, health } = parseFilters(useSearchParams());
+  const { page, search, status, health, kind } = parseFilters(useSearchParams());
 
   const { data, isLoading, isError, refetch } = useProjects({
     page,
@@ -127,6 +136,7 @@ export function ProjectsPage() {
     ...(search && { search }),
     ...(status && { status }),
     ...(health && { health }),
+    ...(kind && { kind }),
   });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -134,7 +144,7 @@ export function ProjectsPage() {
   const onFilterChange = (patch: Partial<ProjectFilterValues>) =>
     writeParams({ ...patch, page: undefined });
 
-  const hasFilters = Boolean(search || status || health);
+  const hasFilters = Boolean(search || status || health || kind);
 
   let body: React.ReactNode;
   if (isLoading) {
@@ -160,6 +170,7 @@ export function ProjectsPage() {
               search: undefined,
               status: undefined,
               health: undefined,
+              kind: undefined,
               page: undefined,
             })
           }
@@ -227,7 +238,7 @@ export function ProjectsPage() {
         ]}
       />
       <ProjectSummaryTiles />
-      <ProjectFilters values={{ search, status, health }} onChange={onFilterChange} />
+      <ProjectFilters values={{ search, status, health, kind }} onChange={onFilterChange} />
       {body}
       {canManage && <ProjectFormModal mode="create" />}
     </div>

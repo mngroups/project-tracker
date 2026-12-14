@@ -38,6 +38,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: "dan
 }
 
 export function OverviewTab({ project }: { project: Project }) {
+  const isInternal = project.kind === "internal";
   const schedule = scheduleState(project);
   const changesRequested = project.milestones.filter(
     (m) => m.status === "changes_requested"
@@ -67,23 +68,34 @@ export function OverviewTab({ project }: { project: Project }) {
           </dl>
         </Panel>
 
-        <Panel title="Persetujuan">
-          <dl className="space-y-2" data-testid="approval-summary">
-            <Row label="Menunggu persetujuan" value={String(project.awaiting_approval_count)} />
-            <Row
-              label="Perlu revisi"
-              value={String(changesRequested)}
-              tone={changesRequested > 0 ? "danger" : undefined}
-            />
-            <Row
-              label="Disetujui"
-              value={`${project.milestone_done_count} dari ${project.milestone_count}`}
-            />
-          </dl>
-        </Panel>
+        {isInternal ? (
+          <Panel title="Milestone">
+            <dl className="space-y-2" data-testid="milestone-summary">
+              <Row
+                label="Selesai"
+                value={`${project.milestone_done_count} dari ${project.milestone_count}`}
+              />
+            </dl>
+          </Panel>
+        ) : (
+          <Panel title="Persetujuan">
+            <dl className="space-y-2" data-testid="approval-summary">
+              <Row label="Menunggu persetujuan" value={String(project.awaiting_approval_count)} />
+              <Row
+                label="Perlu revisi"
+                value={String(changesRequested)}
+                tone={changesRequested > 0 ? "danger" : undefined}
+              />
+              <Row
+                label="Disetujui"
+                value={`${project.milestone_done_count} dari ${project.milestone_count}`}
+              />
+            </dl>
+          </Panel>
+        )}
       </div>
 
-      <ClientAccessPanel projectId={project.id} />
+      {!isInternal && <ClientAccessPanel projectId={project.id} />}
 
       {project.description && (
         <Panel title="Deskripsi">

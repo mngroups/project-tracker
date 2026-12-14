@@ -8,6 +8,9 @@ export const ACTIVITY_TYPES = [
   "milestone_submitted",
   "milestone_approved",
   "milestone_changes_requested",
+  // Internal projects: the team finishes or reopens a milestone without approval.
+  "milestone_completed",
+  "milestone_reopened",
   "file_uploaded",
   "note_posted",
   "project_status_changed",

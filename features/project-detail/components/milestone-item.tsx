@@ -19,6 +19,10 @@ export const MILESTONE_STATUS_LABEL: Record<Milestone["status"], string> = {
   changes_requested: "Perlu revisi",
 };
 
+/** On an internal project a finished milestone was completed by the team, not approved. */
+export const milestoneStatusLabel = (status: Milestone["status"], internal = false) =>
+  internal && status === "approved" ? "Selesai" : MILESTONE_STATUS_LABEL[status];
+
 export const MILESTONE_STATUS_TONE: Record<Milestone["status"], StatusTone> = {
   pending: "default",
   in_progress: "info",
@@ -73,6 +77,8 @@ type MilestoneItemProps = {
   uat?: ReactNode;
   /** Trailing controls for one task row. */
   renderTaskActions?: (task: Task) => ReactNode;
+  /** The milestone belongs to an internal project ("Selesai" instead of "Disetujui"). */
+  internal?: boolean;
 };
 
 /** One node of the vertical milestone timeline (rail on the left at every width). */
@@ -83,6 +89,7 @@ export function MilestoneItem({
   onToggleTask,
   uat,
   renderTaskActions,
+  internal = false,
 }: MilestoneItemProps) {
   const tasks = [...milestone.tasks].sort((a, b) => a.position - b.position);
   return (
@@ -101,7 +108,7 @@ export function MilestoneItem({
             <span className="block text-base font-semibold break-words">{milestone.title}</span>
             <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <StatusLabel tone={MILESTONE_STATUS_TONE[milestone.status]}>
-                {MILESTONE_STATUS_LABEL[milestone.status]}
+                {milestoneStatusLabel(milestone.status, internal)}
               </StatusLabel>
               {milestone.due_date && <span>Tenggat {formatProjectDate(milestone.due_date)}</span>}
             </span>

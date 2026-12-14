@@ -1,5 +1,5 @@
 import { PermissionsProvider } from "@mono/auth/react";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Milestone, Project, Task } from "@/features/projects/schema";
@@ -64,6 +64,7 @@ const milestone = (over: Partial<Milestone> = {}): Milestone => ({
 const base: Project = {
   id: "p1",
   code: "PRJ-1",
+  kind: "client" as const,
   name: "Portal",
   description: "Portal untuk klien",
   status: "in_progress",
@@ -125,6 +126,21 @@ describe("OverviewTab", () => {
         order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
     }
+  });
+
+  it("internal overview shows Selesai instead of approvals and no client access", async () => {
+    renderWithProviders(
+      <PermissionsProvider permissions={["project:view", "project:manage"]}>
+        <OverviewTab project={{ ...base, kind: "internal" }} />
+      </PermissionsProvider>
+    );
+    expect(await screen.findByText("Jadwal")).toBeInTheDocument();
+    expect(screen.queryByText("Persetujuan")).toBeNull();
+    expect(screen.queryByText("Menunggu persetujuan")).toBeNull();
+    expect(screen.getByTestId("milestone-summary")).toHaveTextContent("Selesai");
+    expect(screen.queryByText("Akses klien")).toBeNull();
+    await waitFor(() => expect(screen.getAllByText(/milestone selesai/)).toHaveLength(2));
+    expect(screen.queryByText(/milestone disetujui/)).toBeNull();
   });
 
   it("shows progress with delta and the 7-day counts", async () => {
