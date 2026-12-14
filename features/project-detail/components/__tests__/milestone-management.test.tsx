@@ -65,6 +65,7 @@ const milestone = (over: Record<string, unknown> = {}) => ({
 const makeProject = (milestones: unknown[]) => ({
   id: "p1",
   code: "PRJ-1",
+  kind: "client" as const,
   name: "Portal",
   description: "",
   status: "in_progress",

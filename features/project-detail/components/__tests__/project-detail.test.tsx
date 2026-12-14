@@ -94,6 +94,7 @@ const milestone = (over: Record<string, unknown> = {}) => ({
 const project = {
   id: "p1",
   code: "PRJ-1",
+  kind: "client" as const,
   name: "Portal Klien dengan Nama yang Sangat Panjang Sekali",
   description: "Portal untuk klien",
   status: "in_progress",
