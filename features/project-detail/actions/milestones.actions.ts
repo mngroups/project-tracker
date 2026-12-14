@@ -62,6 +62,22 @@ export async function submitMilestoneAction(
   );
 }
 
+/** Internal projects only: finish a milestone without approval. */
+export async function completeMilestoneAction(
+  projectId: string,
+  milestoneId: string
+): Promise<Milestone> {
+  return send(`/v1/projects/${projectId}/milestones/${milestoneId}/complete`, "POST");
+}
+
+/** Internal projects only: take a finished milestone back to in progress. */
+export async function reopenMilestoneAction(
+  projectId: string,
+  milestoneId: string
+): Promise<Milestone> {
+  return send(`/v1/projects/${projectId}/milestones/${milestoneId}/reopen`, "POST");
+}
+
 export async function approveMilestoneAction(
   projectId: string,
   milestoneId: string,

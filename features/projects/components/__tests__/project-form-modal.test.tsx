@@ -48,6 +48,7 @@ const { ProjectFormModal } = await import("../project-form-modal");
 const project = {
   id: "p1",
   code: "PRJ-1",
+  kind: "client" as const,
   name: "Alpha",
   description: "Deskripsi",
   status: "on_hold",

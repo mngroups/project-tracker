@@ -64,6 +64,7 @@ const milestone = (over: Partial<Milestone> = {}): Milestone => ({
 const base: Project = {
   id: "p1",
   code: "PRJ-1",
+  kind: "client" as const,
   name: "Portal",
   description: "Portal untuk klien",
   status: "in_progress",

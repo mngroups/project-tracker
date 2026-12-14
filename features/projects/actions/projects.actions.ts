@@ -18,6 +18,13 @@ import {
   projectTemplatesResponseSchema,
 } from "../schema";
 
+/** Omitted (undefined) leaves a field untouched; blank clears it (null). */
+const optional = (v: string | undefined) => (v === undefined ? undefined : v.trim() || null);
+
+/** An internal project has no client contact or staging: never send them (the API refuses). */
+const clientOnly = (values: ProjectFormValues, field: string | undefined) =>
+  values.kind === "internal" ? undefined : field;
+
 const toBody = (values: ProjectFormValues) =>
   JSON.stringify({
     ...values,
@@ -25,11 +32,10 @@ const toBody = (values: ProjectFormValues) =>
     target_date: values.target_date || null,
     // Omitted (undefined) leaves the PM untouched; "" clears it.
     pm_name: values.pm_name === undefined ? undefined : values.pm_name.trim() || null,
-    pm_email: values.pm_email === undefined ? undefined : values.pm_email.trim() || null,
-    pm_phone: values.pm_phone === undefined ? undefined : values.pm_phone.trim() || null,
-    staging_url: values.staging_url === undefined ? undefined : values.staging_url.trim() || null,
-    staging_version:
-      values.staging_version === undefined ? undefined : values.staging_version.trim() || null,
+    pm_email: optional(clientOnly(values, values.pm_email)),
+    pm_phone: optional(clientOnly(values, values.pm_phone)),
+    staging_url: optional(clientOnly(values, values.staging_url)),
+    staging_version: optional(clientOnly(values, values.staging_version)),
     template_id:
       values.template_id && values.template_id !== NO_TEMPLATE ? values.template_id : undefined,
   });

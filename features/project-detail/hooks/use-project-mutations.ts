@@ -9,8 +9,10 @@ import { toast } from "@/lib/toast";
 
 import {
   approveMilestoneAction,
+  completeMilestoneAction,
   createMilestoneAction,
   deleteMilestoneAction,
+  reopenMilestoneAction,
   reorderMilestonesAction,
   requestMilestoneChangesAction,
   submitMilestoneAction,
@@ -80,6 +82,20 @@ export const useSubmitMilestone = (projectId: string) =>
     projectId,
     (id: string) => submitMilestoneAction(projectId, id),
     "Milestone diajukan untuk persetujuan"
+  );
+
+export const useCompleteMilestone = (projectId: string) =>
+  useProjectMutation(
+    projectId,
+    (id: string) => completeMilestoneAction(projectId, id),
+    "Milestone ditandai selesai"
+  );
+
+export const useReopenMilestone = (projectId: string) =>
+  useProjectMutation(
+    projectId,
+    (id: string) => reopenMilestoneAction(projectId, id),
+    "Milestone dibuka lagi"
   );
 
 export const useApproveMilestone = (projectId: string) =>
