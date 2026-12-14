@@ -11,6 +11,7 @@ import {
   PROJECT_STATUS_LABEL,
   type ProjectListItem,
 } from "../schema";
+import { KindBadge } from "./kind-badge";
 
 /** Phone card for the project list: ring, name and badges up top, target and the detail button below. */
 export function ProjectMobileCard({ project: p }: { project: ProjectListItem }) {
@@ -24,6 +25,7 @@ export function ProjectMobileCard({ project: p }: { project: ProjectListItem }) 
             <p className="min-w-0 text-base leading-snug font-semibold break-words">{p.name}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            <KindBadge kind={p.kind} />
             <StatusLabel tone={HEALTH_TONE[p.health]}>{PROJECT_HEALTH_LABEL[p.health]}</StatusLabel>
             <StatusLabel tone="default">{PROJECT_STATUS_LABEL[p.status]}</StatusLabel>
             {p.is_overdue && <StatusLabel tone="danger">Terlambat</StatusLabel>}

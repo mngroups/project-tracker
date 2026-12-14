@@ -28,6 +28,8 @@ import {
   NO_TEMPLATE,
   PROJECT_HEALTH_LABEL,
   PROJECT_HEALTHS,
+  PROJECT_KIND_LABEL,
+  PROJECT_KINDS,
   PROJECT_STATUS_LABEL,
   PROJECT_STATUSES,
   type Project,
@@ -38,6 +40,7 @@ import {
 
 const EMPTY: ProjectFormValues = {
   name: "",
+  kind: "client",
   description: "",
   status: "planning",
   health: "on_track",
@@ -55,6 +58,9 @@ const STATUS_OPTIONS = PROJECT_STATUSES.map((value) => ({
   label: PROJECT_STATUS_LABEL[value],
   value,
 }));
+const KIND_OPTIONS = PROJECT_KINDS.map((value) => ({ label: PROJECT_KIND_LABEL[value], value }));
+/** Hidden on an internal project; cleared when the kind switches to internal. */
+const CLIENT_FIELDS = ["pm_email", "pm_phone", "staging_url", "staging_version"] as const;
 const HEALTH_OPTIONS = PROJECT_HEALTHS.map((value) => ({
   label: PROJECT_HEALTH_LABEL[value],
   value,
@@ -65,6 +71,7 @@ const CREATE_SCHEMES: readonly SetupScheme[] = ["dp_terms", "lump_sum", "retaine
 
 const toValues = (project: Project): ProjectFormValues => ({
   name: project.name,
+  kind: project.kind,
   description: project.description,
   status: project.status,
   health: project.health,
@@ -123,7 +130,8 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
   const billingForm = useBillingSetupForm();
   const setupBilling = useBillingSetup();
   const [withBilling, setWithBilling] = useState(false);
-  const billingOn = mode === "create" && withBilling;
+  const isInternal = form.watch("kind") === "internal";
+  const billingOn = mode === "create" && withBilling && !isInternal;
 
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -186,42 +194,62 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
       <Form {...form}>
         <form onSubmit={submit} className="space-y-4">
           <ProjectCode project={project} />
+          <FloatingSelect
+            control={form.control}
+            name="kind"
+            label="Jenis project"
+            options={KIND_OPTIONS}
+            onOptionSelect={({ value }) => {
+              if (value !== "internal") return;
+              for (const field of CLIENT_FIELDS) {
+                form.setValue(field, "", { shouldDirty: true, shouldValidate: true });
+              }
+            }}
+          />
           <FloatingInput control={form.control} name="name" label="Nama" />
-          <FloatingInput control={form.control} name="pm_name" label="Project Manager" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FloatingInput
-              control={form.control}
-              name="pm_email"
-              label="Email PM"
-              type="email"
-              placeholder="contoh: rina@perusahaan.id"
-            />
-            <FloatingInput
-              control={form.control}
-              name="pm_phone"
-              label="WhatsApp PM"
-              inputMode="tel"
-              placeholder="contoh: 0812 3456 7890"
-            />
-          </div>
-          <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
-          <section className="space-y-3" aria-labelledby="project-staging">
-            <h3 id="project-staging" className="text-sm font-semibold">
-              Lingkungan uji
-            </h3>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="md:col-span-2">
-                <FloatingInput
-                  control={form.control}
-                  name="staging_url"
-                  label="URL staging"
-                  placeholder="contoh: https://staging.perusahaan.id"
-                  inputMode="url"
-                />
-              </div>
-              <FloatingInput control={form.control} name="staging_version" label="Versi" />
+          <FloatingInput
+            control={form.control}
+            name="pm_name"
+            label={isInternal ? "Penanggung jawab" : "Project Manager"}
+          />
+          {!isInternal && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <FloatingInput
+                control={form.control}
+                name="pm_email"
+                label="Email PM"
+                type="email"
+                placeholder="contoh: rina@perusahaan.id"
+              />
+              <FloatingInput
+                control={form.control}
+                name="pm_phone"
+                label="WhatsApp PM"
+                inputMode="tel"
+                placeholder="contoh: 0812 3456 7890"
+              />
             </div>
-          </section>
+          )}
+          <FloatingTextarea control={form.control} name="description" label="Deskripsi" />
+          {!isInternal && (
+            <section className="space-y-3" aria-labelledby="project-staging">
+              <h3 id="project-staging" className="text-sm font-semibold">
+                Lingkungan uji
+              </h3>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="md:col-span-2">
+                  <FloatingInput
+                    control={form.control}
+                    name="staging_url"
+                    label="URL staging"
+                    placeholder="contoh: https://staging.perusahaan.id"
+                    inputMode="url"
+                  />
+                </div>
+                <FloatingInput control={form.control} name="staging_version" label="Versi" />
+              </div>
+            </section>
+          )}
           {mode === "create" && (
             <div className="space-y-2">
               <FloatingSelect
@@ -267,7 +295,7 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
               testId="project-target-date"
             />
           </div>
-          {mode === "create" && (
+          {mode === "create" && !isInternal && (
             <section className="space-y-3 rounded-xl border p-3">
               <Button
                 type="button"

@@ -149,6 +149,40 @@ describe("ProjectsPage", () => {
     expect(await screen.findByText("PRJ-1")).toBeInTheDocument();
   });
 
+  it("list shows an Internal badge on internal rows", async () => {
+    listProjectsAction.mockResolvedValue({
+      items: [item, { ...item, id: "p2", code: "PRJ-2", name: "Ops", kind: "internal" }],
+      total: 2,
+    });
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    const rows = table.getAllByRole("row");
+    expect(within(rows[2] as HTMLElement).getByText("Internal")).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).queryByText("Internal")).not.toBeInTheDocument();
+  });
+
+  it("mobile card shows the Internal badge", async () => {
+    mobile = true;
+    listProjectsAction.mockResolvedValue({ items: [{ ...item, kind: "internal" }], total: 1 });
+    renderPage();
+    expect(await screen.findByText("Internal")).toBeInTheDocument();
+  });
+
+  it("kind filter sends kind=internal", async () => {
+    renderPage();
+    await screen.findByText("PRJ-1");
+    await userEvent.click(screen.getByRole("combobox", { name: /jenis/i }));
+    await userEvent.click(await screen.findByRole("option", { name: "Internal" }));
+    await waitFor(() => expect(window.location.search).toContain("kind=internal"));
+    await waitFor(() =>
+      expect(listProjectsAction).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 10,
+        kind: "internal",
+      })
+    );
+  });
+
   it("reads filters from the URL", async () => {
     window.history.replaceState(null, "", "/?health=off_track&status=on_hold&page=2&search=abc");
     renderPage();

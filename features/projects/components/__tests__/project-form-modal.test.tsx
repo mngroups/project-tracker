@@ -88,6 +88,7 @@ describe("ProjectFormModal (create)", () => {
     await waitFor(() =>
       expect(createProjectAction).toHaveBeenCalledWith({
         name: "Beta",
+        kind: "client",
         description: "",
         status: "planning",
         health: "on_track",
@@ -177,6 +178,41 @@ describe("ProjectFormModal (create)", () => {
     // Closing the section skips billing again.
     await user.click(screen.getByRole("button", { name: "Pembayaran (opsional)" }));
     await waitFor(() => expect(save).toBeEnabled());
+  });
+
+  it("shows Jenis project with Klien selected by default", async () => {
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    expect(await screen.findByRole("combobox", { name: /jenis project/i })).toHaveTextContent(
+      "Klien"
+    );
+    expect(screen.getByLabelText("Email PM")).toBeInTheDocument();
+  });
+
+  it("internal hides PM contact, staging and billing and relabels PM as Penanggung jawab", async () => {
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    await userEvent.click(await screen.findByRole("combobox", { name: /jenis project/i }));
+    await userEvent.click(await screen.findByRole("option", { name: "Internal" }));
+    expect(await screen.findByLabelText("Penanggung jawab")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Project Manager")).toBeNull();
+    expect(screen.queryByLabelText("Email PM")).toBeNull();
+    expect(screen.queryByLabelText("WhatsApp PM")).toBeNull();
+    expect(screen.queryByLabelText("URL staging")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pembayaran (opsional)" })).toBeNull();
+  });
+
+  it("internal form omits client fields from payload", async () => {
+    createProjectAction.mockResolvedValue({ id: "1" });
+    renderWithProviders(<ProjectFormModal mode="create" />);
+    await userEvent.type(await screen.findByLabelText("Nama"), "Ops");
+    await userEvent.type(screen.getByLabelText("Email PM"), "rina@flowkind.id");
+    await userEvent.click(screen.getByRole("combobox", { name: /jenis project/i }));
+    await userEvent.click(await screen.findByRole("option", { name: "Internal" }));
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(createProjectAction).toHaveBeenCalled());
+    const sent = createProjectAction.mock.calls[0]?.[0];
+    expect(sent).toMatchObject({ kind: "internal", pm_email: "", staging_url: "" });
   });
 
   it("creates from a template and previews its milestones", async () => {
@@ -282,6 +318,7 @@ describe("ProjectFormModal (edit)", () => {
     await waitFor(() =>
       expect(updateProjectAction).toHaveBeenCalledWith("p1", {
         name: "Alpha 2",
+        kind: "client",
         description: "Deskripsi",
         status: "on_hold",
         health: "at_risk",
@@ -294,6 +331,20 @@ describe("ProjectFormModal (edit)", () => {
         staging_version: "",
       })
     );
+  });
+
+  it("edit shows the BE refusal message when the kind switch is refused", async () => {
+    const refusal =
+      "Project ini masih memakai fitur klien (anggota klien, pembayaran, UAT, intake, atau milestone yang menunggu persetujuan), jadi tidak bisa diubah menjadi internal";
+    updateProjectAction.mockRejectedValue(new Error(refusal));
+    renderWithProviders(<ProjectFormModal mode="edit" project={project} />);
+    await userEvent.click(await screen.findByRole("combobox", { name: /jenis project/i }));
+    await userEvent.click(await screen.findByRole("option", { name: "Internal" }));
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(refusal));
+    expect(window.location.search).toContain("modal=project-form");
   });
 
   it("keeps in-progress edits when the project is refetched", async () => {
