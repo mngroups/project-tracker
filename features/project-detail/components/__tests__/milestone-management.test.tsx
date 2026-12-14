@@ -15,6 +15,8 @@ const milestoneActions = {
   deleteMilestoneAction: vi.fn(),
   reorderMilestonesAction: vi.fn(),
   submitMilestoneAction: vi.fn(),
+  completeMilestoneAction: vi.fn(),
+  reopenMilestoneAction: vi.fn(),
   approveMilestoneAction: vi.fn(),
   requestMilestoneChangesAction: vi.fn(),
 };
@@ -295,5 +297,60 @@ describe("task form", () => {
     renderPage(["project:view", "project:manage"]);
     const modal2 = await openTaskForm(user);
     expect(within(modal2).queryByText("Internal")).not.toBeInTheDocument();
+  });
+});
+
+describe("internal project milestones", () => {
+  const internal = () => ({
+    ...makeProject([
+      milestone({ id: "m1", title: "Desain", position: 1, status: "in_progress" }),
+      milestone({ id: "m2", title: "Bangun", position: 2, status: "approved" }),
+    ]),
+    kind: "internal" as const,
+  });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, "", "/?tab=milestone");
+    getProjectAction.mockResolvedValue(internal());
+  });
+
+  it("internal milestone menu offers Tandai selesai, not Ajukan persetujuan", async () => {
+    milestoneActions.completeMilestoneAction.mockResolvedValue(milestone({ status: "approved" }));
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user, "Desain");
+    expect(screen.queryByRole("menuitem", { name: "Ajukan persetujuan" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Siap UAT" })).toBeNull();
+    await user.click(await screen.findByRole("menuitem", { name: "Tandai selesai" }));
+    await waitFor(() =>
+      expect(milestoneActions.completeMilestoneAction).toHaveBeenCalledWith("p1", "m1")
+    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Milestone ditandai selesai"));
+  });
+
+  it("completed internal milestone shows Selesai and Buka lagi", async () => {
+    milestoneActions.reopenMilestoneAction.mockResolvedValue(milestone());
+    const user = userEvent.setup();
+    renderPage();
+    const item = (await screen.findAllByTestId("milestone-item")).find(
+      (el) => el.getAttribute("data-milestone-id") === "m2"
+    ) as HTMLElement;
+    expect(within(item).getByText("Selesai")).toBeInTheDocument();
+    expect(within(item).queryByText("Disetujui")).toBeNull();
+    await openMenu(user, "Bangun");
+    expect(screen.queryByRole("menuitem", { name: "Tandai selesai" })).toBeNull();
+    await user.click(await screen.findByRole("menuitem", { name: "Buka lagi" }));
+    await waitFor(() =>
+      expect(milestoneActions.reopenMilestoneAction).toHaveBeenCalledWith("p1", "m2")
+    );
+  });
+
+  it("client project still offers Ajukan persetujuan", async () => {
+    getProjectAction.mockResolvedValue(standard());
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user, "Desain");
+    expect(await screen.findByRole("menuitem", { name: "Ajukan persetujuan" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Tandai selesai" })).toBeNull();
   });
 });

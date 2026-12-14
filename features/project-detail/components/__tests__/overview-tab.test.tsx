@@ -128,6 +128,20 @@ describe("OverviewTab", () => {
     }
   });
 
+  it("internal overview shows Selesai instead of approvals and no client access", async () => {
+    renderWithProviders(
+      <PermissionsProvider permissions={["project:view", "project:manage"]}>
+        <OverviewTab project={{ ...base, kind: "internal" }} />
+      </PermissionsProvider>
+    );
+    expect(await screen.findByText("Jadwal")).toBeInTheDocument();
+    expect(screen.queryByText("Persetujuan")).toBeNull();
+    expect(screen.queryByText("Menunggu persetujuan")).toBeNull();
+    expect(screen.getByTestId("milestone-summary")).toHaveTextContent("Selesai");
+    expect(screen.queryByText("Akses klien")).toBeNull();
+    expect(screen.getByText(/milestone selesai/)).toBeInTheDocument();
+  });
+
   it("shows progress with delta and the 7-day counts", async () => {
     render(<OverviewTab project={base} />);
     expect(await screen.findByText(/\+12% dalam 7 hari/)).toBeInTheDocument();

@@ -174,6 +174,33 @@ describe("ProjectDetailPage", () => {
     expect(await screen.findByRole("tab", { name: "Pembayaran" })).toBeInTheDocument();
   });
 
+  it("internal project has no Pembayaran tab and ?tab=pembayaran falls back to Ringkasan", async () => {
+    window.history.replaceState(null, "", "/?tab=pembayaran");
+    getProjectAction.mockResolvedValue({ ...project, kind: "internal" });
+    renderPage(["project:view", "project:manage", "project.billing:manage"]);
+    expect(await screen.findByRole("tab", { name: "Ringkasan" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    expect(screen.queryByRole("tab", { name: "Pembayaran" })).not.toBeInTheDocument();
+    expect(getProjectBillingAction).not.toHaveBeenCalled();
+  });
+
+  it("internal header shows the Internal badge, Penanggung jawab and no PM contact", async () => {
+    getProjectAction.mockResolvedValue({
+      ...project,
+      kind: "internal",
+      pm_name: "Rina Novita",
+      pm_email: null,
+      pm_phone: null,
+    });
+    renderPage();
+    expect(await screen.findByText("Penanggung jawab")).toBeInTheDocument();
+    expect(screen.getByText("Internal")).toBeInTheDocument();
+    expect(screen.queryByText("Project Manager Anda")).toBeNull();
+    expect(screen.queryByTestId("contact-pm")).toBeNull();
+  });
+
   it("shows the skeleton while loading", () => {
     getProjectAction.mockReturnValue(new Promise(() => {}));
     renderPage();
