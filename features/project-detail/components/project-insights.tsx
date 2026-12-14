@@ -119,7 +119,8 @@ export function ProjectInsights({ project }: { project: Project }) {
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          {project.milestone_done_count} dari {project.milestone_count} milestone disetujui
+          {project.milestone_done_count} dari {project.milestone_count} milestone{" "}
+          {project.kind === "internal" ? "selesai" : "disetujui"}
         </p>
       </Card>
 

@@ -1,5 +1,5 @@
 import { PermissionsProvider } from "@mono/auth/react";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Milestone, Project, Task } from "@/features/projects/schema";
@@ -139,7 +139,8 @@ describe("OverviewTab", () => {
     expect(screen.queryByText("Menunggu persetujuan")).toBeNull();
     expect(screen.getByTestId("milestone-summary")).toHaveTextContent("Selesai");
     expect(screen.queryByText("Akses klien")).toBeNull();
-    expect(screen.getByText(/milestone selesai/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/milestone selesai/)).toHaveLength(2));
+    expect(screen.queryByText(/milestone disetujui/)).toBeNull();
   });
 
   it("shows progress with delta and the 7-day counts", async () => {

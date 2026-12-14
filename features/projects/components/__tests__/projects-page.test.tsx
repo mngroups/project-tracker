@@ -166,6 +166,7 @@ describe("ProjectsPage", () => {
     listProjectsAction.mockResolvedValue({ items: [{ ...item, kind: "internal" }], total: 1 });
     renderPage();
     expect(await screen.findByText("Internal")).toBeInTheDocument();
+    expect(screen.getByText("1/4 milestone selesai")).toBeInTheDocument();
   });
 
   it("kind filter sends kind=internal", async () => {
