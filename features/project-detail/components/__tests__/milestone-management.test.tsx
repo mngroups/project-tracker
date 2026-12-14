@@ -339,6 +339,8 @@ describe("internal project milestones", () => {
     expect(within(item).queryByText("Disetujui")).toBeNull();
     await openMenu(user, "Bangun");
     expect(screen.queryByRole("menuitem", { name: "Tandai selesai" })).toBeNull();
+    // Reopen first: the API refuses to delete a finished milestone.
+    expect(screen.queryByRole("menuitem", { name: "Hapus" })).toBeNull();
     await user.click(await screen.findByRole("menuitem", { name: "Buka lagi" }));
     await waitFor(() =>
       expect(milestoneActions.reopenMilestoneAction).toHaveBeenCalledWith("p1", "m2")

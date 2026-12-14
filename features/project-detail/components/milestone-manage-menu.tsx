@@ -133,14 +133,19 @@ export function MilestoneManageMenu({
               Buka lagi
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            className="min-h-10"
-            onSelect={() => openModal(CONFIRM_DELETE_MODAL, `milestone:${milestone.id}`)}
-          >
-            Hapus
-          </DropdownMenuItem>
+          {/* A finished internal milestone is reopened before it can be deleted. */}
+          {!canReopen && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                className="min-h-10"
+                onSelect={() => openModal(CONFIRM_DELETE_MODAL, `milestone:${milestone.id}`)}
+              >
+                Hapus
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </Can>

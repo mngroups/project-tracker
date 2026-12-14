@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { noteFormSchema } from "../schema";
+import { activityListResponseSchema, noteFormSchema } from "../schema";
 
 describe("noteFormSchema", () => {
   it("trims and requires a body", () => {
@@ -14,4 +14,37 @@ describe("noteFormSchema", () => {
       "Maksimal 1000 karakter"
     );
   });
+});
+
+describe("activityListResponseSchema", () => {
+  it.each(["milestone_completed", "milestone_reopened"])(
+    "accepts internal milestone type %s",
+    (type) => {
+      const res = activityListResponseSchema.safeParse({
+        success: true,
+        message: "ok",
+        code: 200,
+        data: {
+          items: [
+            {
+              id: "a1",
+              type,
+              actor_id: "u1",
+              actor_name: "Rina",
+              actor_role: "Tim",
+              created_at: "2026-12-14T02:00:00Z",
+              is_new: false,
+              milestone_id: "m1",
+              payload: { title: "Desain" },
+              count: 1,
+              children: [],
+            },
+          ],
+          total: 1,
+          last_seen_at: null,
+        },
+      });
+      expect(res.success).toBe(true);
+    }
+  );
 });
