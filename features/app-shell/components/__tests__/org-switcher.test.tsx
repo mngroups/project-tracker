@@ -10,7 +10,7 @@ const toastError = vi.fn();
 vi.mock("@/features/auth/actions/org.actions", () => ({ listOrgsAction, switchOrgAction }));
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError } }));
 
-const { OrgSwitcher } = await import("../org-switcher");
+const { AppLogo, AppMark, OrgSwitcher } = await import("../org-switcher");
 
 const ACTIVE = { id: "o1", name: "PT Maju Jaya" };
 const OTHER = { id: "o2", name: "CV Sinar Abadi" };
@@ -98,5 +98,24 @@ describe("OrgSwitcher", () => {
     expect(await screen.findAllByTestId("org-switcher-skeleton")).toHaveLength(2);
     fail(new Error("Gagal memuat organisasi"));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Gagal memuat organisasi"));
+  });
+});
+
+describe("brand artwork", () => {
+  it("names the logo once and ships both the original and the tinted version", () => {
+    const { container } = render(<AppLogo />);
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Project Tracker" })).toBeInTheDocument();
+    // The original shows until <html> carries a custom --primary; then the tinted one does.
+    const [original, detail] = container.querySelectorAll("img");
+    expect(original).toHaveClass("in-[[style*=--primary]]:hidden");
+    expect(detail?.parentElement).toHaveClass("hidden", "in-[[style*=--primary]]:block");
+    expect(screen.getByTestId("logo-tint")).toHaveClass("bg-primary");
+  });
+
+  it("tints the compact mark and keeps it decorative", () => {
+    render(<AppMark />);
+    expect(screen.getByTestId("mark-tint")).toHaveClass("bg-primary");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

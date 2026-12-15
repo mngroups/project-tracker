@@ -188,6 +188,7 @@ Each organization picks light or dark and one hero color in auth admin. `getPage
 
 - Use tokens (`bg-card`, `text-primary`, `text-primary-foreground`), never `text-white` on `bg-primary` or a fixed hex. Status colors need a `dark:` variant.
 - There is no per-user theme. Don't store one in the browser.
+- The sidebar logo follows the color too: `public/brand/{logo,mark}-tint.png` is a mask of the colored parts and `-detail.png` holds the greys and label. Regenerate both when `logo.png` or `mark.png` changes.
 
 ### Mobile — every UI change MUST be responsive
 
