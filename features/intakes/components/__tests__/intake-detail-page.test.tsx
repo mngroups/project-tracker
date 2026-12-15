@@ -245,6 +245,15 @@ describe("IntakeDetailPage", () => {
     });
   });
 
+  it("labels a website lead and names it after its contact", async () => {
+    getIntakeDetailAction.mockResolvedValue(
+      detail({ link_kind: "website", link_label: "", company_name: "", contact_name: "Sari" })
+    );
+    render(PM);
+    expect((await screen.findAllByText("Sari")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Website").length).toBeGreaterThan(0);
+  });
+
   describe("approve", () => {
     async function openApprove(over = {}) {
       getIntakeDetailAction.mockResolvedValue(detail(over));

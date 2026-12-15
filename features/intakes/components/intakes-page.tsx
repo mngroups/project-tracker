@@ -13,7 +13,7 @@ import {
   TableEmptyState,
   TableSkeleton,
 } from "@mono/ui";
-import { Eye, Link2, UserPlus } from "lucide-react";
+import { Eye, Globe, Link2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -25,12 +25,12 @@ import {
 } from "@/features/intake/schema";
 import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
-import { servicesLabel } from "../helpers/labels";
+import { intakeName, LINK_KIND_LABEL, servicesLabel } from "../helpers/labels";
 import { useIntakes } from "../hooks/use-intakes";
 import { INTAKE_TABS, INTAKE_TONE, type IntakeSummary } from "../schema";
 import { IntakeMobileCard } from "./intake-mobile-card";
 import { InviteLinkModal } from "./invite-link-modal";
-import { PublicLinkModal } from "./public-link-modal";
+import { OrgLinkModal } from "./org-link-modal";
 
 const DETAIL_LABEL = "Lihat detail";
 
@@ -56,6 +56,7 @@ export function IntakesPage() {
   const [status, setStatus] = useStatusTab();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [publicOpen, setPublicOpen] = useState(false);
+  const [websiteOpen, setWebsiteOpen] = useState(false);
   const { data, isLoading, isError, refetch } = useIntakes(status);
   const items = data?.items ?? [];
   const counts = data?.counts;
@@ -65,9 +66,7 @@ export function IntakesPage() {
       id: "company",
       header: "Perusahaan",
       minWidth: 180,
-      cell: (i) => (
-        <span className="min-w-0 font-medium break-words">{i.company_name || i.link_label}</span>
-      ),
+      cell: (i) => <span className="min-w-0 font-medium break-words">{intakeName(i)}</span>,
     },
     { id: "project", header: "Project", minWidth: 200, cell: (i) => i.project_title || "-" },
     {
@@ -85,7 +84,12 @@ export function IntakesPage() {
     {
       id: "date",
       header: "Masuk",
-      cell: (i) => formatProjectDay(i.submitted_at ?? i.created_at),
+      cell: (i) => (
+        <span className="flex flex-col">
+          <span>{formatProjectDay(i.submitted_at ?? i.created_at)}</span>
+          <span className="text-xs text-muted-foreground">{LINK_KIND_LABEL[i.link_kind]}</span>
+        </span>
+      ),
     },
     {
       id: "status",
@@ -100,10 +104,7 @@ export function IntakesPage() {
       horizontalAlign: "right",
       cell: (i) => (
         <Button asChild variant="outline" size="sm" className="min-h-10">
-          <Link
-            href={`/calon-project/${i.id}`}
-            aria-label={`${DETAIL_LABEL} ${i.company_name || i.link_label}`}
-          >
+          <Link href={`/calon-project/${i.id}`} aria-label={`${DETAIL_LABEL} ${intakeName(i)}`}>
             <Eye />
             {DETAIL_LABEL}
           </Link>
@@ -119,6 +120,13 @@ export function IntakesPage() {
       variant: "secondary" as const,
       onClick: () => setPublicOpen(true),
       testId: "intake-public-link",
+    },
+    {
+      label: "Link website",
+      icon: <Globe className="size-4" />,
+      variant: "secondary" as const,
+      onClick: () => setWebsiteOpen(true),
+      testId: "intake-website-link",
     },
     {
       label: "Buat link undangan",
@@ -199,7 +207,16 @@ export function IntakesPage() {
             Link publik
           </Button>
           <Button
+            variant="outline"
             className="min-h-11"
+            onClick={() => setWebsiteOpen(true)}
+            data-testid="intake-website-link"
+          >
+            <Globe />
+            Link website
+          </Button>
+          <Button
+            className="col-span-2 min-h-11"
             onClick={() => setInviteOpen(true)}
             data-testid="intake-invite-link"
           >
@@ -220,7 +237,8 @@ export function IntakesPage() {
       />
       {body}
       <InviteLinkModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
-      <PublicLinkModal open={publicOpen} onClose={() => setPublicOpen(false)} />
+      <OrgLinkModal kind="public" open={publicOpen} onClose={() => setPublicOpen(false)} />
+      <OrgLinkModal kind="website" open={websiteOpen} onClose={() => setWebsiteOpen(false)} />
     </div>
   );
 }
