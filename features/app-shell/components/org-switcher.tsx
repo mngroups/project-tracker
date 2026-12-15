@@ -38,31 +38,70 @@ export function OrgSwitcher({ org, orgCount }: { org: Org | null; orgCount: numb
   return <OrgMenu active={org} label={label} />;
 }
 
+/**
+ * The brand artwork. With a custom organization color, its colored parts are painted in that
+ * color through a mask, and the greys and label are drawn over them. Otherwise it is the original.
+ */
+function Artwork({
+  name,
+  width,
+  height,
+  className,
+}: {
+  name: "logo" | "mark";
+  width: number;
+  height: number;
+  className: string;
+}) {
+  const mask = `url(/brand/${name}-tint.png) center / 100% 100% no-repeat`;
+  return (
+    <>
+      <Image
+        src={`/brand/${name}.png`}
+        alt=""
+        width={width}
+        height={height}
+        className={cn("in-[[style*=--primary]]:hidden", className)}
+        priority
+      />
+      <span className="relative hidden in-[[style*=--primary]]:block">
+        <span
+          aria-hidden
+          data-testid={`${name}-tint`}
+          className="absolute inset-0 bg-primary"
+          style={{ mask, WebkitMask: mask }}
+        />
+        <Image
+          src={`/brand/${name}-detail.png`}
+          alt=""
+          width={width}
+          height={height}
+          className={cn("relative", className)}
+        />
+      </span>
+    </>
+  );
+}
+
 /** The full Project Tracker logo at the top of the sidebar. */
 export function AppLogo({ className }: { className?: string }) {
   return (
-    <Image
-      src="/brand/logo.png"
-      alt="Project Tracker"
-      width={1200}
-      height={323}
-      priority
-      className={cn("h-auto w-full max-w-[184px] object-contain", className)}
-    />
+    <span
+      role="img"
+      aria-label="Project Tracker"
+      className={cn("block w-full max-w-[184px]", className)}
+    >
+      <Artwork name="logo" width={1200} height={323} className="h-auto w-full" />
+    </span>
   );
 }
 
 /** The compact Project Tracker mark (collapsed sidebar, nested panels). */
 export function AppMark({ className }: { className?: string }) {
   return (
-    <Image
-      src="/brand/mark.png"
-      alt=""
-      width={32}
-      height={32}
-      className={cn("size-8 shrink-0 object-contain", className)}
-      priority
-    />
+    <span className={cn("block size-8 shrink-0", className)}>
+      <Artwork name="mark" width={32} height={32} className="size-full" />
+    </span>
   );
 }
 
