@@ -8,15 +8,18 @@ const getActiveOrg = vi.fn();
 vi.mock("@/lib/permissions/server", () => ({ getActiveOrg }));
 const fetchMock = vi.fn();
 
-const { getPageTheme } = await import("../org-theme");
+let getPageTheme: typeof import("../org-theme").getPageTheme;
 
 const DEFAULT = { dark: false, heroColor: null, tokens: {} };
 const respond = (body: unknown, status = 200) =>
   fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
 describe("getPageTheme", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    // The module remembers that auth was unreachable; start each test without that.
+    vi.resetModules();
+    ({ getPageTheme } = await import("../org-theme"));
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("AUTH_PORTAL_URL", "https://auth.test/");
     pathname.mockReturnValue("/projects");
@@ -48,6 +51,21 @@ describe("getPageTheme", () => {
   ])("falls back to the default on %s", async (_name, body) => {
     respond(body);
     expect(await getPageTheme()).toEqual(DEFAULT);
+  });
+
+  it("stops asking for 30 seconds after auth is unreachable, then recovers", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+      expect(await getPageTheme()).toEqual(DEFAULT);
+      respond({ mode: "dark", heroColor: null });
+      expect(await getPageTheme()).toEqual(DEFAULT);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(Date.now() + 30_000);
+      expect((await getPageTheme()).dark).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("falls back to the default when auth is missing, refuses or is unreachable", async () => {
