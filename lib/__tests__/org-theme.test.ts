@@ -1,5 +1,5 @@
 import { brandTokens } from "@mono/ui/brand";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const pathname = vi.fn();
@@ -17,7 +17,7 @@ const respond = (body: unknown, status = 200) =>
 describe("getPageTheme", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    // The module remembers that auth was unreachable; start each test without that.
+    // The module remembers themes; start each test without any.
     vi.resetModules();
     ({ getPageTheme } = await import("../org-theme"));
     vi.stubGlobal("fetch", fetchMock);
@@ -26,7 +26,7 @@ describe("getPageTheme", () => {
     getActiveOrg.mockResolvedValue({ org: { id: "o1", name: "PT A" }, orgCount: 1 });
   });
 
-  it("returns the active organization's mode and colours, cached and time-limited", async () => {
+  it("returns the active organization's mode and colours, time-limited", async () => {
     respond({ mode: "dark", heroColor: "#e11d48" });
     expect(await getPageTheme()).toEqual({
       dark: true,
@@ -34,7 +34,7 @@ describe("getPageTheme", () => {
       tokens: brandTokens("#e11d48", "dark"),
     });
     expect(fetchMock).toHaveBeenCalledWith("https://auth.test/branding/org-themes/o1", {
-      next: { revalidate: 300 },
+      cache: "no-store",
       signal: expect.any(AbortSignal),
     });
   });
@@ -53,19 +53,46 @@ describe("getPageTheme", () => {
     expect(await getPageTheme()).toEqual(DEFAULT);
   });
 
-  it("stops asking for 30 seconds after auth is unreachable, then recovers", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError"));
-      expect(await getPageTheme()).toEqual(DEFAULT);
+  describe("over time", () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"] }));
+    afterEach(() => void vi.useRealTimers());
+    const pass = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+    it("asks once per 30 seconds and then shows a change on the very first visit", async () => {
+      respond({ mode: "light", heroColor: null });
+      expect((await getPageTheme()).dark).toBe(false);
       respond({ mode: "dark", heroColor: null });
-      expect(await getPageTheme()).toEqual(DEFAULT);
+      pass(29_000);
+      expect((await getPageTheme()).dark).toBe(false);
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      vi.setSystemTime(Date.now() + 30_000);
+      pass(1_000);
       expect((await getPageTheme()).dark).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
+    });
+
+    it("keeps organizations apart", async () => {
+      respond({ mode: "dark", heroColor: null });
+      expect((await getPageTheme()).dark).toBe(true);
+      getActiveOrg.mockResolvedValue({ org: { id: "o2", name: "PT B" }, orgCount: 1 });
+      respond({ mode: "light", heroColor: null });
+      expect((await getPageTheme()).dark).toBe(false);
+    });
+
+    it("keeps the last look while auth is down, waiting for it once per 30 seconds", async () => {
+      respond({ mode: "dark", heroColor: null });
+      await getPageTheme();
+      pass(30_000);
+      fetchMock.mockClear();
+      fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+      expect((await getPageTheme()).dark).toBe(true);
+      expect((await getPageTheme()).dark).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      pass(30_000);
+      respond({ message: "x" }, 503);
+      expect((await getPageTheme()).dark).toBe(true);
+      pass(30_000);
+      respond({ message: "x" }, 404);
+      expect((await getPageTheme()).dark).toBe(false);
+    });
   });
 
   it("falls back to the default when auth is missing, refuses or is unreachable", async () => {

@@ -184,7 +184,7 @@ One `use-<domain>.ts` per feature with a top-level `<DOMAIN>_KEY` const (see `fe
 
 ### Organization theme — every UI change MUST work in dark mode and with any color
 
-Each organization picks light or dark and one hero color in auth admin. `getPageTheme()` (`lib/org-theme.ts`) reads it from `GET {AUTH_PORTAL_URL}/branding/org-themes/:orgId` (5-minute cache, default on any failure); the root layout puts it on `<html>` and `ThemeSync` keeps it right across client navigations. `/login`, `/logout`, `/ajukan` and `/email/` always use the default.
+Each organization picks light or dark and one hero color in auth admin. `getPageTheme()` (`lib/org-theme.ts`) reads it from `GET {AUTH_PORTAL_URL}/branding/org-themes/:orgId` (kept for 30 seconds per server, default on failure); the root layout puts it on `<html>` and `ThemeSync` keeps it right across client navigations. `/login`, `/logout`, `/ajukan` and `/email/` always use the default.
 
 - Use tokens (`bg-card`, `text-primary`, `text-primary-foreground`), never `text-white` on `bg-primary` or a fixed hex. Status colors need a `dark:` variant.
 - There is no per-user theme. Don't store one in the browser.

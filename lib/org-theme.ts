@@ -12,15 +12,15 @@ import { getActiveOrg } from "./permissions/server";
 export type PageTheme = { dark: boolean; heroColor: string | null; tokens: Partial<BrandTokens> };
 
 const DEFAULT_THEME: PageTheme = { dark: false, heroColor: null, tokens: {} };
-const REVALIDATE_SECONDS = 300;
 const TIMEOUT_MS = 2_000;
-const RETRY_AFTER_MS = 30_000;
+const FRESH_MS = 30_000;
 
 /**
- * Next caches only good answers, so without this every page view would wait for the timeout
- * while auth hangs. Shared by all users on purpose: it says auth is unreachable, nothing more.
+ * Themes by organization, shared by all users of this server: they are public. Not Next's fetch
+ * cache, which answers the first visit after a change with the old theme. A failure is kept for
+ * the same 30 seconds, so pages don't each wait for the timeout while auth hangs.
  */
-let unreachableUntil = 0;
+const themes = new Map<string, { theme: PageTheme; freshUntil: number }>();
 
 /** Pages that belong to no organization, even when a signed-in user opens them. */
 const UNTHEMED = ["/login", "/logout", "/ajukan", "/email/"];
@@ -35,21 +35,27 @@ const orgThemeSchema = z.object({
 });
 
 async function fetchTheme(orgId: string): Promise<PageTheme> {
-  if (Date.now() < unreachableUntil) return DEFAULT_THEME;
   const res = await fetch(
     `${getAuthPortalUrl()}/branding/org-themes/${encodeURIComponent(orgId)}`,
-    { next: { revalidate: REVALIDATE_SECONDS }, signal: AbortSignal.timeout(TIMEOUT_MS) }
-  ).catch((error: unknown) => {
-    unreachableUntil = Date.now() + RETRY_AFTER_MS;
-    throw error;
-  });
-  if (!res.ok) return DEFAULT_THEME;
+    { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) }
+  );
+  if (res.status === 404) return DEFAULT_THEME;
+  if (!res.ok) throw new Error(`Theme request failed: ${res.status}`);
   const { mode, heroColor } = orgThemeSchema.parse(await res.json());
   return {
     dark: mode === "dark",
     heroColor,
     tokens: heroColor ? brandTokens(heroColor, mode) : {},
   };
+}
+
+async function themeOf(orgId: string): Promise<PageTheme> {
+  const known = themes.get(orgId);
+  if (known && Date.now() < known.freshUntil) return known.theme;
+  // While auth is down, the last look beats a sudden switch to the default.
+  const theme = await fetchTheme(orgId).catch(() => known?.theme ?? DEFAULT_THEME);
+  themes.set(orgId, { theme, freshUntil: Date.now() + FRESH_MS });
+  return theme;
 }
 
 /**
@@ -64,7 +70,7 @@ export const getPageTheme = cache(async (): Promise<PageTheme> => {
   if (!getAuthPortalUrl()) return DEFAULT_THEME;
   try {
     const { org } = await getActiveOrg();
-    return org ? await fetchTheme(org.id) : DEFAULT_THEME;
+    return org ? await themeOf(org.id) : DEFAULT_THEME;
   } catch {
     return DEFAULT_THEME;
   }
