@@ -17,7 +17,7 @@ import {
   listIntakesAction,
   rejectIntakeAction,
 } from "../actions/intakes.actions";
-import type { InviteFormValues } from "../schema";
+import type { InviteFormValues, OrgLinkKind } from "../schema";
 
 export const INTAKES_KEY = ["intakes"] as const;
 const NOTIFICATIONS_KEY = ["notifications"] as const;
@@ -56,10 +56,10 @@ export function useCreateInviteLink() {
   });
 }
 
-export function useRotatePublicLink() {
+export function useRotateOrgLink(kind: OrgLinkKind) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => unwrapServerAction(await createIntakeLinkAction({ kind: "public" })),
+    mutationFn: async () => unwrapServerAction(await createIntakeLinkAction({ kind })),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...INTAKES_KEY, "links"] }),
     onError: (error) => toast.error(getErrorMessage(error)),
   });

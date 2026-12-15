@@ -187,6 +187,7 @@ describe("IntakesPage", () => {
     it("shows the status, then rotates after confirming and shows the new URL once", async () => {
       listIntakeLinksAction.mockResolvedValue({
         public: { id: "l0", active: true, created_at: "2026-10-01T03:00:00Z" },
+        website: { id: null, active: false, created_at: null },
         invites: [],
       });
       createIntakeLinkAction.mockResolvedValue({
@@ -216,6 +217,7 @@ describe("IntakesPage", () => {
     it("creates the first link without a confirmation", async () => {
       listIntakeLinksAction.mockResolvedValue({
         public: { id: null, active: false, created_at: null },
+        website: { id: null, active: false, created_at: null },
         invites: [],
       });
       createIntakeLinkAction.mockResolvedValue({
@@ -233,5 +235,56 @@ describe("IntakesPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Buat link baru" }));
       expect(await screen.findByTestId("secret-link-formulir")).toHaveTextContent("/ajukan/first");
     });
+  });
+
+  describe("website link modal", () => {
+    const created = {
+      ok: true,
+      data: { id: "w2", kind: "website", token: "site-code", intake_id: null },
+    };
+    const publicOff = { id: null, active: false, created_at: null };
+
+    it("creates the code for the site and shows it once, not as a page to open", async () => {
+      listIntakeLinksAction.mockResolvedValue({
+        public: { id: "l0", active: true, created_at: "2026-10-01T03:00:00Z" },
+        website: { id: null, active: false, created_at: null },
+        invites: [],
+      });
+      createIntakeLinkAction.mockResolvedValue(created);
+      renderWithProviders(<IntakesPage />);
+      await userEvent.click(await screen.findByTestId("intake-website-link"));
+      expect(await screen.findByText("Belum ada link aktif")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Buat link website" }));
+      expect(createIntakeLinkAction).toHaveBeenCalledWith({ kind: "website" });
+      expect((await screen.findByTestId("secret-kode-link-website")).textContent).toBe("site-code");
+      expect(screen.queryByText("Kirim via WhatsApp")).not.toBeInTheDocument();
+    });
+
+    it("warns that the site's form stops before replacing it", async () => {
+      listIntakeLinksAction.mockResolvedValue({
+        public: publicOff,
+        website: { id: "w1", active: true, created_at: "2026-10-01T03:00:00Z" },
+        invites: [],
+      });
+      createIntakeLinkAction.mockResolvedValue(created);
+      renderWithProviders(<IntakesPage />);
+      await userEvent.click(await screen.findByTestId("intake-website-link"));
+      await userEvent.click(await screen.findByRole("button", { name: "Ganti link website" }));
+      expect(await screen.findByText(/Formulir di website berhenti/)).toBeInTheDocument();
+      expect(createIntakeLinkAction).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Ya, ganti link website" }));
+      expect(await screen.findByTestId("secret-kode-link-website")).toBeInTheDocument();
+    });
+  });
+
+  it.each([false, true])("names a website lead without a company (mobile: %s)", async (mobile) => {
+    isMobile.value = mobile;
+    listIntakesAction.mockResolvedValue({
+      items: [row({ company_name: "", link_label: "", link_kind: "website", services: [] })],
+      counts,
+    });
+    renderWithProviders(<IntakesPage />);
+    expect(await screen.findByRole("link", { name: "Lihat detail Rudi" })).toBeInTheDocument();
+    expect(screen.getByText(/(^|· )Website$/)).toBeInTheDocument();
   });
 });

@@ -82,6 +82,7 @@ export const HANDBOOK_SECTIONS: HandbookSection[] = [
         title: "Membagikan formulir",
         points: [
           "Link publik: satu link untuk siapa saja. Salin atau Kirim via WhatsApp. Membuat link baru membuat link lama tidak berlaku.",
+          "Link website: menghubungkan formulir di website perusahaan. Cukup dipasang sekali, dan tetap berlaku walau link publik diganti. Menggantinya menghentikan formulir website sampai kode baru dipasang.",
           "Buat link undangan: link khusus satu calon klien. Isi Label (wajib), dan bila ada Perusahaan, Nama kontak, Email kontak. Klien bisa menyimpan draf dan melampirkan file.",
         ],
         note: "Link undangan hanya ditampilkan sekali. Salin sebelum menutup jendela.",
