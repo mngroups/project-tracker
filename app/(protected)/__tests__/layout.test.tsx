@@ -15,6 +15,8 @@ const server = {
   getViewerId: vi.fn(),
 };
 vi.mock("@/lib/permissions/server", () => server);
+const getPageTheme = vi.fn();
+vi.mock("@/lib/org-theme", () => ({ getPageTheme }));
 vi.mock("@/features/auth/components/protected-page", () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -44,15 +46,37 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
   ),
 }));
 
-const { default: ProtectedLayout } = await import("../layout");
+const { default: ProtectedLayout, generateViewport } = await import("../layout");
 
 describe("protected layout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getPageTheme.mockResolvedValue({ dark: false, heroColor: null, tokens: {} });
     server.getPermissions.mockResolvedValue(["project:view"]);
     server.resolveLandingRoute.mockResolvedValue("/projects");
     server.getViewerId.mockResolvedValue("u1");
     server.getActiveOrg.mockResolvedValue({ org: { id: "o1", name: "PT A" }, orgCount: 2 });
+  });
+
+  it("colours the browser bar like the organization, the app's teal by default", async () => {
+    expect(await generateViewport()).toEqual({ themeColor: "#0097b2" });
+    getPageTheme.mockResolvedValue({ dark: true, heroColor: "#e11d48", tokens: {} });
+    expect(await generateViewport()).toEqual({ themeColor: "#e11d48" });
+  });
+
+  it("applies the theme after a navigation without a full load", async () => {
+    headersGet.mockReturnValue(null);
+    getPageTheme.mockResolvedValue({
+      dark: true,
+      heroColor: "#e11d48",
+      tokens: { "--primary": "#e11d48" },
+    });
+    const view = render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(document.documentElement).toHaveClass("dark");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#e11d48");
+    view.unmount();
+    expect(document.documentElement).not.toHaveClass("dark");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("");
   });
 
   it("hands the active org to the shell", async () => {
