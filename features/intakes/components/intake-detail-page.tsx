@@ -16,6 +16,7 @@ import type { Attachment } from "@/features/project-detail/schema";
 import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
 import { getIntakeFileUrlAction } from "../actions/intakes.actions";
+import { intakeName, LINK_KIND_LABEL } from "../helpers/labels";
 import { whatsappLink } from "../helpers/share";
 import { useIntakeDetail } from "../hooks/use-intakes";
 import { type ApproveResult, INTAKE_TONE, type IntakeDetail } from "../schema";
@@ -122,7 +123,7 @@ export function IntakeDetailPage({ id }: { id: string }) {
           </Button>
           <div className="min-w-0 space-y-2">
             <p className="font-mono text-xs font-semibold tracking-wider text-primary">
-              {i.company_name || i.link_label}
+              {intakeName(i)}
             </p>
             <h1 className="text-xl leading-tight font-bold tracking-tight break-words md:text-3xl">
               {i.project_title || "Belum ada judul project"}
@@ -137,7 +138,9 @@ export function IntakeDetailPage({ id }: { id: string }) {
                 </span>
               )}
               <StatusLabel tone="default">
-                {i.link_kind === "public" ? "Link publik" : `Undangan: ${i.link_label}`}
+                {i.link_kind === "invite"
+                  ? `${LINK_KIND_LABEL.invite}: ${i.link_label}`
+                  : LINK_KIND_LABEL[i.link_kind]}
               </StatusLabel>
             </div>
           </div>

@@ -24,6 +24,11 @@ export const INTAKE_TABS = [
   "rejected",
 ] as const satisfies readonly IntakeStatus[];
 
+export const linkKindSchema = z.enum(["public", "invite", "website"]);
+export type LinkKind = z.infer<typeof linkKindSchema>;
+/** Kinds an organization has one live link of. */
+export type OrgLinkKind = Exclude<LinkKind, "invite">;
+
 export const intakeSummarySchema = z.object({
   id: z.string(),
   status: intakeStatusSchema,
@@ -32,7 +37,7 @@ export const intakeSummarySchema = z.object({
   contact_email: z.string(),
   project_title: z.string(),
   services: z.array(z.string()),
-  link_kind: z.enum(["public", "invite"]),
+  link_kind: linkKindSchema,
   link_label: z.string(),
   files_count: z.number(),
   submitted_at: z.string().nullable(),
@@ -77,12 +82,15 @@ export const intakeDetailSchema = intakeSummarySchema.extend({
 export type IntakeDetail = z.infer<typeof intakeDetailSchema>;
 export const intakeDetailResponseSchema = apiEnvelope(intakeDetailSchema);
 
+const linkStatusSchema = z.object({
+  id: z.string().nullable(),
+  active: z.boolean(),
+  created_at: z.string().nullable(),
+});
+
 export const intakeLinksSchema = z.object({
-  public: z.object({
-    id: z.string().nullable(),
-    active: z.boolean(),
-    created_at: z.string().nullable(),
-  }),
+  public: linkStatusSchema,
+  website: linkStatusSchema,
   invites: z.array(
     z.object({
       id: z.string(),
@@ -102,7 +110,7 @@ export const intakeLinksResponseSchema = apiEnvelope(intakeLinksSchema);
 
 export const createdLinkSchema = z.object({
   id: z.string(),
-  kind: z.enum(["public", "invite"]),
+  kind: linkKindSchema,
   token: z.string(),
   intake_id: z.string().nullable(),
 });

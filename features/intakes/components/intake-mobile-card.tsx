@@ -5,6 +5,7 @@ import Link from "next/link";
 import { INTAKE_STATUS_LABEL } from "@/features/intake/schema";
 import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
+import { intakeName, LINK_KIND_LABEL } from "../helpers/labels";
 import { INTAKE_TONE, type IntakeSummary } from "../schema";
 
 /** Phone card for the Calon project list. */
@@ -14,7 +15,7 @@ export function IntakeMobileCard({ intake: i }: { intake: IntakeSummary }) {
       <div className="min-w-0 space-y-2 p-4">
         <div className="flex min-w-0 items-start justify-between gap-3">
           <p className="min-w-0 text-base leading-snug font-semibold break-words">
-            {i.company_name || i.link_label}
+            {intakeName(i)}
           </p>
           <StatusLabel tone={INTAKE_TONE[i.status]} className="shrink-0">
             {INTAKE_STATUS_LABEL[i.status]}
@@ -31,13 +32,12 @@ export function IntakeMobileCard({ intake: i }: { intake: IntakeSummary }) {
       <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-2.5">
         <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
           <CalendarDays className="size-4 shrink-0" aria-hidden />
-          <span className="truncate">{formatProjectDay(i.submitted_at ?? i.created_at)}</span>
+          <span className="truncate">
+            {formatProjectDay(i.submitted_at ?? i.created_at)} · {LINK_KIND_LABEL[i.link_kind]}
+          </span>
         </span>
         <Button asChild size="sm" variant="outline" className="min-h-9 shrink-0 bg-card">
-          <Link
-            href={`/calon-project/${i.id}`}
-            aria-label={`Lihat detail ${i.company_name || i.link_label}`}
-          >
+          <Link href={`/calon-project/${i.id}`} aria-label={`Lihat detail ${intakeName(i)}`}>
             <Eye />
             Lihat detail
           </Link>

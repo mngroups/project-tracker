@@ -72,9 +72,15 @@ describe("intakes actions", () => {
 
   it("lists links", async () => {
     apiClient.mockResolvedValue(
-      ok({ public: { id: null, active: false, created_at: null }, invites: [] })
+      ok({
+        public: { id: null, active: false, created_at: null },
+        website: { id: "w1", active: true, created_at: "2026-10-01T03:00:00Z" },
+        invites: [],
+      })
     );
-    expect((await listIntakeLinksAction()).public.active).toBe(false);
+    const links = await listIntakeLinksAction();
+    expect(links.public.active).toBe(false);
+    expect(links.website.active).toBe(true);
   });
 
   it("creates a public link and an invite without empty optional fields", async () => {

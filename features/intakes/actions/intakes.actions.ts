@@ -16,6 +16,7 @@ import {
   intakeDetailResponseSchema,
   intakeLinksResponseSchema,
   intakeListResponseSchema,
+  type OrgLinkKind,
 } from "../schema";
 
 export type ApproveBody = {
@@ -63,13 +64,13 @@ export async function listIntakeLinksAction(): Promise<IntakeLinks> {
   return res.data;
 }
 
-/** Creates (or rotates, for `public`) a link. The token is in this response only. */
+/** Creates (or replaces, for `public` and `website`) a link. The token is in this response only. */
 export async function createIntakeLinkAction(
-  body: { kind: "public" } | ({ kind: "invite" } & InviteFormValues)
+  body: { kind: OrgLinkKind } | ({ kind: "invite" } & InviteFormValues)
 ) {
   return wrapServerAction(async () => {
     const payload =
-      body.kind === "public"
+      body.kind !== "invite"
         ? body
         : {
             kind: "invite",
