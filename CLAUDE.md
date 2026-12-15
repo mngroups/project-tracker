@@ -31,8 +31,8 @@ app/
 │   └── projects/page.tsx    # Thin shell → features/projects
 ├── logout/                  # Confirmation page + POST /logout/confirm (revokes, clears cookies, central sign-out)
 ├── health/, version/
-├── layout.tsx               # Root layout: theme script, <Providers>
-├── providers.tsx            # ThemeProvider, QueryProvider, UiConfigProvider, Toaster
+├── layout.tsx               # Root layout: the org's theme on <html>, <Providers>
+├── providers.tsx            # QueryProvider, UiConfigProvider, Toaster
 └── page.tsx                 # "/" → first menu entry the user may open
 features/
 ├── app-shell/               # Sidebar shell, menu items, OrgSwitcher, RestrictedPage
@@ -182,6 +182,13 @@ One `use-<domain>.ts` per feature with a top-level `<DOMAIN>_KEY` const (see `fe
 | Collapse             | `Collapsible`                                                                                                                                                                                |
 | File upload          | `FileUploadDropzone` (`@mono/ui/file-upload`) + `useUploadQueue` (`@mono/hooks/upload`); presign/commit stay Server Actions. Guide: [docs/guides/file-upload.md](docs/guides/file-upload.md) |
 
+### Organization theme — every UI change MUST work in dark mode and with any color
+
+Each organization picks light or dark and one hero color in auth admin. `getPageTheme()` (`lib/org-theme.ts`) reads it from `GET {AUTH_PORTAL_URL}/branding/org-themes/:orgId` (5-minute cache, default on any failure); the root layout puts it on `<html>` and `ThemeSync` keeps it right across client navigations. `/login`, `/logout`, `/ajukan` and `/email/` always use the default.
+
+- Use tokens (`bg-card`, `text-primary`, `text-primary-foreground`), never `text-white` on `bg-primary` or a fixed hex. Status colors need a `dark:` variant.
+- There is no per-user theme. Don't store one in the browser.
+
 ### Mobile — every UI change MUST be responsive
 
 One breakpoint, `md` (768px). Prefer `max-md:`/`md:`; use `useIsMobile()` from `@mono/hooks` only when the tree differs. No horizontal scroll at 360px; fixed bottom UI pads with `var(--safe-bottom)`. Full guide: [docs/guides/mobile-responsive.md](docs/guides/mobile-responsive.md).
@@ -290,5 +297,5 @@ Before pushing: `pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
 2. **`"use server"` placement** — first statement, or the function runs client-side.
 3. **Don't fetch from the browser.** Server Action even for a simple GET.
 4. **Don't lift server data into Zustand.**
-5. **Calling a `"use client"` export from a Server Component fails at build** ("Attempted to call … from the server"). Keep server-side helpers in modules without the directive (e.g. `getThemeInitScript` lives in `@mono/hooks`' directive-free `theme-init-script` module, so `app/layout.tsx` can call it).
+5. **Calling a `"use client"` export from a Server Component fails at build** ("Attempted to call … from the server"). Keep server-side helpers in modules without the directive (e.g. `brandTokens` from `@mono/ui/brand`, which `lib/org-theme.ts` calls).
 6. **Never build class strings with `+`.** Use `cn()`.

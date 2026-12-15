@@ -44,7 +44,7 @@ export function HomePage({ userName }: { userName: string }) {
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-sky-400/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-sky-400/15 blur-3xl in-[[style*=--primary]]:hidden"
         />
         <div className="relative flex min-w-0 flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 space-y-2">
