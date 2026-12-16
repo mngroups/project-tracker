@@ -73,6 +73,18 @@ describe("describeActivity", () => {
       { type: "uat_completed", payload: { title: "Dev", result: "failed" } },
       "menyelesaikan UAT “Dev” dengan temuan",
     ],
+    [
+      { type: "invoice_issued", payload: { number: "INV/2026/001", total: 1500000 } },
+      "menerbitkan invoice INV/2026/001 senilai Rp 1.500.000",
+    ],
+    [
+      { type: "invoice_voided", payload: { number: "INV/2026/001" } },
+      "membatalkan invoice INV/2026/001",
+    ],
+    [
+      { type: "invoice_payment_recorded", payload: { number: "INV/2026/001", amount: 500000 } },
+      "mencatat pembayaran Rp 500.000 untuk invoice INV/2026/001",
+    ],
   ] as [Partial<ActivityItem>, string][])("%j", (over, expected) => {
     expect(describeActivity(make(over), "other")).toBe(expected);
   });
