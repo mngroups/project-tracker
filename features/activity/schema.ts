@@ -1,6 +1,7 @@
 import { apiEnvelope } from "@mono/auth";
 import { z } from "zod";
 
+/** Keep in step with the API's `ACTIVITY_TYPES`: one unknown type fails the whole list. */
 export const ACTIVITY_TYPES = [
   "task_completed",
   "task_reopened",
@@ -20,6 +21,9 @@ export const ACTIVITY_TYPES = [
   "uat_scheduled",
   "uat_scenario_failed",
   "uat_completed",
+  "invoice_issued",
+  "invoice_voided",
+  "invoice_payment_recorded",
 ] as const;
 export const activityTypeSchema = z.enum(ACTIVITY_TYPES);
 export type ActivityType = z.infer<typeof activityTypeSchema>;

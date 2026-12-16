@@ -1,3 +1,4 @@
+import { formatRupiah } from "@/features/billing/helpers/money";
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
 import {
   PROJECT_HEALTH_LABEL,
@@ -68,5 +69,11 @@ export function describeActivity(item: ActivityItem, _viewerId?: string | null):
       return p.result === "failed"
         ? `menyelesaikan UAT ${quoted(str(p.title))} dengan temuan`
         : `menyelesaikan UAT ${quoted(str(p.title))}`;
+    case "invoice_issued":
+      return `menerbitkan invoice ${str(p.number)} senilai ${formatRupiah(Number(p.total))}`;
+    case "invoice_voided":
+      return `membatalkan invoice ${str(p.number)}`;
+    case "invoice_payment_recorded":
+      return `mencatat pembayaran ${formatRupiah(Number(p.amount))} untuk invoice ${str(p.number)}`;
   }
 }

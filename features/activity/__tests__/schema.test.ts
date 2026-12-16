@@ -17,34 +17,37 @@ describe("noteFormSchema", () => {
 });
 
 describe("activityListResponseSchema", () => {
-  it.each(["milestone_completed", "milestone_reopened"])(
-    "accepts internal milestone type %s",
-    (type) => {
-      const res = activityListResponseSchema.safeParse({
-        success: true,
-        message: "ok",
-        code: 200,
-        data: {
-          items: [
-            {
-              id: "a1",
-              type,
-              actor_id: "u1",
-              actor_name: "Rina",
-              actor_role: "Tim",
-              created_at: "2026-12-14T02:00:00Z",
-              is_new: false,
-              milestone_id: "m1",
-              payload: { title: "Desain" },
-              count: 1,
-              children: [],
-            },
-          ],
-          total: 1,
-          last_seen_at: null,
-        },
-      });
-      expect(res.success).toBe(true);
-    }
-  );
+  it.each([
+    "milestone_completed",
+    "milestone_reopened",
+    "invoice_issued",
+    "invoice_voided",
+    "invoice_payment_recorded",
+  ])("accepts type %s", (type) => {
+    const res = activityListResponseSchema.safeParse({
+      success: true,
+      message: "ok",
+      code: 200,
+      data: {
+        items: [
+          {
+            id: "a1",
+            type,
+            actor_id: "u1",
+            actor_name: "Rina",
+            actor_role: "Tim",
+            created_at: "2026-12-14T02:00:00Z",
+            is_new: false,
+            milestone_id: "m1",
+            payload: { title: "Desain" },
+            count: 1,
+            children: [],
+          },
+        ],
+        total: 1,
+        last_seen_at: null,
+      },
+    });
+    expect(res.success).toBe(true);
+  });
 });
