@@ -150,14 +150,16 @@ export function BillingProfilePage() {
                 {bankPick === OTHER_BANK && (
                   <FloatingInput control={form.control} name="bank_name" label="Nama bank" />
                 )}
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
                 <FloatingInput
                   control={form.control}
                   name="bank_account"
                   label="Nomor rekening"
                   inputMode="numeric"
                 />
+                <FloatingInput control={form.control} name="bank_holder" label="Atas nama" />
               </div>
-              <FloatingInput control={form.control} name="bank_holder" label="Atas nama" />
             </section>
             <section className={SECTION} aria-labelledby="profile-invoice">
               <h2 id="profile-invoice" className={HEADING}>
