@@ -207,3 +207,10 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: vi.fn(),
   }),
 });
+
+/* ------------------------------------------------------------------
+ * Radix Select / DropdownMenu need these pointer and scroll APIs, which jsdom lacks.
+ * ------------------------------------------------------------------ */
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};

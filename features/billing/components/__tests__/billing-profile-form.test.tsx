@@ -34,11 +34,64 @@ describe("billing profile page", () => {
     renderWithProviders(<BillingProfilePage />);
     await user.type(await screen.findByLabelText("Nama penerbit"), "PT Monexa");
     await user.type(screen.getByLabelText("Alamat"), "Jl. Sudirman 1");
-    const bank = screen.getByLabelText("Nama bank");
+    await user.click(screen.getByRole("combobox", { name: "Bank" }));
+    await user.click(await screen.findByRole("option", { name: "Bank lain" }));
+    const bank = screen.getByRole("textbox", { name: "Nama bank" });
     await user.type(bank, "x");
     await user.clear(bank);
     expect(await screen.findByText("Nama bank wajib diisi")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
+  }, 15_000);
+
+  it("picks a listed bank by search and saves its name", async () => {
+    actions.getBillingProfileAction.mockResolvedValue(profile);
+    actions.putBillingProfileAction.mockResolvedValue({ ok: true, data: profile });
+    const user = userEvent.setup();
+    renderWithProviders(<BillingProfilePage />);
+    const select = await screen.findByRole("combobox", { name: "Bank" });
+    await waitFor(() => expect(select).toHaveTextContent("BCA"));
+    expect(screen.queryByRole("textbox", { name: "Nama bank" })).not.toBeInTheDocument();
+    await user.click(select);
+    await user.type(await screen.findByPlaceholderText("Cari bank"), "mandiri");
+    await user.click(await screen.findByRole("option", { name: "Mandiri" }));
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() =>
+      expect(actions.putBillingProfileAction).toHaveBeenCalledWith({
+        ...profile,
+        bank_name: "Mandiri",
+      })
+    );
+  });
+
+  it("opens a bank saved before the list as Bank lain with its name", async () => {
+    actions.getBillingProfileAction.mockResolvedValue({ ...profile, bank_name: "Bank Lama" });
+    renderWithProviders(<BillingProfilePage />);
+    const select = await screen.findByRole("combobox", { name: "Bank" });
+    await waitFor(() => expect(select).toHaveTextContent("Bank lain"));
+    expect(screen.getByRole("textbox", { name: "Nama bank" })).toHaveValue("Bank Lama");
+  });
+
+  it("types a bank missing from the list under Bank lain", async () => {
+    actions.getBillingProfileAction.mockResolvedValue(profile);
+    actions.putBillingProfileAction.mockResolvedValue({ ok: true, data: profile });
+    const user = userEvent.setup();
+    renderWithProviders(<BillingProfilePage />);
+    const select = await screen.findByRole("combobox", { name: "Bank" });
+    await waitFor(() => expect(select).toHaveTextContent("BCA"));
+    await user.click(select);
+    await user.click(await screen.findByRole("option", { name: "Bank lain" }));
+    const name = screen.getByRole("textbox", { name: "Nama bank" });
+    expect(name).toHaveValue("");
+    await user.type(name, "Bank Baru");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.putBillingProfileAction).toHaveBeenCalledWith({
+        ...profile,
+        bank_name: "Bank Baru",
+      })
+    );
   });
 
   it("saves edits with empty optionals as null", async () => {

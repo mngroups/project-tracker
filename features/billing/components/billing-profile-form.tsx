@@ -1,26 +1,40 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, FloatingInput, FloatingTextarea, Form, PageHeader, Skeleton } from "@mono/ui";
+import {
+  Button,
+  FloatingInput,
+  FloatingSelect,
+  FloatingTextarea,
+  Form,
+  PageHeader,
+  Skeleton,
+} from "@mono/ui";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { BANKS, bankChoice, OTHER_BANK } from "../banks";
 
 import { useBillingProfile, useSaveBillingProfile } from "../hooks/use-billing";
-import {
-  type BillingProfile,
-  type BillingProfileFormValues,
-  billingProfileFormSchema,
-} from "../schema";
+import { type BillingProfile, billingProfileFormSchema } from "../schema";
 
-const EMPTY: BillingProfileFormValues = {
+/** `bank_choice` is the list's pick (or "Bank lain"); only `bank_name` is saved. */
+const formSchema = billingProfileFormSchema.extend({ bank_choice: z.string() });
+type Values = z.infer<typeof formSchema>;
+
+const BANK_OPTIONS = [...BANKS, OTHER_BANK].map((b) => ({ value: b, label: b }));
+
+const EMPTY: Values = {
   issuer_name: "",
   issuer_address: "",
   issuer_npwp: "",
   issuer_phone: "",
   issuer_email: "",
   bank_name: "",
+  bank_choice: "",
   bank_account: "",
   bank_holder: "",
   invoice_prefix: "INV",
@@ -28,8 +42,9 @@ const EMPTY: BillingProfileFormValues = {
   footer_note: "",
 };
 
-const toValues = (p: BillingProfile): BillingProfileFormValues => ({
+const toValues = (p: BillingProfile): Values => ({
   ...p,
+  bank_choice: bankChoice(p.bank_name),
   issuer_npwp: p.issuer_npwp ?? "",
   issuer_phone: p.issuer_phone ?? "",
   issuer_email: p.issuer_email ?? "",
@@ -37,7 +52,7 @@ const toValues = (p: BillingProfile): BillingProfileFormValues => ({
 });
 
 const orNull = (s: string) => s.trim() || null;
-const toBody = (v: BillingProfileFormValues): BillingProfile => ({
+const toBody = (v: Values): BillingProfile => ({
   issuer_name: v.issuer_name.trim(),
   issuer_address: v.issuer_address.trim(),
   issuer_npwp: orNull(v.issuer_npwp),
@@ -58,8 +73,8 @@ const HEADING = "text-base font-semibold";
 export function BillingProfilePage() {
   const { data, isLoading } = useBillingProfile();
   const save = useSaveBillingProfile();
-  const form = useForm<BillingProfileFormValues>({
-    resolver: zodResolver(billingProfileFormSchema),
+  const form = useForm<Values>({
+    resolver: zodResolver(formSchema),
     mode: "onChange",
     defaultValues: EMPTY,
   });
@@ -73,6 +88,7 @@ export function BillingProfilePage() {
     })
   );
   const { isDirty, isValid } = form.formState;
+  const bankPick = form.watch("bank_choice");
 
   return (
     <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6">
@@ -116,7 +132,24 @@ export function BillingProfilePage() {
                 Rekening pembayaran
               </h2>
               <div className="grid gap-3 md:grid-cols-2">
-                <FloatingInput control={form.control} name="bank_name" label="Nama bank" />
+                <FloatingSelect
+                  control={form.control}
+                  name="bank_choice"
+                  label="Bank"
+                  searchable
+                  searchPlaceholder="Cari bank"
+                  options={BANK_OPTIONS}
+                  onOptionSelect={({ value }) =>
+                    // A listed bank is its own name; "Bank lain" starts a blank name to type.
+                    form.setValue("bank_name", value === OTHER_BANK ? "" : value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                />
+                {bankPick === OTHER_BANK && (
+                  <FloatingInput control={form.control} name="bank_name" label="Nama bank" />
+                )}
                 <FloatingInput
                   control={form.control}
                   name="bank_account"
