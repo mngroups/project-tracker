@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ViewerProvider } from "@/features/auth/components/viewer-provider";
 import { pickDate } from "@/test-utils/date-picker";
@@ -22,6 +22,20 @@ vi.mock("../../actions/leads.actions", () => ({
 }));
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/toast", () => ({ toast }));
+const createProjectAction = vi.fn();
+const listProjectTemplatesAction = vi.fn();
+vi.mock("@/features/projects/actions/projects.actions", () => ({
+  createProjectAction,
+  listProjectTemplatesAction,
+  updateProjectAction: vi.fn(),
+}));
+
+beforeAll(() => {
+  // Radix Select calls these; jsdom lacks them.
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+});
 
 const { LeadDetailPage } = await import("../lead-detail-page");
 
@@ -43,6 +57,7 @@ const lead = (over = {}) => ({
   lost_reason: null,
   project_id: null,
   project_code: null,
+  notes: "",
   created_at: "2026-12-01T00:00:00Z",
   activities: [
     {
@@ -52,6 +67,16 @@ const lead = (over = {}) => ({
       created_by: "u1",
       created_by_name: "Sari",
       created_at: "2026-12-01T00:00:00Z",
+      stage: "contacted",
+    },
+    {
+      id: "a3",
+      kind: "note",
+      body: "Minta brosur",
+      created_by: "u1",
+      created_by_name: "Sari",
+      created_at: "2026-11-30T00:00:00Z",
+      stage: "new",
     },
     {
       id: "a2",
@@ -60,6 +85,7 @@ const lead = (over = {}) => ({
       created_by: "system",
       created_by_name: "Sistem",
       created_at: "2026-12-01T00:00:00Z",
+      stage: null,
     },
   ],
   intakes: [
@@ -86,6 +112,9 @@ describe("LeadDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getLeadAction.mockResolvedValue(lead());
+    listProjectTemplatesAction.mockResolvedValue([
+      { id: "omza-mulai", name: "Omza Mulai", description: "", milestones: [] },
+    ]);
   });
 
   it("shows header, contact card with wa.me link, and linked intakes", async () => {
@@ -176,11 +205,10 @@ describe("LeadDetailPage", () => {
     render();
     await screen.findByRole("heading", { name: "Budi" });
     expect(screen.getByText("Sudah ditelepon")).toBeInTheDocument();
-    expect(screen.getByText("Formulir diisi")).toBeInTheDocument();
 
     const add = screen.getByRole("button", { name: "Tambah catatan" });
     expect(add).toBeDisabled();
-    await user.type(screen.getByLabelText("Catatan"), "Kirim penawaran");
+    await user.type(screen.getByLabelText("Catatan untuk tahap Dihubungi"), "Kirim penawaran");
     await pickDate(user, "note-follow-up", 15);
     await user.click(add);
     await waitFor(() =>
@@ -193,6 +221,7 @@ describe("LeadDetailPage", () => {
 
   it("sends a discovery link and shows the URL", async () => {
     const user = userEvent.setup();
+    getLeadAction.mockResolvedValue(lead({ platform: null }));
     inviteLeadAction.mockResolvedValue({
       ok: true,
       data: { url: "https://app.test/ajukan/tok123", token: "tok123" },
@@ -223,6 +252,104 @@ describe("LeadDetailPage", () => {
         expect.objectContaining({ email: "baru@toko.id", name: "Budi" })
       )
     );
+  });
+
+  it("filters notes by stage, defaulting to the active one", async () => {
+    const user = userEvent.setup();
+    render();
+    await screen.findByRole("heading", { name: "Budi" });
+    const filter = screen.getByRole("combobox", { name: "Tahap catatan" });
+    expect(filter).toHaveTextContent("Dihubungi");
+    expect(screen.getByText("Sudah ditelepon")).toBeInTheDocument();
+    expect(screen.queryByText("Minta brosur")).toBeNull();
+    expect(screen.queryByText("Formulir diisi")).toBeNull();
+
+    await user.click(filter);
+    await user.click(await screen.findByRole("option", { name: "Baru" }));
+    expect(screen.getByText("Minta brosur")).toBeInTheDocument();
+    expect(screen.queryByText("Sudah ditelepon")).toBeNull();
+
+    await user.click(screen.getByRole("combobox", { name: "Tahap catatan" }));
+    await user.click(await screen.findByRole("option", { name: "Semua tahap" }));
+    expect(screen.getByText("Minta brosur")).toBeInTheDocument();
+    expect(screen.getByText("Formulir diisi")).toBeInTheDocument();
+    const item = screen.getByText("Minta brosur").closest("li") as HTMLElement;
+    expect(within(item).getByText("Baru")).toBeInTheDocument();
+  });
+
+  it("follows the active stage when it changes", async () => {
+    const user = userEvent.setup();
+    updateLeadAction.mockResolvedValue({ ok: true, data: lead({ stage: "proposal" }) });
+    render();
+    await screen.findByRole("heading", { name: "Budi" });
+    await user.click(screen.getByRole("combobox", { name: "Tahap" }));
+    await user.click(await screen.findByRole("option", { name: "Penawaran" }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Tahap catatan" })).toHaveTextContent("Penawaran")
+    );
+  });
+
+  it("saves the general note only when changed", async () => {
+    const user = userEvent.setup();
+    getLeadAction.mockResolvedValue(lead({ notes: "Awal" }));
+    updateLeadAction.mockResolvedValue({ ok: true, data: lead({ notes: "Awal lagi" }) });
+    render();
+    const box = await screen.findByLabelText("Catatan umum");
+    expect(box).toHaveValue("Awal");
+    const save = screen.getByRole("button", { name: "Simpan catatan" });
+    expect(save).toBeDisabled();
+    await user.type(box, " lagi");
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() =>
+      expect(updateLeadAction).toHaveBeenCalledWith("l1", { notes: "Awal lagi" })
+    );
+  });
+
+  it("shows the Omza card instead of the discovery link and creates the project", async () => {
+    const user = userEvent.setup();
+    createProjectAction.mockResolvedValue({ id: "np", code: "PRJ-9" });
+    render();
+    await screen.findByRole("heading", { name: "Budi" });
+    expect(screen.queryByRole("button", { name: "Kirim link discovery" })).toBeNull();
+    expect(screen.getByText("Project Omza/Shopify")).toBeInTheDocument();
+    expect(screen.getByText(/tidak perlu formulir discovery/)).toBeInTheDocument();
+
+    // One button only: the card's, not a second one in the header.
+    const buttons = screen.getAllByRole("button", { name: "Buat project" });
+    expect(buttons).toHaveLength(1);
+    await user.click(buttons[0]);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Nama")).toHaveValue("Toko Budi");
+    const save = within(dialog).getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() =>
+      expect(createProjectAction).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Toko Budi", template_id: "omza-mulai" }),
+        "l1"
+      )
+    );
+    await waitFor(() => expect(getLeadAction).toHaveBeenCalledTimes(2));
+  });
+
+  it("offers Buat project for a lead without platform, hidden when there is a project or lost", async () => {
+    getLeadAction.mockResolvedValue(lead({ platform: null }));
+    const first = render();
+    expect(await screen.findByRole("button", { name: "Buat project" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kirim link discovery" })).toBeInTheDocument();
+    first.unmount();
+
+    getLeadAction.mockResolvedValue(lead({ stage: "lost" }));
+    const second = render();
+    await screen.findByRole("heading", { name: "Budi" });
+    expect(screen.queryByRole("button", { name: "Buat project" })).toBeNull();
+    second.unmount();
+
+    getLeadAction.mockResolvedValue(lead({ stage: "won", project_id: "p1", project_code: "P" }));
+    render();
+    await screen.findByRole("heading", { name: "Budi" });
+    expect(screen.queryByRole("button", { name: "Buat project" })).toBeNull();
   });
 
   it("shows an error state", async () => {

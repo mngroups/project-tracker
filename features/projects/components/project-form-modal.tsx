@@ -104,20 +104,29 @@ function ProjectCode({ project }: { project?: Project }) {
   );
 }
 
+/** The Calon client a project is created from: prefills the form and links back on save. */
+export type ProjectFormLead = {
+  id: string;
+  name: string;
+  business_name: string;
+  platform: "omza" | "shopify" | null;
+};
+
 type ProjectFormModalProps =
-  | { mode: "create"; project?: undefined }
-  | { mode: "edit"; project: Project };
+  | { mode: "create"; project?: undefined; lead?: ProjectFormLead }
+  | { mode: "edit"; project: Project; lead?: undefined };
 
 /**
  * Create / edit form. Open state lives in `?modal=project-form` (plus `&target=<id>`
  * when editing), so any component may open it with `useModalToggle("project-form")`.
  */
-export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
+export function ProjectFormModal({ mode, project, lead }: ProjectFormModalProps) {
   const [open, setOpen] = useModalToggle("project-form", project?.id ?? null);
-  const create = useCreateProject();
+  const create = useCreateProject(lead?.id);
   const update = useUpdateProject(project?.id ?? "");
   const mutation = mode === "edit" ? update : create;
-  const initial = project ? toValues(project) : EMPTY;
+  const createInitial = lead ? { ...EMPTY, name: lead.business_name || lead.name } : EMPTY;
+  const initial = project ? toValues(project) : createInitial;
 
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(projectFormSchema),
@@ -134,16 +143,20 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
   const billingOn = mode === "create" && withBilling && !isInternal;
 
   const wasOpen = useRef(false);
+  const templatePrefilled = useRef(false);
   useEffect(() => {
     if (open && !wasOpen.current) {
-      form.reset(project ? toValues(project) : EMPTY);
+      form.reset(project ? toValues(project) : createInitial);
       billingForm.reset(DEFAULT_SETUP);
       setWithBilling(false);
+      templatePrefilled.current = false;
     }
     wasOpen.current = open;
-  }, [open, form, billingForm, project]);
+  }, [open, form, billingForm, project, createInitial]);
   const { clearDraft } = useFormDraft(form, {
-    key: open ? `project-form:${mode === "edit" ? `edit:${project.id}` : "create"}` : null,
+    key: open
+      ? `project-form:${mode === "edit" ? `edit:${project.id}` : lead ? `create:lead:${lead.id}` : "create"}`
+      : null,
   });
 
   const close = () => {
@@ -174,6 +187,16 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
     { label: "Tanpa template", value: NO_TEMPLATE },
     ...(templates.data ?? []).map((t) => ({ label: t.name, value: t.id })),
   ];
+  // A lead on a commerce platform starts from that platform's entry template (omza-mulai, shopify-mulai).
+  const platform = lead?.platform;
+  useEffect(() => {
+    if (!open || !platform || templatePrefilled.current || !templates.data) return;
+    templatePrefilled.current = true;
+    const match =
+      templates.data.find((t) => t.id === `${platform}-mulai`) ??
+      templates.data.find((t) => t.id.startsWith(`${platform}-`));
+    if (match) form.setValue("template_id", match.id, { shouldValidate: true });
+  }, [open, platform, templates.data, form]);
   const templateId = form.watch("template_id");
   const picked = templates.data?.find((t) => t.id === templateId);
 
@@ -187,7 +210,7 @@ export function ProjectFormModal({ mode, project }: ProjectFormModalProps) {
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
-      confirmDisabled={!(isValid && isDirty) || (billingOn && !billingValid)}
+      confirmDisabled={!(isValid && (isDirty || lead)) || (billingOn && !billingValid)}
       loading={mutation.isPending || setupBilling.isPending}
       testId="project-form-modal"
     >

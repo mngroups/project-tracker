@@ -66,6 +66,51 @@ const project = {
   milestones: [],
 } satisfies Project;
 
+describe("ProjectFormModal (from a lead)", () => {
+  const OMZA_TEMPLATES = [
+    ...TEMPLATES,
+    { id: "omza-lanjut", name: "Omza Lanjut", description: "", milestones: [] },
+    { id: "omza-mulai", name: "Omza Mulai", description: "", milestones: [] },
+  ];
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, "", "/?modal=project-form");
+    listProjectTemplatesAction.mockResolvedValue(OMZA_TEMPLATES);
+  });
+
+  it("prefills name and template, sends the lead id", async () => {
+    createProjectAction.mockResolvedValue({ id: "np" });
+    const lead = { id: "l1", name: "Budi", business_name: "Toko Budi", platform: "omza" as const };
+    renderWithProviders(<ProjectFormModal mode="create" lead={lead} />);
+
+    expect(await screen.findByLabelText("Nama")).toHaveValue("Toko Budi");
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Template milestone" })).toHaveTextContent(
+        "Omza Mulai"
+      )
+    );
+    const save = screen.getByRole("button", { name: "Simpan" });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(createProjectAction).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Toko Budi", kind: "client", template_id: "omza-mulai" }),
+        "l1"
+      )
+    );
+  });
+
+  it("falls back to the lead name and no template without a platform", async () => {
+    const lead = { id: "l2", name: "Sari", business_name: "", platform: null };
+    renderWithProviders(<ProjectFormModal mode="create" lead={lead} />);
+    expect(await screen.findByLabelText("Nama")).toHaveValue("Sari");
+    await waitFor(() => expect(listProjectTemplatesAction).toHaveBeenCalled());
+    expect(screen.getByRole("combobox", { name: "Template milestone" })).toHaveTextContent(
+      "Tanpa template"
+    );
+  });
+});
+
 describe("ProjectFormModal (create)", () => {
   beforeEach(() => {
     vi.clearAllMocks();

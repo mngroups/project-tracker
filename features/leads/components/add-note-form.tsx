@@ -5,7 +5,9 @@ import { Button, FloatingTextarea, Form, FormDatePicker } from "@mono/ui";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { LEAD_STAGE_LABEL } from "../helpers/labels";
 import { useAddLeadNote } from "../hooks/use-leads";
+import type { LeadStage } from "../schema";
 
 const schema = z.object({
   body: z.string().trim().min(1, "Wajib diisi").max(2000, "Maksimal 2000 karakter"),
@@ -14,7 +16,8 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 const EMPTY: Values = { body: "", next_follow_up_on: "" };
 
-export function AddNoteForm({ leadId }: { leadId: string }) {
+/** A note belongs to the lead's active stage (the API stamps it), so the label names it. */
+export function AddNoteForm({ leadId, stage }: { leadId: string; stage: LeadStage }) {
   const add = useAddLeadNote(leadId);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -33,7 +36,7 @@ export function AddNoteForm({ leadId }: { leadId: string }) {
         <FloatingTextarea
           control={form.control}
           name="body"
-          label="Catatan"
+          label={`Catatan untuk tahap ${LEAD_STAGE_LABEL[stage]}`}
           maxChars={2000}
           rows={3}
         />
