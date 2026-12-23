@@ -1,0 +1,147 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { renderWithProviders } from "@/test-utils/render";
+
+const actions = {
+  getCalendarAction: vi.fn(),
+  connectCalendarAction: vi.fn(),
+  disconnectCalendarAction: vi.fn(),
+  saveCalendarSettingsAction: vi.fn(),
+};
+vi.mock("../../actions/calendar.actions", () => actions);
+const toast = { success: vi.fn(), error: vi.fn() };
+vi.mock("@/lib/toast", () => ({ toast }));
+let query = "";
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useSearchParams: () => new URLSearchParams(query),
+}));
+
+const { CalendarSettingsPage } = await import("../calendar-settings-page");
+
+const settings = {
+  work_days: [1, 2, 3, 4, 5, 6],
+  work_start: "09:00",
+  work_end: "17:00",
+  slot_minutes: 60,
+  min_notice_hours: 24,
+  horizon_days: 14,
+};
+const status = (over = {}) => ({
+  configured: true,
+  connected: false,
+  google_email: null,
+  last_error: null,
+  settings,
+  ...over,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  query = "";
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+});
+
+describe("calendar settings page", () => {
+  it("shows an info box and no buttons when the integration is not configured", async () => {
+    actions.getCalendarAction.mockResolvedValue(status({ configured: false }));
+    renderWithProviders(<CalendarSettingsPage />);
+    expect(await screen.findByText("Integrasi Google Calendar belum diatur")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("connects by redirecting to Google's consent url", async () => {
+    actions.getCalendarAction.mockResolvedValue(status());
+    actions.connectCalendarAction.mockResolvedValue({
+      ok: true,
+      data: { url: "https://g.test/x" },
+    });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const user = userEvent.setup();
+    renderWithProviders(<CalendarSettingsPage />);
+    expect(await screen.findByText(/aplikasi belum diverifikasi/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hubungkan Google Calendar" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://g.test/x"));
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the connection error and lets the user reconnect", async () => {
+    actions.getCalendarAction.mockResolvedValue(
+      status({
+        connected: true,
+        google_email: "m@gmail.com",
+        last_error: "Akses Google Calendar dicabut, hubungkan ulang",
+      })
+    );
+    renderWithProviders(<CalendarSettingsPage />);
+    expect(await screen.findByText("m@gmail.com")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Akses Google Calendar dicabut");
+    expect(screen.getByRole("button", { name: "Hubungkan ulang" })).toBeInTheDocument();
+  });
+
+  it("disconnects after confirming", async () => {
+    actions.getCalendarAction.mockResolvedValue(
+      status({ connected: true, google_email: "m@gmail.com" })
+    );
+    actions.disconnectCalendarAction.mockResolvedValue({ ok: true, data: null });
+    const user = userEvent.setup();
+    renderWithProviders(<CalendarSettingsPage />);
+    await user.click(await screen.findByRole("button", { name: "Putuskan" }));
+    expect(actions.disconnectCalendarAction).not.toHaveBeenCalled();
+    await user.click(await screen.findByTestId("confirm-disconnect-calendar-confirm"));
+    await waitFor(() => expect(actions.disconnectCalendarAction).toHaveBeenCalled());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Google Calendar diputuskan"));
+  });
+
+  it("saves the working hours with weekdays as ISO numbers", async () => {
+    actions.getCalendarAction.mockResolvedValue(
+      status({ connected: true, google_email: "m@gmail.com" })
+    );
+    actions.saveCalendarSettingsAction.mockResolvedValue({ ok: true, data: settings });
+    const user = userEvent.setup();
+    renderWithProviders(<CalendarSettingsPage />);
+    await user.click(await screen.findByRole("button", { name: "Sab" }));
+    await user.click(screen.getByRole("button", { name: "Min" }));
+    const start = screen.getByLabelText("Jam mulai");
+    await user.clear(start);
+    await user.type(start, "10:00");
+    const horizon = screen.getByLabelText("Jangkauan (hari)");
+    await user.clear(horizon);
+    await user.type(horizon, "30");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.saveCalendarSettingsAction).toHaveBeenCalledWith({
+        ...settings,
+        work_days: [1, 2, 3, 4, 5, 7],
+        work_start: "10:00",
+        horizon_days: 30,
+      })
+    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Pengaturan kalender disimpan"));
+  });
+
+  it("toasts on return from Google and strips the query", async () => {
+    query = "status=connected";
+    const replace = vi.spyOn(window.history, "replaceState");
+    actions.getCalendarAction.mockResolvedValue(status({ connected: true, google_email: "a@b.c" }));
+    renderWithProviders(<CalendarSettingsPage />);
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Google Calendar berhasil dihubungkan")
+    );
+    expect(replace).toHaveBeenCalledWith(null, "", window.location.pathname);
+  });
+
+  it("toasts an error when Google returns status=error", async () => {
+    query = "status=error";
+    actions.getCalendarAction.mockResolvedValue(status());
+    renderWithProviders(<CalendarSettingsPage />);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Gagal menghubungkan Google Calendar")
+    );
+  });
+});

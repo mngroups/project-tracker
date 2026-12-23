@@ -12,4 +12,5 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/projects": ["project:view"],
   "/notifikasi": ["project:view"],
   "/pengaturan": ["project.billing:manage"],
+  "/pengaturan/kalender": ["project.intake:manage"],
 };

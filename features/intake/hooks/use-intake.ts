@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   commitIntakeFileAction,
   getIntakeAction,
+  getSlotsAction,
   saveIntakeDraftAction,
   submitIntakeAction,
 } from "../actions/intake.actions";
@@ -24,6 +25,18 @@ export function useIntakeLink(token: string) {
   });
 }
 
+/** A failed fetch is not retried: the form falls back to day/time preferences. */
+export function useIntakeSlots(token: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...INTAKE_KEY, token, "slots"],
+    queryFn: async () => unwrapServerAction(await getSlotsAction(token)),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
 export function useSaveIntakeDraft(token: string) {
   return useMutation({
     mutationFn: async (answers: Answers) =>
@@ -33,8 +46,15 @@ export function useSaveIntakeDraft(token: string) {
 
 export function useSubmitIntake(token: string) {
   return useMutation({
-    mutationFn: async ({ answers, website }: { answers: Answers; website: string }) =>
-      unwrapServerAction(await submitIntakeAction(token, answers, website)),
+    mutationFn: async ({
+      answers,
+      website,
+      formVersion,
+    }: {
+      answers: Answers;
+      website: string;
+      formVersion?: string;
+    }) => unwrapServerAction(await submitIntakeAction(token, answers, website, formVersion)),
   });
 }
 

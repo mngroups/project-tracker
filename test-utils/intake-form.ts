@@ -178,3 +178,35 @@ export const makeView = (over: Partial<IntakeLinkView> = {}): IntakeLinkView => 
   files: [],
   ...over,
 });
+
+/** The v2 spec: FORM plus a bookable slot; day preferences are required unless a slot is picked. */
+export const SLOT_FORM: FormSpec = {
+  ...FORM,
+  id: "discovery-v2",
+  steps: FORM.steps.map((step, i) =>
+    i === 0
+      ? {
+          ...step,
+          questions: step.questions.flatMap((q) =>
+            q.id === "meeting_days"
+              ? [
+                  {
+                    id: "meeting_slot",
+                    label: "Pilih jadwal sesi discovery",
+                    type: "slot" as const,
+                    required: false,
+                  },
+                  { ...q, required_unless: "meeting_slot" },
+                ]
+              : [q]
+          ),
+        }
+      : step
+  ),
+};
+
+export const SLOTS = {
+  available: true,
+  slot_minutes: 60,
+  slots: ["2026-12-29T09:00:00+07:00", "2026-12-29T13:00:00+07:00", "2026-12-30T10:00:00+07:00"],
+};

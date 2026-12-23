@@ -37,6 +37,9 @@ const row = (over = {}) => ({
   submitted_at: "2026-11-20T03:00:00Z",
   created_at: "2026-11-19T03:00:00Z",
   project_id: null,
+  meeting_start: null,
+  meeting_end: null,
+  booking_status: null,
   ...over,
 });
 const counts = { draft: 2, submitted: 3, approved: 1, rejected: 0 };
@@ -75,6 +78,40 @@ describe("IntakesPage", () => {
     expect(button).toHaveAttribute("href", "/calon-project/i1");
     // The name is plain text, not a link.
     expect(screen.getByText("PT Rudi Jaya").closest("a")).toBeNull();
+  });
+
+  it("adds a Jadwal column when a row has a booked slot", async () => {
+    listIntakesAction.mockResolvedValue({
+      items: [
+        row({
+          meeting_start: "2026-12-29T13:00:00+07:00",
+          meeting_end: "2026-12-29T14:00:00+07:00",
+          booking_status: "booked",
+        }),
+      ],
+      counts,
+    });
+    renderWithProviders(<IntakesPage />);
+    expect(await screen.findByRole("columnheader", { name: "Jadwal" })).toBeInTheDocument();
+    expect(screen.getByText("Selasa, 29 Des")).toBeInTheDocument();
+    expect(screen.getByText("13.00 WIB")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lihat detail PT Rudi Jaya" })).toBeInTheDocument();
+  });
+
+  it("shows the slot on the phone card", async () => {
+    isMobile.value = true;
+    listIntakesAction.mockResolvedValue({
+      items: [
+        row({
+          meeting_start: "2026-12-29T13:00:00+07:00",
+          meeting_end: "2026-12-29T14:00:00+07:00",
+          booking_status: "failed",
+        }),
+      ],
+      counts,
+    });
+    renderWithProviders(<IntakesPage />);
+    expect(await screen.findByText("Jadwal: Selasa, 29 Des 13.00 WIB")).toBeInTheDocument();
   });
 
   it("switches tab through the URL and refetches", async () => {

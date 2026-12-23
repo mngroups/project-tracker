@@ -11,6 +11,7 @@ const { ApiError } = await import("@mono/auth");
 const {
   commitIntakeFileAction,
   getIntakeAction,
+  getSlotsAction,
   presignIntakeFileAction,
   saveIntakeDraftAction,
   submitIntakeAction,
@@ -62,6 +63,15 @@ describe("intake actions", () => {
     expect(await getIntakeAction("t")).toMatchObject({ ok: false, error: { status: 410 } });
   });
 
+  it("reads the free slots anonymously", async () => {
+    const slots = { available: true, slot_minutes: 60, slots: ["2026-12-29T13:00:00+07:00"] };
+    apiClient.mockResolvedValue(ok(slots));
+    expect(await getSlotsAction("to/ken")).toEqual({ ok: true, data: slots });
+    const [path, options] = apiClient.mock.calls[0];
+    expect(path).toBe("/v1/intake/to%2Fken/slots");
+    expect(options).toMatchObject({ method: "GET", skipAuthRefresh: true });
+  });
+
   it("saves a draft as answers (merge happens on the API)", async () => {
     apiClient.mockResolvedValue(ok({ ...view, kind: "invite", status: "draft" }));
     await saveIntakeDraftAction("t", { business_name: "PT A", services: ["website"] });
@@ -83,6 +93,20 @@ describe("intake actions", () => {
     expect(path).toBe("/v1/intake/t/submit");
     expect(options.skipAuthRefresh).toBe(true);
     expect(JSON.parse(options.body)).toEqual({ answers: { business_name: "PT A" }, website: "" });
+  });
+
+  it("waits up to 45 s for a submit only and sends the form version it was loaded with", async () => {
+    apiClient.mockResolvedValue(ok({ id: "i1", status: "submitted" }));
+    await submitIntakeAction("t", { a: 1 }, "", "discovery-v1");
+    const [, options] = apiClient.mock.calls[0];
+    expect(options.timeoutMs).toBe(45_000);
+    expect(JSON.parse(options.body)).toEqual({
+      answers: { a: 1 },
+      website: "",
+      form_version: "discovery-v1",
+    });
+    await getSlotsAction("t");
+    expect(apiClient.mock.calls[1][1].timeoutMs).toBeUndefined();
   });
 
   it("presigns and commits an upload", async () => {

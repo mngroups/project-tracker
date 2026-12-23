@@ -17,7 +17,7 @@ import { Eye, Globe, Link2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-
+import { slotDayShort, slotTime } from "@/features/intake/helpers/slots";
 import {
   INTAKE_STATUS_LABEL,
   type IntakeStatus,
@@ -91,6 +91,25 @@ export function IntakesPage() {
         </span>
       ),
     },
+    ...(items.some((i) => i.meeting_start)
+      ? [
+          {
+            id: "meeting",
+            header: "Jadwal",
+            cell: (i: IntakeSummary) =>
+              i.meeting_start ? (
+                <span className="flex flex-col">
+                  <span>{slotDayShort(i.meeting_start)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {slotTime(i.meeting_start)} WIB
+                  </span>
+                </span>
+              ) : (
+                "-"
+              ),
+          },
+        ]
+      : []),
     {
       id: "status",
       header: "Status",

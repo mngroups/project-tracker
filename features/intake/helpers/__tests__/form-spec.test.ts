@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FORM, VALID_ANSWERS } from "@/test-utils/intake-form";
+import { FORM, SLOT_FORM, VALID_ANSWERS } from "@/test-utils/intake-form";
 
 import {
   answerParts,
@@ -215,5 +215,50 @@ describe("serverFieldErrors / firstInvalidStep", () => {
   it("finds the first step with a client error", () => {
     expect(firstInvalidStep(FORM, VALID_ANSWERS)).toBe(-1);
     expect(firstInvalidStep(FORM, { ...VALID_ANSWERS, about_business: "" })).toBe(1);
+  });
+});
+
+describe("slot booking", () => {
+  const slotQ = (id: string) => {
+    const found = SLOT_FORM.steps.flatMap((s) => s.questions).find((x) => x.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const ISO = "2026-12-29T13:00:00+07:00";
+
+  it("shows the slot and hides the preferences only when slots are on", () => {
+    const ids = (on: boolean) => visibleQuestions(SLOT_FORM.steps[0], {}, on).map((x) => x.id);
+    expect(ids(true)).toContain("meeting_slot");
+    expect(ids(true)).not.toContain("meeting_days");
+    expect(ids(false)).not.toContain("meeting_slot");
+    expect(ids(false)).toContain("meeting_days");
+  });
+  it("requires a slot, and preferences only while no slot is picked", () => {
+    expect(questionError(slotQ("meeting_slot"), {})).toBe("Pilih jadwal");
+    expect(questionError(slotQ("meeting_slot"), { meeting_slot: ISO })).toBe("");
+    expect(questionError(slotQ("meeting_days"), {})).toBe("Wajib diisi");
+    expect(questionError(slotQ("meeting_days"), { meeting_slot: ISO }, true)).toBe("");
+    // With the picker off, a stale slot answer never waives the preferences.
+    expect(questionError(slotQ("meeting_days"), { meeting_slot: ISO })).toBe("Wajib diisi");
+  });
+  it("validates a step against the calendar mode", () => {
+    const step = SLOT_FORM.steps[0];
+    expect(stepErrors(step, {}, true)).toHaveProperty("meeting_slot");
+    expect(stepErrors(step, {}, true)).not.toHaveProperty("meeting_days");
+    expect(stepErrors(step, {})).toHaveProperty("meeting_days");
+    expect(firstInvalidStep(SLOT_FORM, { ...VALID_ANSWERS, meeting_days: [] })).toBe(0);
+    expect(firstInvalidStep(SLOT_FORM, { ...VALID_ANSWERS, meeting_slot: ISO }, true)).toBe(-1);
+  });
+  it("labels the answer and sends only what is visible", () => {
+    expect(answerParts(slotQ("meeting_slot"), { meeting_slot: ISO }).text).toBe(
+      "Selasa, 29 Desember 2026 13.00 WIB"
+    );
+    expect(answerParts(slotQ("meeting_slot"), {}).text).toBe("");
+    const withSlot = cleanAnswers(SLOT_FORM, { ...VALID_ANSWERS, meeting_slot: ISO }, true);
+    expect(withSlot.meeting_slot).toBe(ISO);
+    expect(withSlot).not.toHaveProperty("meeting_days");
+    const without = cleanAnswers(SLOT_FORM, { ...VALID_ANSWERS, meeting_slot: ISO });
+    expect(without).not.toHaveProperty("meeting_slot");
+    expect(without.meeting_days).toEqual(["senin"]);
   });
 });

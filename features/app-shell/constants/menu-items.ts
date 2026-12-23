@@ -19,6 +19,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
     children: [
       { label: "Profil penagihan", href: "/pengaturan/penagihan" },
       { label: "Template dokumen", href: "/pengaturan/template-dokumen" },
+      { label: "Kalender discovery", href: "/pengaturan/kalender" },
     ],
   },
 ];

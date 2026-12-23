@@ -77,6 +77,9 @@ const detail = (over = {}) => ({
   submitted_at: "2026-11-20T03:00:00Z",
   created_at: "2026-11-19T03:00:00Z",
   project_id: null,
+  meeting_start: null,
+  meeting_end: null,
+  booking_status: null,
   reject_reason: null,
   decided_by_name: null,
   decided_at: null,
@@ -108,6 +111,42 @@ describe("IntakeDetailPage", () => {
     listProjectTemplatesAction.mockResolvedValue([
       { id: "website", name: "Website", description: "", milestones: [] },
     ]);
+  });
+
+  it("shows no schedule row without a booked slot", async () => {
+    render(PM);
+    await screen.findByRole("heading", { name: "Toko online" });
+    expect(screen.queryByText("Jadwal discovery")).toBeNull();
+  });
+
+  it("shows the booked slot with the calendar badge", async () => {
+    getIntakeDetailAction.mockResolvedValue(
+      detail({
+        meeting_start: "2026-12-29T13:00:00+07:00",
+        meeting_end: "2026-12-29T14:00:00+07:00",
+        booking_status: "booked",
+      })
+    );
+    render(PM);
+    expect(await screen.findByText("Jadwal discovery")).toBeInTheDocument();
+    expect(screen.getByText("Selasa, 29 Desember 2026 13.00\u201314.00 WIB")).toBeInTheDocument();
+    expect(screen.getByText("Terjadwal di Google Calendar")).toBeInTheDocument();
+    expect(screen.queryByText("Belum masuk kalender: buat undangan manual")).toBeNull();
+  });
+
+  it("warns when the booking did not reach the calendar", async () => {
+    getIntakeDetailAction.mockResolvedValue(
+      detail({
+        meeting_start: "2026-12-29T13:00:00+07:00",
+        meeting_end: "2026-12-29T14:00:00+07:00",
+        booking_status: "failed",
+      })
+    );
+    render(PM);
+    expect(
+      await screen.findByText("Belum masuk kalender: buat undangan manual")
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Terjadwal di Google Calendar")).toBeNull();
   });
 
   it("shows every answer, contact links and the files", async () => {

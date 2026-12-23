@@ -170,7 +170,8 @@ describe("IntakeFormPage", () => {
         assets: { logo: { link: "https://drive.test/logo" } },
         target_launch: { flexible: true },
       }),
-      ""
+      "",
+      "discovery-v1"
     );
     expect(submitIntakeAction.mock.calls[0][1]).not.toHaveProperty("interior_city");
     expect(saveIntakeDraftAction).not.toHaveBeenCalled();
