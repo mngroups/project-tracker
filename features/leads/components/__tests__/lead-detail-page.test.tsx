@@ -218,7 +218,7 @@ describe("LeadDetailPage", () => {
 
     const add = screen.getByRole("button", { name: "Tambah catatan" });
     expect(add).toBeDisabled();
-    await user.type(screen.getByLabelText("Catatan untuk tahap Dihubungi"), "Kirim penawaran");
+    await user.type(screen.getByLabelText("Tulis catatan"), "Kirim penawaran");
     await pickDate(user, "note-follow-up", 15);
     await user.click(add);
     await waitFor(() =>
@@ -264,23 +264,33 @@ describe("LeadDetailPage", () => {
     );
   });
 
-  it("filters notes by stage, defaulting to the active one", async () => {
+  it("filters notes by stage tab, defaulting to the active one", async () => {
     const user = userEvent.setup();
     render();
     await screen.findByRole("heading", { name: "Budi" });
-    const filter = screen.getByRole("combobox", { name: "Tahap catatan" });
-    expect(filter).toHaveTextContent("Dihubungi");
+    expect(screen.getByRole("tab", { name: /^Dihubungi/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
     expect(screen.getByText("Sudah ditelepon")).toBeInTheDocument();
     expect(screen.queryByText("Minta brosur")).toBeNull();
     expect(screen.queryByText("Formulir diisi")).toBeNull();
+    expect(screen.getByLabelText("Tulis catatan")).toBeInTheDocument();
+    // Stages with no history and not active get no tab.
+    expect(screen.queryByRole("tab", { name: /^Penawaran/ })).toBeNull();
 
-    await user.click(filter);
-    await user.click(await screen.findByRole("option", { name: "Baru" }));
+    await user.click(screen.getByRole("tab", { name: /^Baru/ }));
     expect(screen.getByText("Minta brosur")).toBeInTheDocument();
     expect(screen.queryByText("Sudah ditelepon")).toBeNull();
+    // A past stage is read-only: new notes go to the active stage.
+    expect(screen.queryByLabelText("Tulis catatan")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Ke tahap Dihubungi" }));
+    expect(screen.getByRole("tab", { name: /^Dihubungi/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
 
-    await user.click(screen.getByRole("combobox", { name: "Tahap catatan" }));
-    await user.click(await screen.findByRole("option", { name: "Semua tahap" }));
+    await user.click(screen.getByRole("tab", { name: /^Semua/ }));
     expect(screen.getByText("Minta brosur")).toBeInTheDocument();
     expect(screen.getByText("Formulir diisi")).toBeInTheDocument();
     const item = screen.getByText("Minta brosur").closest("li") as HTMLElement;
@@ -295,16 +305,33 @@ describe("LeadDetailPage", () => {
     await user.click(screen.getByRole("combobox", { name: "Tahap" }));
     await user.click(await screen.findByRole("option", { name: "Penawaran" }));
     await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Tahap catatan" })).toHaveTextContent("Penawaran")
+      expect(screen.getByRole("tab", { name: /^Penawaran/ })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      )
     );
   });
 
-  it("saves the general note only when changed", async () => {
+  it("shows a hint when there is no general note yet", async () => {
+    render();
+    await screen.findByRole("heading", { name: "Budi" });
+    expect(screen.getByText(/Info tetap tentang calon client ini/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tambah catatan umum" })).toBeInTheDocument();
+  });
+
+  it("edits the general note and saves only when changed", async () => {
     const user = userEvent.setup();
     getLeadAction.mockResolvedValue(lead({ notes: "Awal" }));
     updateLeadAction.mockResolvedValue({ ok: true, data: lead({ notes: "Awal lagi" }) });
     render();
-    const box = await screen.findByLabelText("Catatan umum");
+    expect(await screen.findByText("Awal")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Ubah catatan umum" }));
+    await user.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByLabelText("Catatan umum")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Ubah catatan umum" }));
+    const box = screen.getByLabelText("Catatan umum");
     expect(box).toHaveValue("Awal");
     const save = screen.getByRole("button", { name: "Simpan catatan" });
     expect(save).toBeDisabled();
@@ -314,6 +341,7 @@ describe("LeadDetailPage", () => {
     await waitFor(() =>
       expect(updateLeadAction).toHaveBeenCalledWith("l1", { notes: "Awal lagi" })
     );
+    await waitFor(() => expect(screen.queryByLabelText("Catatan umum")).toBeNull());
   });
 
   it("shows the Omza card instead of the discovery link and creates the project", async () => {

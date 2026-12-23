@@ -17,6 +17,9 @@ export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
   referral: "Referral",
   event: "Event",
   whatsapp: "WhatsApp",
+  threads: "Threads",
+  tiktok: "TikTok",
+  komunitas: "Komunitas",
   lainnya: "Lainnya",
 };
 
