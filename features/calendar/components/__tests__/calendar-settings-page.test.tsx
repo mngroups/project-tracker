@@ -107,9 +107,8 @@ describe("calendar settings page", () => {
     renderWithProviders(<CalendarSettingsPage />);
     await user.click(await screen.findByRole("button", { name: "Sab" }));
     await user.click(screen.getByRole("button", { name: "Min" }));
-    const start = screen.getByLabelText("Jam mulai");
-    await user.clear(start);
-    await user.type(start, "10:00");
+    await user.click(screen.getByRole("combobox", { name: /jam mulai/i }));
+    await user.click(await screen.findByRole("option", { name: "10:00" }));
     const horizon = screen.getByLabelText("Jangkauan (hari)");
     await user.clear(horizon);
     await user.type(horizon, "30");

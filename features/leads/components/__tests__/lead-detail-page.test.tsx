@@ -119,7 +119,8 @@ describe("LeadDetailPage", () => {
     updateLeadAction.mockResolvedValue({ ok: true, data: lead({ stage: "lost" }) });
     render();
     await screen.findByRole("heading", { name: "Budi" });
-    await user.selectOptions(screen.getByLabelText("Tahap"), "lost");
+    await user.click(screen.getByRole("combobox", { name: "Tahap" }));
+    await user.click(await screen.findByRole("option", { name: "Batal" }));
 
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: "Simpan" });
@@ -141,7 +142,8 @@ describe("LeadDetailPage", () => {
     updateLeadAction.mockResolvedValue({ ok: true, data: lead() });
     render();
     await screen.findByRole("heading", { name: "Budi" });
-    await user.selectOptions(screen.getByLabelText("Tahap"), "proposal");
+    await user.click(screen.getByRole("combobox", { name: "Tahap" }));
+    await user.click(await screen.findByRole("option", { name: "Penawaran" }));
     await waitFor(() => expect(updateLeadAction).toHaveBeenCalledWith("l1", { stage: "proposal" }));
   });
 

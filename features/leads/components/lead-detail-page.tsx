@@ -4,6 +4,7 @@ import { Button, Skeleton, StatusLabel, TableEmptyState } from "@mono/ui";
 import { cn } from "@mono/utils";
 import {
   ArrowLeft,
+  CalendarDays,
   ExternalLink,
   Mail,
   MessageCircle,
@@ -15,6 +16,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import { NameAvatar } from "@/components/name-avatar";
 import { CAPTION } from "@/components/section-title";
 import { useViewerId } from "@/features/auth/components/viewer-provider";
 import { slotLabel } from "@/features/intake/helpers/slots";
@@ -147,11 +149,25 @@ export function LeadDetailPage({ id }: { id: string }) {
             <p className="text-sm text-muted-foreground">Alasan: {l.lost_reason}</p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <LeadStageSelect value={l.stage} disabled={update.isPending} onChange={changeStage} />
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">PIC</span>
-            <span className="font-medium">{l.owner_name || "-"}</span>
+        <div className="grid min-w-0 gap-3 md:grid-cols-[auto_1fr] md:items-stretch">
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-card/70 p-2.5 backdrop-blur md:p-4">
+            <p className="text-xs text-muted-foreground md:text-sm">Tahap</p>
+            <LeadStageSelect value={l.stage} disabled={update.isPending} onChange={changeStage} />
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/70 p-2.5 backdrop-blur md:p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <NameAvatar name={l.owner_name || "-"} size="sm" className="md:size-10 md:text-sm" />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{l.owner_name || "Belum ada PIC"}</p>
+                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground md:text-sm">
+                  <span>PIC</span>
+                  <span aria-hidden>·</span>
+                  <CalendarDays className="size-3.5" aria-hidden />
+                  <span>Follow up</span>
+                  <FollowUp lead={l} />
+                </p>
+              </div>
+            </div>
             {viewerId && viewerId !== l.owner_id && (
               <Button
                 variant="outline"
@@ -164,10 +180,6 @@ export function LeadDetailPage({ id }: { id: string }) {
                 Ambil alih
               </Button>
             )}
-          </div>
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Follow up berikutnya</span>
-            <FollowUp lead={l} />
           </div>
         </div>
       </header>
