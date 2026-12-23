@@ -47,6 +47,15 @@ export function slotLabel(iso: string): string {
   return p ? `${p.weekday}, ${p.day} ${p.month} ${p.year} ${p.time} WIB` : iso;
 }
 
+/** "Selasa, 29 Desember 2026 13.00–14.00 WIB"; without an end, the start label. */
+export function slotRangeLabel(start: string, end: string | null): string {
+  const p = wib(start);
+  if (!p) return start;
+  const e = end ? wib(end) : null;
+  const range = e ? `${p.time}\u2013${e.time}` : p.time;
+  return `${p.weekday}, ${p.day} ${p.month} ${p.year} ${range} WIB`;
+}
+
 /** Slots grouped by WIB date, in the order given. */
 export function groupSlots(slots: string[]): { key: string; label: string; times: string[] }[] {
   const groups = new Map<string, { key: string; label: string; times: string[] }>();

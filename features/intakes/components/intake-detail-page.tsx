@@ -10,6 +10,7 @@ import { useState } from "react";
 
 import { CAPTION } from "@/components/section-title";
 import { AnswersView } from "@/features/intake/components/answers-view";
+import { slotRangeLabel } from "@/features/intake/helpers/slots";
 import { INTAKE_STATUS_LABEL } from "@/features/intake/schema";
 import { AttachmentList } from "@/features/project-detail/components/attachment-list";
 import type { Attachment } from "@/features/project-detail/schema";
@@ -26,6 +27,8 @@ import { useIntakeFilePreview } from "./intake-file-preview";
 import { RejectIntakeModal } from "./reject-intake-modal";
 
 export const WAITING_COPY = "Menunggu klien mengisi formulir";
+export const BOOKED_COPY = "Terjadwal di Google Calendar";
+export const BOOKING_FAILED_COPY = "Belum masuk kalender: buat undangan manual";
 export const MARKETING_NOTE = "Menunggu persetujuan PM";
 
 const CARD = "min-w-0 rounded-2xl border bg-card p-5 md:p-6";
@@ -234,6 +237,19 @@ export function IntakeDetailPage({ id }: { id: string }) {
               </a>
             )}
           </Field>
+          {i.meeting_start && (
+            <Field label="Jadwal discovery" wide>
+              <span className="flex flex-wrap items-center gap-2">
+                <span>{slotRangeLabel(i.meeting_start, i.meeting_end)}</span>
+                {i.booking_status === "booked" && (
+                  <StatusLabel tone="success">{BOOKED_COPY}</StatusLabel>
+                )}
+                {i.booking_status === "failed" && (
+                  <StatusLabel tone="warning">{BOOKING_FAILED_COPY}</StatusLabel>
+                )}
+              </span>
+            </Field>
+          )}
         </Section>
       </div>
 

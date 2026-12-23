@@ -43,6 +43,10 @@ export const intakeSummarySchema = z.object({
   submitted_at: z.string().nullable(),
   created_at: z.string(),
   project_id: z.string().nullable(),
+  /** Discovery slot the prospect booked (ISO with offset), when the form offered slots. */
+  meeting_start: z.string().nullable(),
+  meeting_end: z.string().nullable(),
+  booking_status: z.enum(["booked", "failed"]).nullable(),
 });
 export type IntakeSummary = z.infer<typeof intakeSummarySchema>;
 
