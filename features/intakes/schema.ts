@@ -92,12 +92,14 @@ const linkStatusSchema = z.object({
   id: z.string().nullable(),
   active: z.boolean(),
   created_at: z.string().nullable(),
+  /** The live link's token for copying it again; null when the API cannot show it. */
+  token: z.string().nullable().default(null),
 });
 
 export const intakeLinksSchema = z.object({
   public: linkStatusSchema,
   website: linkStatusSchema,
-  booking: linkStatusSchema.default({ id: null, active: false, created_at: null }),
+  booking: linkStatusSchema.default({ id: null, active: false, created_at: null, token: null }),
   invites: z.array(
     z.object({
       id: z.string(),

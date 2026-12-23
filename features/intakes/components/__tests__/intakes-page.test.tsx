@@ -42,6 +42,12 @@ const row = (over = {}) => ({
   booking_status: null,
   ...over,
 });
+/** Opens "Link aktif", then the Buat/Ganti button of one link, which opens that link's modal. */
+async function manageLink(title: string) {
+  await userEvent.click(await screen.findByTestId("intake-active-links"));
+  await userEvent.click(await screen.findByRole("button", { name: new RegExp(`${title}$`) }));
+  await waitFor(() => expect(screen.queryByTestId("active-links-modal")).toBeNull());
+}
 const counts = { draft: 2, submitted: 3, approved: 1, rejected: 0 };
 
 describe("IntakesPage", () => {
@@ -136,7 +142,7 @@ describe("IntakesPage", () => {
     expect(screen.getByText("Diajukan")).toBeInTheDocument();
     expect(screen.queryByRole("columnheader")).toBeNull();
     // Labelled buttons replace the icon-only header actions on phones.
-    expect(screen.getByRole("button", { name: "Link publik" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Link aktif" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buat link undangan" })).toBeInTheDocument();
   });
 
@@ -220,6 +226,71 @@ describe("IntakesPage", () => {
     });
   });
 
+  describe("active links", () => {
+    it("lists every org link with a copy button, or a hint when it cannot be shown", async () => {
+      listIntakeLinksAction.mockResolvedValue({
+        public: { id: "l1", active: true, created_at: "2026-10-01T03:00:00Z", token: "pub-tok" },
+        website: { id: "w1", active: true, created_at: "2026-10-02T03:00:00Z", token: "site-tok" },
+        booking: { id: "b1", active: true, created_at: "2026-10-03T03:00:00Z", token: null },
+        invites: [],
+      });
+      renderWithProviders(<IntakesPage />);
+      await userEvent.click(await screen.findByTestId("intake-active-links"));
+      const pub = await screen.findByTestId("active-link-public");
+      expect(within(pub).getByTestId("secret-link-discovery")).toHaveTextContent(
+        `${window.location.origin}/ajukan/pub-tok`
+      );
+      expect(within(pub).getByRole("button", { name: "Salin" })).toBeInTheDocument();
+      expect(within(pub).getByText("Dibuat 1 Okt 2026")).toBeInTheDocument();
+      const site = screen.getByTestId("active-link-website");
+      expect(within(site).getByTestId("secret-kode-website").textContent).toBe("site-tok");
+      const book = screen.getByTestId("active-link-booking");
+      expect(within(book).getByText(/dibuat sebelum bisa disalin ulang/)).toBeInTheDocument();
+      expect(
+        within(book).getByRole("button", { name: "Ganti Link booking Omza/Shopify" })
+      ).toBeInTheDocument();
+    });
+
+    it("offers Buat for a missing link and closes with Tutup", async () => {
+      listIntakeLinksAction.mockResolvedValue({
+        public: { id: null, active: false, created_at: null },
+        website: { id: null, active: false, created_at: null },
+        invites: [],
+      });
+      renderWithProviders(<IntakesPage />);
+      await userEvent.click(await screen.findByTestId("intake-active-links"));
+      const book = await screen.findByTestId("active-link-booking");
+      expect(within(book).getByText("Belum ada")).toBeInTheDocument();
+      expect(
+        within(book).getByRole("button", { name: "Buat Link booking Omza/Shopify" })
+      ).toBeInTheDocument();
+      // The footer's Tutup (the header X is named Tutup too).
+      const close = screen.getAllByRole("button", { name: "Tutup" });
+      await userEvent.click(close[close.length - 1] as HTMLElement);
+      await waitFor(() => expect(screen.queryByTestId("active-links-modal")).toBeNull());
+    });
+
+    it("shows the live link in its own modal too, and says a new org link can be copied again", async () => {
+      listIntakeLinksAction.mockResolvedValue({
+        public: { id: "l1", active: true, created_at: "2026-10-01T03:00:00Z", token: "pub-tok" },
+        website: { id: null, active: false, created_at: null },
+        invites: [],
+      });
+      createIntakeLinkAction.mockResolvedValue({
+        ok: true,
+        data: { id: "l2", kind: "public", token: "next", intake_id: null },
+      });
+      renderWithProviders(<IntakesPage />);
+      await manageLink("Link discovery publik");
+      expect(await screen.findByTestId("secret-link-formulir")).toHaveTextContent(
+        "/ajukan/pub-tok"
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Buat link baru" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Ya, buat link baru" }));
+      expect(await screen.findByText(/bisa disalin lagi kapan saja/)).toBeInTheDocument();
+    });
+  });
+
   describe("public link modal", () => {
     it("shows the status, then rotates after confirming and shows the new URL once", async () => {
       listIntakeLinksAction.mockResolvedValue({
@@ -237,7 +308,7 @@ describe("IntakesPage", () => {
         },
       });
       renderWithProviders(<IntakesPage />);
-      await userEvent.click(await screen.findByTestId("intake-public-link"));
+      await manageLink("Link discovery publik");
       expect(await screen.findByText("Aktif")).toBeInTheDocument();
       expect(screen.getByText("Dibuat 1 Okt 2026")).toBeInTheDocument();
 
@@ -267,7 +338,7 @@ describe("IntakesPage", () => {
         },
       });
       renderWithProviders(<IntakesPage />);
-      await userEvent.click(await screen.findByTestId("intake-public-link"));
+      await manageLink("Link discovery publik");
       expect(await screen.findByText("Belum ada link aktif")).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Buat link baru" }));
       expect(await screen.findByTestId("secret-link-formulir")).toHaveTextContent("/ajukan/first");
@@ -289,7 +360,7 @@ describe("IntakesPage", () => {
       });
       createIntakeLinkAction.mockResolvedValue(created);
       renderWithProviders(<IntakesPage />);
-      await userEvent.click(await screen.findByTestId("intake-website-link"));
+      await manageLink("Kode link website");
       expect(await screen.findByText("Belum ada link aktif")).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Buat link website" }));
       expect(createIntakeLinkAction).toHaveBeenCalledWith({ kind: "website" });
@@ -305,7 +376,7 @@ describe("IntakesPage", () => {
       });
       createIntakeLinkAction.mockResolvedValue(created);
       renderWithProviders(<IntakesPage />);
-      await userEvent.click(await screen.findByTestId("intake-website-link"));
+      await manageLink("Kode link website");
       await userEvent.click(await screen.findByRole("button", { name: "Ganti link website" }));
       expect(await screen.findByText(/Formulir di website berhenti/)).toBeInTheDocument();
       expect(createIntakeLinkAction).not.toHaveBeenCalled();

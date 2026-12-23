@@ -5,10 +5,12 @@ import { useState } from "react";
 
 import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
+import { publicFormUrl } from "../helpers/share";
 import { useIntakeLinks, useRotateOrgLink } from "../hooks/use-intakes";
 import type { OrgLinkKind } from "../schema";
+import { NOT_COPYABLE_COPY } from "./active-links-modal";
 import { IntakeLinkResult } from "./intake-link-result";
-import { DoneButton } from "./share-actions";
+import { DoneButton, SecretValue } from "./share-actions";
 
 const COPY: Record<
   OrgLinkKind,
@@ -17,7 +19,7 @@ const COPY: Record<
   public: {
     title: "Link publik",
     description:
-      "Siapa pun yang memegang link publik bisa mengirim kebutuhan project. Link tidak bisa dilihat lagi setelah dibuat; buat link baru bila perlu membagikannya lagi.",
+      "Siapa pun yang memegang link publik bisa mengirim kebutuhan project. Link aktif selalu bisa disalin lagi dari menu Link aktif.",
     warning: "Link lama tidak berlaku lagi setelah link baru dibuat. Lanjutkan?",
     create: "Buat link baru",
     replace: "Buat link baru",
@@ -83,6 +85,17 @@ export function OrgLinkModal({
             </span>
           )}
         </div>
+        {link?.active && link.token && (
+          <SecretValue
+            label={kind === "website" ? "Kode link website" : "Link formulir"}
+            value={
+              kind === "website" ? link.token : publicFormUrl(window.location.origin, link.token)
+            }
+          />
+        )}
+        {link?.active && !link.token && (
+          <p className="text-sm text-muted-foreground">{NOT_COPYABLE_COPY}</p>
+        )}
         <p className="text-sm text-muted-foreground">{copy.description}</p>
         {confirming && <InfoNote type="warning" description={copy.warning} />}
       </div>

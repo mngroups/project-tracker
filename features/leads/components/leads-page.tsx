@@ -17,12 +17,14 @@ import {
   TableEmptyState,
   TableSkeleton,
 } from "@mono/ui";
-import { CalendarPlus, Eye, Plus } from "lucide-react";
+import { Eye, Link2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { ActiveLinksModal } from "@/features/intakes/components/active-links-modal";
 import { OrgLinkModal } from "@/features/intakes/components/org-link-modal";
+import type { OrgLinkKind } from "@/features/intakes/schema";
 import { useDebouncedValue } from "@/features/projects/hooks/use-debounced-value";
 
 import { LEAD_SOURCE_LABEL, LEAD_STAGE_LABEL } from "../helpers/labels";
@@ -96,7 +98,8 @@ export function LeadsPage() {
   const [mine, setMine] = useState(false);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [bookingOpen, setBookingOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
+  const [manage, setManage] = useState<OrgLinkKind | null>(null);
   const q = useDebouncedValue(search.trim(), 300);
   const form = useForm<{ stage: string }>({ defaultValues: { stage: ALL } });
 
@@ -163,11 +166,11 @@ export function LeadsPage() {
         linkComponent={Link}
         actions={[
           {
-            label: "Link booking",
-            icon: <CalendarPlus className="size-4" />,
+            label: "Link aktif",
+            icon: <Link2 className="size-4" />,
             variant: "secondary",
-            onClick: () => setBookingOpen(true),
-            testId: "lead-booking-link",
+            onClick: () => setLinksOpen(true),
+            testId: "lead-active-links",
           },
           {
             label: "Tambah calon client",
@@ -216,7 +219,15 @@ export function LeadsPage() {
         </div>
       </Form>
       {body}
-      <OrgLinkModal kind="booking" open={bookingOpen} onClose={() => setBookingOpen(false)} />
+      <ActiveLinksModal
+        open={linksOpen}
+        onClose={() => setLinksOpen(false)}
+        onManage={(kind) => {
+          setLinksOpen(false);
+          setManage(kind);
+        }}
+      />
+      {manage && <OrgLinkModal kind={manage} open onClose={() => setManage(null)} />}
       <LeadFormModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );
