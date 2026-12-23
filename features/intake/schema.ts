@@ -35,6 +35,7 @@ export const QUESTION_TYPES = [
   "checklist_assets",
   "date_or_flexible",
   "priority_per_choice",
+  "slot",
 ] as const;
 
 export const questionSchema = z.object({
@@ -49,6 +50,8 @@ export const questionSchema = z.object({
   show_if: z.object({ question: z.string(), values: z.array(z.string()) }).optional(),
   max_length: z.number().optional(),
   priority_of: z.string().optional(),
+  /** Required only while the answer to this question is empty (day/time prefs when no slot is picked). */
+  required_unless: z.string().optional(),
 });
 export type Question = z.infer<typeof questionSchema>;
 
@@ -68,6 +71,16 @@ export const formSpecSchema = z.object({
   steps: z.array(formStepSchema),
 });
 export type FormSpec = z.infer<typeof formSpecSchema>;
+
+export const SLOT_ID = "meeting_slot";
+
+export const slotsSchema = z.object({
+  available: z.boolean(),
+  slot_minutes: z.number(),
+  slots: z.array(z.string()),
+});
+export type Slots = z.infer<typeof slotsSchema>;
+export const slotsResponseSchema = apiEnvelope(slotsSchema);
 
 /** Answers are keyed by question id; the shape per type is described by the spec. */
 export const answersSchema = z.record(z.string(), z.unknown());

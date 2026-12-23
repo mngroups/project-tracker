@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   commitIntakeFileAction,
   getIntakeAction,
+  getSlotsAction,
   saveIntakeDraftAction,
   submitIntakeAction,
 } from "../actions/intake.actions";
@@ -18,6 +19,18 @@ export function useIntakeLink(token: string) {
     queryKey: [...INTAKE_KEY, token],
     queryFn: async () => unwrapServerAction(await getIntakeAction(token)),
     // A dead link will not come back, and the BE rate limit is low: never retry or refocus-refetch.
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/** A failed fetch is not retried: the form falls back to day/time preferences. */
+export function useIntakeSlots(token: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...INTAKE_KEY, token, "slots"],
+    queryFn: async () => unwrapServerAction(await getSlotsAction(token)),
+    enabled,
     retry: false,
     refetchOnWindowFocus: false,
     staleTime: Number.POSITIVE_INFINITY,

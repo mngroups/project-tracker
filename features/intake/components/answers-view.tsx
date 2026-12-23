@@ -4,7 +4,7 @@ import { CAPTION } from "@/components/section-title";
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
 
 import { answerParts, isHttpUrl, visibleQuestions } from "../helpers/form-spec";
-import type { Answers, FormSpec } from "../schema";
+import { type Answers, type FormSpec, SLOT_ID } from "../schema";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -22,11 +22,13 @@ export function AnswersView({
   answers: Answers;
   className?: string;
 }) {
+  // A booked slot answers the day/time preferences, so they stay hidden next to it.
+  const slotPicked = typeof answers[SLOT_ID] === "string" && answers[SLOT_ID] !== "";
   const all = form.steps.flatMap((s) => s.questions);
   const steps = form.steps
     .map((step) => ({
       step,
-      rows: visibleQuestions(step, answers)
+      rows: visibleQuestions(step, answers, slotPicked)
         .map((q) => ({ q, parts: answerParts(q, answers, all) }))
         .filter(({ parts }) => parts.chips.length || parts.text || parts.assets.length),
     }))

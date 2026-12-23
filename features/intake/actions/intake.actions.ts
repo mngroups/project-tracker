@@ -14,6 +14,7 @@ import {
   type Answers,
   commitFileResponseSchema,
   intakeLinkViewResponseSchema,
+  slotsResponseSchema,
   submitResponseSchema,
 } from "../schema";
 
@@ -43,6 +44,20 @@ export async function getIntakeAction(token: string) {
         path(token),
         { method: "GET", ...(await publicOptions()) },
         intakeLinkViewResponseSchema
+      )
+    );
+    return res.data;
+  });
+}
+
+/** Free discovery slots of Marketing's calendar; `available: false` means fall back to preferences. */
+export async function getSlotsAction(token: string) {
+  return wrapServerAction(async () => {
+    const res = throwIfFail(
+      await apiClient(
+        path(token, "/slots"),
+        { method: "GET", ...(await publicOptions()) },
+        slotsResponseSchema
       )
     );
     return res.data;

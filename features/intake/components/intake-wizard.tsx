@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@mono/auth";
 import { Button, Form } from "@mono/ui";
 import { ArrowLeft, ArrowRight, Loader2, Save, Send } from "lucide-react";
 import { useState } from "react";
@@ -19,8 +20,14 @@ import {
   stepErrors,
   visibleQuestions,
 } from "../helpers/form-spec";
-import { useSaveIntakeDraft, useSubmitIntake } from "../hooks/use-intake";
-import type { Answers, IntakeFile, IntakeLinkView, Question } from "../schema";
+import { useIntakeSlots, useSaveIntakeDraft, useSubmitIntake } from "../hooks/use-intake";
+import {
+  type Answers,
+  type IntakeFile,
+  type IntakeLinkView,
+  type Question,
+  SLOT_ID,
+} from "../schema";
 import { IntakeAttachmentsStep } from "./intake-attachments-step";
 import { QuestionField } from "./question-field";
 import { StepIndicator } from "./step-indicator";
@@ -63,6 +70,12 @@ export function IntakeWizard({
   const [serverErrors, setServerErrors] = useState<
     Record<string, { message: string; snapshot: string }>
   >({});
+  const hasSlot = allQuestions.some((q) => q.type === "slot");
+  const slotQuery = useIntakeSlots(token, hasSlot);
+  // While loading the picker (and its skeleton) shows; after a failure or `available: false`
+  // the day/time preferences take over.
+  const slotsOn = hasSlot && (slotQuery.isPending || slotQuery.data?.available === true);
+  const [slotNotice, setSlotNotice] = useState("");
   const save = useSaveIntakeDraft(token);
   const submit = useSubmitIntake(token);
 
@@ -83,7 +96,8 @@ export function IntakeWizard({
   const badAssetLinks = () => {
     const values = form.getValues();
     const bad = allQuestions.filter(
-      (q) => q.type === "checklist_assets" && isVisible(q, values) && questionError(q, values)
+      (q) =>
+        q.type === "checklist_assets" && isVisible(q, values, slotsOn) && questionError(q, values)
     );
     if (bad.length === 0) return false;
     show(Object.fromEntries(bad.map((q) => [q.id, questionError(q, values)])));
@@ -113,7 +127,7 @@ export function IntakeWizard({
   };
 
   const next = async () => {
-    const found = stepErrors(step, form.getValues());
+    const found = stepErrors(step, form.getValues(), slotsOn);
     if (Object.keys(found).length > 0) {
       show(found);
       return;
@@ -137,20 +151,37 @@ export function IntakeWizard({
     toast.error(fields[0].message);
   };
 
+  /** The slot went to someone else: keep every other answer, ask for a new pick. */
+  const retakeSlot = (message: string) => {
+    form.setValue(SLOT_ID, "", { shouldDirty: true });
+    setSlotNotice(message);
+    const at = steps.findIndex((s) => s.questions.some((q) => q.id === SLOT_ID));
+    setStep(at);
+    void slotQuery.refetch();
+  };
+
   const send = async () => {
     const values = form.getValues();
-    const failed = firstInvalidStep(spec, values);
+    const failed = firstInvalidStep(spec, values, slotsOn);
     /* v8 ignore next 5 -- @preserve defensive: every earlier step is validated on Lanjut */
     if (failed >= 0) {
-      show(stepErrors(steps[failed], values));
+      show(stepErrors(steps[failed], values, slotsOn));
       setStep(failed);
       return;
     }
     try {
-      const cleaned = cleanAnswers(spec, values);
+      const cleaned = cleanAnswers(spec, values, slotsOn);
       await submit.mutateAsync({ answers: cleaned, website });
       onSubmitted(cleaned);
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        error.message.includes("baru saja terisi")
+      ) {
+        retakeSlot(error.message);
+        return;
+      }
       const fields = serverFieldErrors(
         error,
         allQuestions.map((q) => q.id)
@@ -209,13 +240,18 @@ export function IntakeWizard({
               </label>
             </div>
 
-            {visibleQuestions(step, answers).map((q) => (
+            {visibleQuestions(step, answers, slotsOn).map((q) => (
               <QuestionField
                 key={q.id}
                 form={form}
                 q={q}
                 all={allQuestions}
                 error={errorOf(q.id)}
+                slots={{
+                  loading: slotQuery.isPending || slotQuery.isFetching,
+                  data: slotQuery.data,
+                  notice: answers[SLOT_ID] ? "" : slotNotice,
+                }}
               />
             ))}
             {step.id === "assets" && isInvite && (

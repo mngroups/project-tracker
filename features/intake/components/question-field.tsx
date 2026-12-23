@@ -15,6 +15,7 @@ import { type FieldValues, type UseFormReturn, useWatch } from "react-hook-form"
 
 import { asString, asStrings, optionLabel, optionsOf } from "../helpers/form-spec";
 import { OTHER_VALUE, type Question } from "../schema";
+import { SlotPicker, type SlotsState } from "./slot-picker";
 
 /** Tappable chip (>= 44px tall) shared by the checkbox and radio groups. */
 const CHIP =
@@ -241,18 +242,44 @@ function Priority({
   );
 }
 
+function Slot({
+  form,
+  q,
+  error,
+  slots,
+}: {
+  form: Form;
+  q: Question;
+  error?: string;
+  slots: SlotsState;
+}) {
+  const value = asString(useWatch({ control: form.control, name: q.id }));
+  return (
+    <SlotPicker
+      q={q}
+      value={value}
+      state={slots}
+      error={error}
+      onChange={(iso) => form.setValue(q.id, iso, { shouldDirty: true })}
+    />
+  );
+}
+
 /** Renders one question of the API's form spec; the type decides the control. */
 export function QuestionField({
   form,
   q,
   all,
   error,
+  slots = { loading: false },
 }: {
   form: Form;
   q: Question;
   /** Every question of the form (the priority question labels its rows from its source). */
   all: Question[];
   error?: string;
+  /** Calendar state for the `slot` question. */
+  slots?: SlotsState;
 }) {
   switch (q.type) {
     case "text":
@@ -294,6 +321,8 @@ export function QuestionField({
       return <Assets form={form} q={q} error={error} />;
     case "date_or_flexible":
       return <DateOrFlexible form={form} q={q} error={error} />;
+    case "slot":
+      return <Slot form={form} q={q} error={error} slots={slots} />;
     case "priority_per_choice":
       return (
         <Priority

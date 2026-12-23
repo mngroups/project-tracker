@@ -11,6 +11,7 @@ const { ApiError } = await import("@mono/auth");
 const {
   commitIntakeFileAction,
   getIntakeAction,
+  getSlotsAction,
   presignIntakeFileAction,
   saveIntakeDraftAction,
   submitIntakeAction,
@@ -60,6 +61,15 @@ describe("intake actions", () => {
   it("returns the HTTP status of a dead link instead of throwing", async () => {
     apiClient.mockRejectedValue(new ApiError("Link sudah tidak berlaku", 410));
     expect(await getIntakeAction("t")).toMatchObject({ ok: false, error: { status: 410 } });
+  });
+
+  it("reads the free slots anonymously", async () => {
+    const slots = { available: true, slot_minutes: 60, slots: ["2026-12-29T13:00:00+07:00"] };
+    apiClient.mockResolvedValue(ok(slots));
+    expect(await getSlotsAction("to/ken")).toEqual({ ok: true, data: slots });
+    const [path, options] = apiClient.mock.calls[0];
+    expect(path).toBe("/v1/intake/to%2Fken/slots");
+    expect(options).toMatchObject({ method: "GET", skipAuthRefresh: true });
   });
 
   it("saves a draft as answers (merge happens on the API)", async () => {

@@ -1,4 +1,5 @@
 import { type Answers, type FormSpec, type FormStep, OTHER_VALUE, type Question } from "../schema";
+import { slotLabel } from "./slots";
 
 const PHONE = /^\+?[0-9][0-9\s-]{7,29}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,16 +19,22 @@ export const asStrings = (v: unknown): string[] =>
 const asRecord = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
-/** A question with `show_if` is visible when the referenced answer contains any listed value. */
-export function isVisible(q: Question, answers: Answers): boolean {
+/**
+ * A question with `show_if` is visible when the referenced answer contains any listed value.
+ * `slotsOn` says the calendar offers slots: the slot question shows, and the questions a slot
+ * answers (`required_unless`, i.e. day/time preferences) hide.
+ */
+export function isVisible(q: Question, answers: Answers, slotsOn = false): boolean {
+  if (q.type === "slot") return slotsOn;
+  if (q.required_unless && slotsOn) return false;
   if (!q.show_if) return true;
   const value = answers[q.show_if.question];
   const picked = Array.isArray(value) ? asStrings(value) : [asString(value)];
   return picked.some((v) => q.show_if?.values.includes(v));
 }
 
-export const visibleQuestions = (step: FormStep, answers: Answers): Question[] =>
-  step.questions.filter((q) => isVisible(q, answers));
+export const visibleQuestions = (step: FormStep, answers: Answers, slotsOn = false): Question[] =>
+  step.questions.filter((q) => isVisible(q, answers, slotsOn));
 
 /** The options of a question including the reserved "Lainnya" chip when it allows other. */
 export const optionsOf = (q: Question): { value: string; label: string }[] => [
@@ -46,13 +53,15 @@ export const pickedOf = (q: Question, answers: Answers): string[] =>
 export function questionError(q: Question, answers: Answers): string {
   const v = answers[q.id];
   const required = "Wajib diisi";
+  // `required_unless`: waived while the referenced answer (a picked slot) is filled.
+  const isRequired = q.required && !(q.required_unless && asString(answers[q.required_unless]));
   switch (q.type) {
     case "text":
     case "textarea":
     case "email":
     case "tel": {
       const text = asString(v).trim();
-      if (!text) return q.required ? required : "";
+      if (!text) return isRequired ? required : "";
       if (q.max_length && text.length > q.max_length) return `Maksimal ${q.max_length} karakter`;
       if (q.type === "email" && !EMAIL.test(text)) return "Email tidak valid";
       if (q.type === "tel" && !PHONE.test(text)) return "Nomor tidak valid";
@@ -61,12 +70,14 @@ export function questionError(q: Question, answers: Answers): string {
     case "single":
     case "multi": {
       const picked = pickedOf(q, answers);
-      if (picked.length === 0) return q.required ? required : "";
+      if (picked.length === 0) return isRequired ? required : "";
       if (picked.includes(OTHER_VALUE) && !asString(answers[`${q.id}_other`]).trim()) {
         return "Tulis pilihan Lainnya";
       }
       return "";
     }
+    case "slot":
+      return asString(v) ? "" : "Pilih jadwal";
     case "date_or_flexible": {
       const d = asRecord(v);
       if (d.flexible === true || asString(d.date)) return "";
@@ -90,9 +101,13 @@ export function questionError(q: Question, answers: Answers): string {
 }
 
 /** Errors of the visible questions of a step, keyed by question id. */
-export function stepErrors(step: FormStep, answers: Answers): Record<string, string> {
+export function stepErrors(
+  step: FormStep,
+  answers: Answers,
+  slotsOn = false
+): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const q of visibleQuestions(step, answers)) {
+  for (const q of visibleQuestions(step, answers, slotsOn)) {
     const message = questionError(q, answers);
     if (message) out[q.id] = message;
   }
@@ -100,8 +115,8 @@ export function stepErrors(step: FormStep, answers: Answers): Record<string, str
 }
 
 /** Index of the first step with a client-side error, or -1. */
-export const firstInvalidStep = (form: FormSpec, answers: Answers): number =>
-  form.steps.findIndex((s) => Object.keys(stepErrors(s, answers)).length > 0);
+export const firstInvalidStep = (form: FormSpec, answers: Answers, slotsOn = false): number =>
+  form.steps.findIndex((s) => Object.keys(stepErrors(s, answers, slotsOn)).length > 0);
 
 export type ServerFieldError = {
   id: string;
@@ -177,6 +192,8 @@ export function answerParts(
           link: asString(asRecord(a).link).trim(),
         })),
       };
+    case "slot":
+      return { ...empty, text: asString(v) ? slotLabel(asString(v)) : "" };
     case "date_or_flexible": {
       const d = asRecord(v);
       return { ...empty, text: d.flexible === true ? "Fleksibel" : asString(d.date) };
@@ -187,10 +204,10 @@ export function answerParts(
 }
 
 /** The answers to send on submit: only visible questions, with stale companions removed. */
-export function cleanAnswers(form: FormSpec, answers: Answers): Answers {
+export function cleanAnswers(form: FormSpec, answers: Answers, slotsOn = false): Answers {
   const out: Answers = {};
   for (const step of form.steps) {
-    for (const q of visibleQuestions(step, answers)) {
+    for (const q of visibleQuestions(step, answers, slotsOn)) {
       const v = answers[q.id];
       if (v === undefined) continue;
       if (q.type === "priority_per_choice") {
