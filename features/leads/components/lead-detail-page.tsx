@@ -39,7 +39,7 @@ import { useInviteLead, useLead, useTakeOverLead, useUpdateLead } from "../hooks
 import { LEAD_STAGE_TONE, type LeadDetail, type LeadStage } from "../schema";
 import { FollowUp } from "./follow-up";
 import { LeadContactModal } from "./lead-contact-modal";
-import { GeneralNoteCard, LeadNotesCard } from "./lead-notes";
+import { LeadNotesCard } from "./lead-notes";
 import { LeadStageSelect } from "./lead-stage-select";
 import { LostReasonModal } from "./lost-reason-modal";
 
@@ -318,7 +318,6 @@ export function LeadDetailPage({ id }: { id: string }) {
         )}
       </section>
 
-      <GeneralNoteCard key={l.notes} lead={l} />
       <LeadNotesCard lead={l} />
 
       <LostReasonModal

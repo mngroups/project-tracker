@@ -5,9 +5,7 @@ import { Button, FloatingTextarea, Form, FormDatePicker } from "@mono/ui";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { LEAD_STAGE_LABEL } from "../helpers/labels";
 import { useAddLeadNote } from "../hooks/use-leads";
-import type { LeadStage } from "../schema";
 
 const schema = z.object({
   body: z.string().trim().min(1, "Wajib diisi").max(2000, "Maksimal 2000 karakter"),
@@ -16,8 +14,8 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 const EMPTY: Values = { body: "", next_follow_up_on: "" };
 
-/** A note belongs to the lead's active stage (the API stamps it), so the label names it. */
-export function AddNoteForm({ leadId, stage }: { leadId: string; stage: LeadStage }) {
+/** A note lands on the lead's active stage (the API stamps it); the card says which. */
+export function AddNoteForm({ leadId }: { leadId: string }) {
   const add = useAddLeadNote(leadId);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -36,23 +34,27 @@ export function AddNoteForm({ leadId, stage }: { leadId: string; stage: LeadStag
         <FloatingTextarea
           control={form.control}
           name="body"
-          label={`Catatan untuk tahap ${LEAD_STAGE_LABEL[stage]}`}
+          label="Tulis catatan"
           maxChars={2000}
           rows={3}
         />
-        <FormDatePicker
-          control={form.control}
-          name="next_follow_up_on"
-          label="Follow up berikutnya"
-          testId="note-follow-up"
-        />
-        <Button
-          type="submit"
-          className="min-h-11 w-full md:w-auto"
-          disabled={!form.formState.isValid || add.isPending}
-        >
-          Tambah catatan
-        </Button>
+        <div className="flex flex-col gap-3 md:flex-row md:items-start">
+          <div className="min-w-0 md:w-64">
+            <FormDatePicker
+              control={form.control}
+              name="next_follow_up_on"
+              label="Follow up berikutnya (opsional)"
+              testId="note-follow-up"
+            />
+          </div>
+          <Button
+            type="submit"
+            className="min-h-11 w-full md:ml-auto md:w-auto"
+            disabled={!form.formState.isValid || add.isPending}
+          >
+            Tambah catatan
+          </Button>
+        </div>
       </form>
     </Form>
   );
