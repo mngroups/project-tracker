@@ -9,8 +9,9 @@ import { CAPTION } from "@/components/section-title";
 import { APP_NAME } from "@/lib/app-config";
 
 import { intakeErrorCopy, isLinkDead } from "../helpers/error-copy";
+import { slotLabel } from "../helpers/slots";
 import { useIntakeLink } from "../hooks/use-intake";
-import { type Answers, INTAKE_STATUS_LABEL, type IntakeLinkView } from "../schema";
+import { type Answers, INTAKE_STATUS_LABEL, type IntakeLinkView, SLOT_ID } from "../schema";
 import { AnswersView } from "./answers-view";
 import { IntakeSummary } from "./intake-summary";
 import { IntakeWizard } from "./intake-wizard";
@@ -38,7 +39,15 @@ function PoweredBy() {
   );
 }
 
-function Shell({ label, children }: { label?: string; children: React.ReactNode }) {
+function Shell({
+  label,
+  title = "Ceritakan kebutuhan project Anda",
+  children,
+}: {
+  label?: string;
+  title?: string;
+  children: React.ReactNode;
+}) {
   return (
     <main className="min-h-dvh bg-muted/30 pb-[calc(2rem+var(--safe-bottom))]">
       <header className="relative overflow-hidden border-b bg-gradient-to-br from-primary/15 via-primary/5 to-card">
@@ -49,7 +58,7 @@ function Shell({ label, children }: { label?: string; children: React.ReactNode 
         <div className="relative mx-auto w-full max-w-3xl min-w-0 space-y-2 px-4 py-6 md:px-8 md:py-10">
           <p className={CAPTION}>{APP_NAME}</p>
           <h1 className="text-2xl leading-tight font-bold tracking-tight break-words md:text-4xl">
-            Ceritakan kebutuhan project Anda
+            {title}
           </h1>
           {label && (
             <p className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground md:text-base">
@@ -76,7 +85,28 @@ function Message({ title, children }: { title: string; children?: React.ReactNod
   );
 }
 
+export const BOOKED_COPY =
+  "Jadwal discovery kamu sudah tercatat. Undangan kalender dikirim ke email kamu.";
+
+function BookingDone({ answers }: { answers: Answers }) {
+  const slot = answers[SLOT_ID];
+  return (
+    <div
+      role="status"
+      data-testid="booking-done"
+      className="space-y-3 rounded-3xl border bg-card p-8 text-center md:p-12"
+    >
+      <CheckCircle2 className="mx-auto size-14 text-emerald-500" aria-hidden />
+      <p className="text-lg font-semibold md:text-xl">{BOOKED_COPY}</p>
+      {typeof slot === "string" && slot && (
+        <p className="text-muted-foreground">{slotLabel(slot)}</p>
+      )}
+    </div>
+  );
+}
+
 function ThankYou({ view, answers }: { view: IntakeLinkView; answers: Answers }) {
+  if (view.kind === "booking") return <BookingDone answers={answers} />;
   return (
     <div className="space-y-6">
       <div role="status" className="space-y-3 rounded-3xl border bg-card p-8 text-center md:p-12">
@@ -147,7 +177,10 @@ export function IntakeFormPage({ token }: { token: string }) {
     );
   }
   return (
-    <Shell label={data.label}>
+    <Shell
+      label={data.kind === "booking" ? undefined : data.label}
+      title={data.kind === "booking" ? "Jadwalkan sesi discovery" : undefined}
+    >
       <Loaded token={token} view={data} />
     </Shell>
   );

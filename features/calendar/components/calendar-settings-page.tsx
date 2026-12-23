@@ -9,6 +9,7 @@ import {
   Form,
   PageHeader,
   Skeleton,
+  Switch,
 } from "@mono/ui";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -25,21 +26,34 @@ import {
   useDisconnectCalendar,
   useSaveCalendarSettings,
 } from "../hooks/use-calendar";
-import { type CalendarSettings, SLOT_MINUTES, WEEKDAYS } from "../schema";
+import { type CalendarSettings, type DayHours, SLOT_MINUTES, WEEKDAYS } from "../schema";
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const rowSchema = z.object({
+  day: z.number(),
+  on: z.boolean(),
+  start: z.string(),
+  end: z.string(),
+});
 const formSchema = z
   .object({
-    work_days: z.array(z.number()).min(1, "Pilih minimal satu hari kerja"),
-    work_start: z.string().regex(TIME, "Format jam HH:MM"),
-    work_end: z.string().regex(TIME, "Format jam HH:MM"),
+    rows: z.array(rowSchema),
     slot_minutes: z.string(),
     min_notice_hours: z.string().regex(/^\d+$/, "Isi angka 0-168"),
     horizon_days: z.string().regex(/^\d+$/, "Isi angka 1-60"),
   })
-  .refine((v) => v.work_start < v.work_end, {
-    message: "Jam mulai harus lebih awal dari jam selesai",
-    path: ["work_end"],
+  .superRefine((v, ctx) => {
+    if (!v.rows.some((r) => r.on)) {
+      ctx.addIssue({ code: "custom", message: "Pilih minimal satu hari kerja", path: ["rows"] });
+    }
+    v.rows.forEach((r, i) => {
+      if (r.on && r.start >= r.end) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Jam selesai harus setelah jam mulai",
+          path: ["rows", i, "end"],
+        });
+      }
+    });
   })
   .refine((v) => Number(v.min_notice_hours) <= 168, {
     message: "Maksimal 168 jam",
@@ -66,22 +80,43 @@ function timeOptions(current: string) {
   return values.map((v) => ({ value: v, label: v }));
 }
 
-const toValues = (s: CalendarSettings): Values => ({
-  work_days: s.work_days,
-  work_start: s.work_start,
-  work_end: s.work_end,
-  slot_minutes: String(s.slot_minutes),
-  min_notice_hours: String(s.min_notice_hours),
-  horizon_days: String(s.horizon_days),
-});
-const toBody = (v: Values): CalendarSettings => ({
-  work_days: [...v.work_days].sort((a, b) => a - b),
-  work_start: v.work_start,
-  work_end: v.work_end,
-  slot_minutes: Number(v.slot_minutes),
-  min_notice_hours: Number(v.min_notice_hours),
-  horizon_days: Number(v.horizon_days),
-});
+/** Per-day hours from the API; an older API only sends work_days + one window for all of them. */
+function dayHoursOf(s: CalendarSettings): DayHours[] {
+  return s.day_hours ?? s.work_days.map((day) => ({ day, start: s.work_start, end: s.work_end }));
+}
+
+const toValues = (s: CalendarSettings): Values => {
+  const hours = dayHoursOf(s);
+  return {
+    rows: WEEKDAYS.map(({ value }) => {
+      const found = hours.find((h) => h.day === value);
+      return {
+        day: value,
+        on: Boolean(found),
+        start: found?.start ?? s.work_start,
+        end: found?.end ?? s.work_end,
+      };
+    }),
+    slot_minutes: String(s.slot_minutes),
+    min_notice_hours: String(s.min_notice_hours),
+    horizon_days: String(s.horizon_days),
+  };
+};
+const toBody = (v: Values): CalendarSettings => {
+  const day_hours = v.rows
+    .filter((r) => r.on)
+    .map((r) => ({ day: r.day, start: r.start, end: r.end }))
+    .sort((a, b) => a.day - b.day);
+  return {
+    work_days: day_hours.map((h) => h.day),
+    work_start: day_hours[0].start,
+    work_end: day_hours[0].end,
+    day_hours,
+    slot_minutes: Number(v.slot_minutes),
+    min_notice_hours: Number(v.min_notice_hours),
+    horizon_days: Number(v.horizon_days),
+  };
+};
 
 const SECTION = "space-y-3 rounded-2xl border bg-card p-4 md:p-6";
 const HEADING = "text-base font-semibold";
@@ -97,53 +132,59 @@ function SettingsForm({ settings }: { settings: CalendarSettings }) {
     form.reset(toValues(settings));
   }, [settings, form]);
 
-  const days = form.watch("work_days");
-  const toggle = (day: number) =>
-    form.setValue(
-      "work_days",
-      days.includes(day) ? days.filter((d) => d !== day) : [...days, day],
-      { shouldDirty: true, shouldValidate: true }
-    );
+  const rows = form.watch("rows");
   const submit = form.handleSubmit((values) => save.mutate(toBody(values)));
-  const { isDirty, isValid, errors } = form.formState;
+  const { isDirty, isValid } = form.formState;
+  const rowsError = rows.some((r) => r.on) ? "" : "Pilih minimal satu hari kerja";
 
   return (
     <Form {...form}>
       <form onSubmit={submit} className={`${SECTION} space-y-4`}>
         <h2 className={HEADING}>Jadwal discovery</h2>
         <div className="space-y-2">
-          <p className="text-sm font-medium">Hari kerja</p>
-          <div className="flex flex-wrap gap-2">
-            {WEEKDAYS.map((d) => (
-              <Button
-                key={d.value}
-                type="button"
-                size="sm"
-                variant={days.includes(d.value) ? "default" : "outline"}
-                aria-pressed={days.includes(d.value)}
-                onClick={() => toggle(d.value)}
-              >
-                {d.label}
-              </Button>
-            ))}
-          </div>
-          {errors.work_days && (
-            <p className="text-sm text-destructive">{errors.work_days.message}</p>
-          )}
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <FloatingSelect
-            control={form.control}
-            name="work_start"
-            label="Jam mulai"
-            options={timeOptions(form.watch("work_start"))}
-          />
-          <FloatingSelect
-            control={form.control}
-            name="work_end"
-            label="Jam selesai"
-            options={timeOptions(form.watch("work_end"))}
-          />
+          <p className="text-sm font-medium">Jam kerja per hari</p>
+          <ul className="space-y-3">
+            {WEEKDAYS.map((d, i) => {
+              const row = rows[i];
+              return (
+                <li
+                  key={d.value}
+                  className="grid min-w-0 gap-2 rounded-xl border p-3 md:grid-cols-[9rem_1fr_1fr] md:items-center"
+                >
+                  <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+                    <Switch
+                      checked={row.on}
+                      aria-label={d.name}
+                      onCheckedChange={(on) =>
+                        form.setValue(`rows.${i}.on`, on, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                    />
+                    {d.name}
+                  </label>
+                  <FloatingSelect
+                    control={form.control}
+                    name={`rows.${i}.start`}
+                    label={`Mulai ${d.name}`}
+                    options={timeOptions(row.start)}
+                    disabled={!row.on}
+                    onOptionSelect={() => void form.trigger("rows")}
+                  />
+                  <FloatingSelect
+                    control={form.control}
+                    name={`rows.${i}.end`}
+                    label={`Selesai ${d.name}`}
+                    options={timeOptions(row.end)}
+                    disabled={!row.on}
+                    onOptionSelect={() => void form.trigger("rows")}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          {rowsError && <p className="text-sm text-destructive">{rowsError}</p>}
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           <FloatingSelect

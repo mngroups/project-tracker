@@ -17,11 +17,12 @@ import {
   TableEmptyState,
   TableSkeleton,
 } from "@mono/ui";
-import { Eye, Plus } from "lucide-react";
+import { CalendarPlus, Eye, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { OrgLinkModal } from "@/features/intakes/components/org-link-modal";
 import { useDebouncedValue } from "@/features/projects/hooks/use-debounced-value";
 
 import { LEAD_SOURCE_LABEL, LEAD_STAGE_LABEL } from "../helpers/labels";
@@ -95,6 +96,7 @@ export function LeadsPage() {
   const [mine, setMine] = useState(false);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [bookingOpen, setBookingOpen] = useState(false);
   const q = useDebouncedValue(search.trim(), 300);
   const form = useForm<{ stage: string }>({ defaultValues: { stage: ALL } });
 
@@ -161,6 +163,13 @@ export function LeadsPage() {
         linkComponent={Link}
         actions={[
           {
+            label: "Link booking",
+            icon: <CalendarPlus className="size-4" />,
+            variant: "secondary",
+            onClick: () => setBookingOpen(true),
+            testId: "lead-booking-link",
+          },
+          {
             label: "Tambah calon client",
             icon: <Plus className="size-4" />,
             onClick: () => setCreateOpen(true),
@@ -207,6 +216,7 @@ export function LeadsPage() {
         </div>
       </Form>
       {body}
+      <OrgLinkModal kind="booking" open={bookingOpen} onClose={() => setBookingOpen(false)} />
       <LeadFormModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );

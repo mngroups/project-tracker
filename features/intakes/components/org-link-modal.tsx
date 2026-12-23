@@ -22,6 +22,14 @@ const COPY: Record<
     create: "Buat link baru",
     replace: "Buat link baru",
   },
+  booking: {
+    title: "Link booking Omza/Shopify",
+    description:
+      "Bagikan link ini ke calon client Omza/Shopify (bio Instagram, WhatsApp). Mereka mengisi data singkat lalu memilih jadwal discovery; calon client langsung tercatat.",
+    warning: "Link lama tidak berlaku lagi setelah link baru dibuat. Lanjutkan?",
+    create: "Buat link booking",
+    replace: "Ganti link booking",
+  },
   website: {
     title: "Link website",
     description:

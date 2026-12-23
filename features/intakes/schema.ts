@@ -24,7 +24,7 @@ export const INTAKE_TABS = [
   "rejected",
 ] as const satisfies readonly IntakeStatus[];
 
-export const linkKindSchema = z.enum(["public", "invite", "website"]);
+export const linkKindSchema = z.enum(["public", "invite", "website", "booking"]);
 export type LinkKind = z.infer<typeof linkKindSchema>;
 /** Kinds an organization has one live link of. */
 export type OrgLinkKind = Exclude<LinkKind, "invite">;
@@ -97,6 +97,7 @@ const linkStatusSchema = z.object({
 export const intakeLinksSchema = z.object({
   public: linkStatusSchema,
   website: linkStatusSchema,
+  booking: linkStatusSchema.default({ id: null, active: false, created_at: null }),
   invites: z.array(
     z.object({
       id: z.string(),

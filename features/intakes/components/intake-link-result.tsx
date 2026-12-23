@@ -40,7 +40,9 @@ export function IntakeLinkResult({ token, kind }: { token: string; kind: LinkKin
           text={
             kind === "invite"
               ? `Halo, silakan isi formulir kebutuhan project Anda melalui link berikut (draf tersimpan otomatis): ${url}`
-              : `Halo, silakan ceritakan kebutuhan project Anda melalui formulir berikut: ${url}`
+              : kind === "booking"
+                ? `Halo, silakan isi data singkat dan pilih jadwal discovery melalui link berikut: ${url}`
+                : `Halo, silakan ceritakan kebutuhan project Anda melalui formulir berikut: ${url}`
           }
         />
       </div>
