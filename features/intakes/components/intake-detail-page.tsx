@@ -3,7 +3,7 @@
 import { useCan } from "@mono/auth/react";
 import { Button, InfoNote, Skeleton, StatusLabel, TableEmptyState } from "@mono/ui";
 import { cn } from "@mono/utils";
-import { ArrowLeft, Check, ExternalLink, Mail, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Mail, MessageCircle, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -147,6 +147,14 @@ export function IntakeDetailPage({ id }: { id: string }) {
               </StatusLabel>
             </div>
           </div>
+          {i.lead_id && (
+            <Button asChild variant="outline" size="sm" className="min-h-10 bg-card/70">
+              <Link href={`/calon-client/${i.lead_id}`}>
+                <UserRound />
+                Calon client
+              </Link>
+            </Button>
+          )}
           {submitted && (
             <div className="flex flex-wrap items-center gap-2">
               {canApprove ? (

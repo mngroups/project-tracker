@@ -47,6 +47,8 @@ export const intakeSummarySchema = z.object({
   meeting_start: z.string().nullable(),
   meeting_end: z.string().nullable(),
   booking_status: z.enum(["booked", "failed"]).nullable(),
+  /** The Calon client this intake belongs to, when it has one. */
+  lead_id: z.string().nullable().optional(),
 });
 export type IntakeSummary = z.infer<typeof intakeSummarySchema>;
 

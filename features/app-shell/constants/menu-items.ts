@@ -1,5 +1,5 @@
 import type { AppShellEntry, AppShellItem } from "@mono/ui";
-import { BookOpen, FolderKanban, Home, Inbox, Settings } from "lucide-react";
+import { BookOpen, FolderKanban, Home, Inbox, Settings, Users } from "lucide-react";
 
 /**
  * Sidebar entries, top to bottom. The order is also the post-login landing
@@ -9,6 +9,7 @@ import { BookOpen, FolderKanban, Home, Inbox, Settings } from "lucide-react";
  */
 export const MENU_ITEMS: AppShellEntry[] = [
   { label: "Beranda", href: "/beranda", icon: Home },
+  { label: "Calon client", href: "/calon-client", icon: Users },
   { label: "Calon project", href: "/calon-project", icon: Inbox },
   { label: "Project", href: "/projects", icon: FolderKanban },
   {
