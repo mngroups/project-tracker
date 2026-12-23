@@ -7,7 +7,7 @@ import { publicFormUrl } from "../helpers/share";
 import type { LinkKind } from "../schema";
 import { SecretValue, WhatsAppButton } from "./share-actions";
 
-/** A freshly created link: its secret is shown here once, because the API keeps only a hash. */
+/** A freshly created link. Invites are shown once; org links can be copied again from Link aktif. */
 export function IntakeLinkResult({ token, kind }: { token: string; kind: LinkKind }) {
   const [origin] = useState(() => window.location.origin);
   // The site's server sends leads with the code itself; there is no page to open.
@@ -22,7 +22,7 @@ export function IntakeLinkResult({ token, kind }: { token: string; kind: LinkKin
         </p>
         <InfoNote
           type="warning"
-          description="Kode ini hanya ditampilkan sekali dan tidak bisa dilihat lagi setelah jendela ini ditutup. Salin sekarang."
+          description="Kode ini juga bisa disalin lagi kapan saja dari menu Link aktif."
         />
       </div>
     );
@@ -32,8 +32,12 @@ export function IntakeLinkResult({ token, kind }: { token: string; kind: LinkKin
     <div className="min-w-0 space-y-3" data-testid="intake-link-result">
       <SecretValue label="Link formulir" value={url} />
       <InfoNote
-        type="warning"
-        description="Link ini hanya ditampilkan sekali dan tidak bisa dilihat lagi setelah jendela ini ditutup. Salin atau kirim sekarang."
+        type={kind === "invite" ? "warning" : "info"}
+        description={
+          kind === "invite"
+            ? "Link ini hanya ditampilkan sekali dan tidak bisa dilihat lagi setelah jendela ini ditutup. Salin atau kirim sekarang."
+            : "Link ini juga bisa disalin lagi kapan saja dari menu Link aktif."
+        }
       />
       <div className="flex flex-wrap gap-2">
         <WhatsAppButton

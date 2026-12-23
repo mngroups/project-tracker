@@ -13,7 +13,7 @@ import {
   TableEmptyState,
   TableSkeleton,
 } from "@mono/ui";
-import { Eye, Globe, Link2, UserPlus } from "lucide-react";
+import { Eye, Link2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -27,7 +27,8 @@ import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
 import { intakeName, LINK_KIND_LABEL, servicesLabel } from "../helpers/labels";
 import { useIntakes } from "../hooks/use-intakes";
-import { INTAKE_TABS, INTAKE_TONE, type IntakeSummary } from "../schema";
+import { INTAKE_TABS, INTAKE_TONE, type IntakeSummary, type OrgLinkKind } from "../schema";
+import { ActiveLinksModal } from "./active-links-modal";
 import { IntakeMobileCard } from "./intake-mobile-card";
 import { InviteLinkModal } from "./invite-link-modal";
 import { OrgLinkModal } from "./org-link-modal";
@@ -55,8 +56,8 @@ export function IntakesPage() {
   const isMobile = useIsMobile();
   const [status, setStatus] = useStatusTab();
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [publicOpen, setPublicOpen] = useState(false);
-  const [websiteOpen, setWebsiteOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
+  const [manage, setManage] = useState<OrgLinkKind | null>(null);
   const { data, isLoading, isError, refetch } = useIntakes(status);
   const items = data?.items ?? [];
   const counts = data?.counts;
@@ -134,18 +135,11 @@ export function IntakesPage() {
 
   const actions = [
     {
-      label: "Link publik",
+      label: "Link aktif",
       icon: <Link2 className="size-4" />,
       variant: "secondary" as const,
-      onClick: () => setPublicOpen(true),
-      testId: "intake-public-link",
-    },
-    {
-      label: "Link website",
-      icon: <Globe className="size-4" />,
-      variant: "secondary" as const,
-      onClick: () => setWebsiteOpen(true),
-      testId: "intake-website-link",
+      onClick: () => setLinksOpen(true),
+      testId: "intake-active-links",
     },
     {
       label: "Buat link undangan",
@@ -182,9 +176,9 @@ export function IntakesPage() {
           Bagikan link publik atau buat link undangan.
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="outline" className="min-h-10" onClick={() => setPublicOpen(true)}>
+          <Button variant="outline" className="min-h-10" onClick={() => setLinksOpen(true)}>
             <Link2 />
-            Link publik
+            Link aktif
           </Button>
           <Button className="min-h-10" onClick={() => setInviteOpen(true)}>
             <UserPlus />
@@ -219,23 +213,14 @@ export function IntakesPage() {
           <Button
             variant="outline"
             className="min-h-11"
-            onClick={() => setPublicOpen(true)}
-            data-testid="intake-public-link"
+            onClick={() => setLinksOpen(true)}
+            data-testid="intake-active-links"
           >
             <Link2 />
-            Link publik
+            Link aktif
           </Button>
           <Button
-            variant="outline"
             className="min-h-11"
-            onClick={() => setWebsiteOpen(true)}
-            data-testid="intake-website-link"
-          >
-            <Globe />
-            Link website
-          </Button>
-          <Button
-            className="col-span-2 min-h-11"
             onClick={() => setInviteOpen(true)}
             data-testid="intake-invite-link"
           >
@@ -256,8 +241,15 @@ export function IntakesPage() {
       />
       {body}
       <InviteLinkModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
-      <OrgLinkModal kind="public" open={publicOpen} onClose={() => setPublicOpen(false)} />
-      <OrgLinkModal kind="website" open={websiteOpen} onClose={() => setWebsiteOpen(false)} />
+      <ActiveLinksModal
+        open={linksOpen}
+        onClose={() => setLinksOpen(false)}
+        onManage={(kind) => {
+          setLinksOpen(false);
+          setManage(kind);
+        }}
+      />
+      {manage && <OrgLinkModal kind={manage} open onClose={() => setManage(null)} />}
     </div>
   );
 }

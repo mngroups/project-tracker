@@ -163,11 +163,15 @@ describe("LeadsPage", () => {
     });
     const user = userEvent.setup();
     renderWithProviders(<LeadsPage />);
-    await user.click(await screen.findByTestId("lead-booking-link"));
+    await user.click(await screen.findByTestId("lead-active-links"));
+    await user.click(await screen.findByRole("button", { name: "Buat Link booking Omza/Shopify" }));
+    await waitFor(() => expect(screen.queryByTestId("active-links-modal")).toBeNull());
     expect(await screen.findByText("Link booking Omza/Shopify")).toBeInTheDocument();
     expect(screen.getByText(/Bagikan link ini ke calon client Omza\/Shopify/)).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Buat link booking" }));
     expect(createIntakeLinkAction).toHaveBeenCalledWith({ kind: "booking" });
     expect(await screen.findByTestId("intake-link-result")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Selesai" }));
+    await waitFor(() => expect(screen.queryByTestId("booking-link-modal")).toBeNull());
   });
 });
