@@ -176,7 +176,8 @@ export function LeadDetailPage({ id }: { id: string }) {
             <p className="text-sm text-muted-foreground">Alasan: {l.lost_reason}</p>
           )}
         </div>
-        {canCreateProject && (
+        {/* A commerce lead gets the button in its Omza/Shopify card instead. */}
+        {canCreateProject && !l.platform && (
           <div>
             <CreateProjectButton />
           </div>

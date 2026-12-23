@@ -315,7 +315,9 @@ describe("LeadDetailPage", () => {
     expect(screen.getByText("Project Omza/Shopify")).toBeInTheDocument();
     expect(screen.getByText(/tidak perlu formulir discovery/)).toBeInTheDocument();
 
+    // One button only: the card's, not a second one in the header.
     const buttons = screen.getAllByRole("button", { name: "Buat project" });
+    expect(buttons).toHaveLength(1);
     await user.click(buttons[0]);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByLabelText("Nama")).toHaveValue("Toko Budi");
