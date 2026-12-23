@@ -77,14 +77,28 @@ export async function saveIntakeDraftAction(token: string, answers: Answers) {
   });
 }
 
-export async function submitIntakeAction(token: string, answers: Answers, website: string) {
+/** The API can take ~45 s when Google is slow (its function allows 60): wait for it, never double-submit. */
+const SUBMIT_TIMEOUT_MS = 45_000;
+
+/** `formVersion` is the form the page was loaded with, so an old draft keeps its version. */
+export async function submitIntakeAction(
+  token: string,
+  answers: Answers,
+  website: string,
+  formVersion?: string
+) {
   return wrapServerAction(async () => {
     const res = throwIfFail(
       await apiClient(
         path(token, "/submit"),
         {
           method: "POST",
-          body: JSON.stringify({ answers, website }),
+          body: JSON.stringify({
+            answers,
+            website,
+            ...(formVersion ? { form_version: formVersion } : {}),
+          }),
+          timeoutMs: SUBMIT_TIMEOUT_MS,
           ...(await publicOptions()),
         },
         submitResponseSchema

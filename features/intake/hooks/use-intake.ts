@@ -46,8 +46,15 @@ export function useSaveIntakeDraft(token: string) {
 
 export function useSubmitIntake(token: string) {
   return useMutation({
-    mutationFn: async ({ answers, website }: { answers: Answers; website: string }) =>
-      unwrapServerAction(await submitIntakeAction(token, answers, website)),
+    mutationFn: async ({
+      answers,
+      website,
+      formVersion,
+    }: {
+      answers: Answers;
+      website: string;
+      formVersion?: string;
+    }) => unwrapServerAction(await submitIntakeAction(token, answers, website, formVersion)),
   });
 }
 

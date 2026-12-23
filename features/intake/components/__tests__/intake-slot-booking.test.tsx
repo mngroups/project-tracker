@@ -130,6 +130,53 @@ describe("discovery slot booking in the wizard", () => {
     20_000
   );
 
+  it("sends the form version the page was loaded with", async () => {
+    submitIntakeAction.mockResolvedValue(ok({ id: "i1", status: "submitted" }));
+    renderWithProviders(<IntakeFormPage token="t" />);
+    await userEvent.click(await screen.findByRole("button", { name: "13.00" }));
+    await toLastStep();
+    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+    await waitFor(() => expect(submitIntakeAction).toHaveBeenCalled());
+    expect(submitIntakeAction.mock.calls[0][3]).toBe("discovery-v2");
+  }, 20_000);
+
+  it("after a 422 on a submit with a slot, turns the picker off, keeps answers and never blocks", async () => {
+    submitIntakeAction.mockResolvedValueOnce(fail(422, "Pilih hari dan waktu yang diinginkan"));
+    submitIntakeAction.mockResolvedValueOnce(ok({ id: "i1", status: "submitted" }));
+    renderWithProviders(<IntakeFormPage token="t" />);
+    await userEvent.click(await screen.findByRole("button", { name: "13.00" }));
+    await toLastStep();
+    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+
+    expect(await screen.findByTestId("slot-notice")).toHaveTextContent(
+      "Jadwal otomatis sedang tidak tersedia, pilih hari dan waktu yang Anda inginkan"
+    );
+    expect(await screen.findByRole("group", { name: "Hari terbaik *" })).toBeInTheDocument();
+    expect(screen.queryByTestId("slot-days")).toBeNull();
+    expect(screen.getByText("Langkah 1 dari 5")).toBeInTheDocument();
+    await waitFor(() => expect(getSlotsAction).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText(/^Nama PIC/)).toHaveValue("Dewi");
+
+    // The visitor can still finish with day and time.
+    await userEvent.click(screen.getByRole("checkbox", { name: "Senin" }));
+    await toLastStep();
+    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+    await waitFor(() => expect(submitIntakeAction).toHaveBeenCalledTimes(2));
+    expect(submitIntakeAction.mock.calls[1][1]).not.toHaveProperty("meeting_slot");
+  }, 30_000);
+
+  it("after that 422, a refetch saying available:false keeps the preferences", async () => {
+    submitIntakeAction.mockResolvedValue(fail(422, "Pilih hari dan waktu yang diinginkan"));
+    renderWithProviders(<IntakeFormPage token="t" />);
+    await userEvent.click(await screen.findByRole("button", { name: "13.00" }));
+    await toLastStep();
+    getSlotsAction.mockResolvedValue(ok({ available: false, slot_minutes: 60, slots: [] }));
+    await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+    expect(await screen.findByRole("group", { name: "Hari terbaik *" })).toBeInTheDocument();
+    expect(screen.getByTestId("slot-notice")).toBeInTheDocument();
+    expect(screen.queryByTestId("slot-skeleton")).toBeNull();
+  }, 20_000);
+
   it("shows the one-booking message as it is", async () => {
     const copy = "Anda sudah punya jadwal discovery pada Selasa, 29 Desember 2026 13.00 WIB";
     submitIntakeAction.mockResolvedValue(fail(409, copy));
