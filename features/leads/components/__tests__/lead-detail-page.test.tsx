@@ -132,6 +132,16 @@ describe("LeadDetailPage", () => {
     expect(screen.getByText("Terjadwal di Google Calendar")).toBeInTheDocument();
   });
 
+  it("labels a booking-v1 intake as Booking discovery", async () => {
+    getLeadAction.mockResolvedValue(
+      lead({ intakes: [{ ...lead().intakes[0], form_version: "booking-v1" }] })
+    );
+    render();
+    const link = await screen.findByRole("link", { name: "Booking discovery" });
+    expect(link).toHaveAttribute("href", "/calon-project/i1");
+    expect(screen.queryByText(/Formulir booking-v1/)).toBeNull();
+  });
+
   it("links the project when won", async () => {
     getLeadAction.mockResolvedValue(
       lead({ stage: "won", project_id: "p1", project_code: "PRJ-1" })

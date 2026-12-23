@@ -87,7 +87,7 @@ export const answersSchema = z.record(z.string(), z.unknown());
 export type Answers = Record<string, unknown>;
 
 export const intakeLinkViewSchema = z.object({
-  kind: z.enum(["public", "invite"]),
+  kind: z.enum(["public", "invite", "booking"]),
   label: z.string(),
   form: formSpecSchema,
   form_version: z.string(),

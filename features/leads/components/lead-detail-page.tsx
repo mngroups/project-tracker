@@ -280,7 +280,11 @@ export function LeadDetailPage({ id }: { id: string }) {
               >
                 <div className="min-w-0 space-y-1">
                   <Button asChild variant="link" className="h-auto min-h-10 p-0">
-                    <Link href={`/calon-project/${i.id}`}>Formulir {i.form_version}</Link>
+                    <Link href={`/calon-project/${i.id}`}>
+                      {i.form_version === "booking-v1"
+                        ? "Booking discovery"
+                        : `Formulir ${i.form_version}`}
+                    </Link>
                   </Button>
                   <p className="text-xs text-muted-foreground">
                     {INTAKE_STATUS_LABEL[i.status as IntakeStatus] ?? i.status}

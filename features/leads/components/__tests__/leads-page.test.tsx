@@ -7,6 +7,12 @@ import { renderWithProviders } from "@/test-utils/render";
 const listLeadsAction = vi.fn();
 const createLeadAction = vi.fn();
 vi.mock("../../actions/leads.actions", () => ({ listLeadsAction, createLeadAction }));
+const listIntakeLinksAction = vi.fn();
+const createIntakeLinkAction = vi.fn();
+vi.mock("@/features/intakes/actions/intakes.actions", () => ({
+  listIntakeLinksAction,
+  createIntakeLinkAction,
+}));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const push = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -142,5 +148,26 @@ describe("LeadsPage", () => {
         next_follow_up_on: null,
       })
     );
+  });
+
+  it("opens the booking link modal and creates the link", async () => {
+    listIntakeLinksAction.mockResolvedValue({
+      public: { id: null, active: false, created_at: null },
+      website: { id: null, active: false, created_at: null },
+      booking: { id: null, active: false, created_at: null },
+      invites: [],
+    });
+    createIntakeLinkAction.mockResolvedValue({
+      ok: true,
+      data: { id: "b1", kind: "booking", token: "book-token", intake_id: null },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<LeadsPage />);
+    await user.click(await screen.findByTestId("lead-booking-link"));
+    expect(await screen.findByText("Link booking Omza/Shopify")).toBeInTheDocument();
+    expect(screen.getByText(/Bagikan link ini ke calon client Omza\/Shopify/)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Buat link booking" }));
+    expect(createIntakeLinkAction).toHaveBeenCalledWith({ kind: "booking" });
+    expect(await screen.findByTestId("intake-link-result")).toBeInTheDocument();
   });
 });

@@ -17,6 +17,7 @@ export const LINK_KIND_LABEL: Record<LinkKind, string> = {
   public: "Link publik",
   invite: "Undangan",
   website: "Website",
+  booking: "Link booking",
 };
 
 /** What to call a prospect: the company is optional, and only invites have a label. */
