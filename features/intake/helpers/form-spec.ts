@@ -50,11 +50,12 @@ export const pickedOf = (q: Question, answers: Answers): string[] =>
   q.type === "multi" ? asStrings(answers[q.id]) : [asString(answers[q.id])].filter(Boolean);
 
 /** Client-side check of one question; the API stays the authority. Returns a message or "". */
-export function questionError(q: Question, answers: Answers): string {
+export function questionError(q: Question, answers: Answers, slotsOn = false): string {
   const v = answers[q.id];
   const required = "Wajib diisi";
-  // `required_unless`: waived while the referenced answer (a picked slot) is filled.
-  const isRequired = q.required && !(q.required_unless && asString(answers[q.required_unless]));
+  // `required_unless`: waived only while the slot picker is on and a slot is picked.
+  const isRequired =
+    q.required && !(slotsOn && q.required_unless && asString(answers[q.required_unless]));
   switch (q.type) {
     case "text":
     case "textarea":
@@ -108,7 +109,7 @@ export function stepErrors(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const q of visibleQuestions(step, answers, slotsOn)) {
-    const message = questionError(q, answers);
+    const message = questionError(q, answers, slotsOn);
     if (message) out[q.id] = message;
   }
   return out;

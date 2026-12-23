@@ -237,7 +237,9 @@ describe("slot booking", () => {
     expect(questionError(slotQ("meeting_slot"), {})).toBe("Pilih jadwal");
     expect(questionError(slotQ("meeting_slot"), { meeting_slot: ISO })).toBe("");
     expect(questionError(slotQ("meeting_days"), {})).toBe("Wajib diisi");
-    expect(questionError(slotQ("meeting_days"), { meeting_slot: ISO })).toBe("");
+    expect(questionError(slotQ("meeting_days"), { meeting_slot: ISO }, true)).toBe("");
+    // With the picker off, a stale slot answer never waives the preferences.
+    expect(questionError(slotQ("meeting_days"), { meeting_slot: ISO })).toBe("Wajib diisi");
   });
   it("validates a step against the calendar mode", () => {
     const step = SLOT_FORM.steps[0];

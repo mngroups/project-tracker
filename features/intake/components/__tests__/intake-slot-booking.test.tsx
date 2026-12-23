@@ -78,6 +78,7 @@ describe("discovery slot booking in the wizard", () => {
   it.each([
     ["the calendar is off", ok({ available: false, slot_minutes: 60, slots: [] })],
     ["the fetch fails", fail(500, "x")],
+    ["there are no free slots", ok({ available: true, slot_minutes: 60, slots: [] })],
   ])("falls back to day and time preferences when %s", async (_n, response) => {
     getSlotsAction.mockResolvedValue(response);
     getIntakeAction.mockResolvedValue(
@@ -107,6 +108,27 @@ describe("discovery slot booking in the wizard", () => {
     await userEvent.click(screen.getByRole("button", { name: "09.00" }));
     expect(screen.queryByText(TAKEN)).toBeNull();
   }, 20_000);
+
+  it.each([
+    ["no slots left", ok({ available: true, slot_minutes: 60, slots: [] })],
+    ["the calendar unavailable", ok({ available: false, slot_minutes: 60, slots: [] })],
+  ])(
+    "after a 409 with %s, shows the preferences and keeps the notice",
+    async (_n, refetched) => {
+      submitIntakeAction.mockResolvedValue(fail(409, TAKEN));
+      renderWithProviders(<IntakeFormPage token="t" />);
+      await userEvent.click(await screen.findByRole("button", { name: "13.00" }));
+      await toLastStep();
+      getSlotsAction.mockResolvedValue(refetched);
+      await userEvent.click(await screen.findByRole("button", { name: /Kirim/ }));
+
+      expect(await screen.findByRole("group", { name: "Hari terbaik *" })).toBeInTheDocument();
+      expect(screen.getByTestId("slot-notice")).toHaveTextContent(TAKEN);
+      expect(screen.queryByTestId("slot-days")).toBeNull();
+      expect(screen.queryByTestId("slot-skeleton")).toBeNull();
+    },
+    20_000
+  );
 
   it("shows the one-booking message as it is", async () => {
     const copy = "Anda sudah punya jadwal discovery pada Selasa, 29 Desember 2026 13.00 WIB";

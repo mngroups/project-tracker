@@ -74,7 +74,10 @@ export function IntakeWizard({
   const slotQuery = useIntakeSlots(token, hasSlot);
   // While loading the picker (and its skeleton) shows; after a failure or `available: false`
   // the day/time preferences take over.
-  const slotsOn = hasSlot && (slotQuery.isPending || slotQuery.data?.available === true);
+  const slotsOn =
+    hasSlot &&
+    (slotQuery.isPending ||
+      (slotQuery.data?.available === true && slotQuery.data.slots.length > 0));
   const [slotNotice, setSlotNotice] = useState("");
   const save = useSaveIntakeDraft(token);
   const submit = useSubmitIntake(token);
@@ -97,10 +100,12 @@ export function IntakeWizard({
     const values = form.getValues();
     const bad = allQuestions.filter(
       (q) =>
-        q.type === "checklist_assets" && isVisible(q, values, slotsOn) && questionError(q, values)
+        q.type === "checklist_assets" &&
+        isVisible(q, values, slotsOn) &&
+        questionError(q, values, slotsOn)
     );
     if (bad.length === 0) return false;
-    show(Object.fromEntries(bad.map((q) => [q.id, questionError(q, values)])));
+    show(Object.fromEntries(bad.map((q) => [q.id, questionError(q, values, slotsOn)])));
     const at = steps.findIndex((s) => s.questions.some((q) => q.id === bad[0].id));
     setStep(at);
     toast.error("Perbaiki tautan yang tidak valid");
@@ -195,7 +200,7 @@ export function IntakeWizard({
   // An error stays until the answer is fixed, then vanishes without waiting for "Lanjut".
   const errorOf = (id: string) => {
     const q = allQuestions.find((x) => x.id === id);
-    const client = errors[id] && q ? questionError(q, answers) : "";
+    const client = errors[id] && q ? questionError(q, answers, slotsOn) : "";
     if (client) return client;
     const server = serverErrors[id];
     return server && server.snapshot === snapshotOf(id, answers) ? server.message : "";
@@ -240,6 +245,15 @@ export function IntakeWizard({
               </label>
             </div>
 
+            {!slotsOn && slotNotice && step.questions.some((q) => q.type === "slot") && (
+              <p
+                role="alert"
+                data-testid="slot-notice"
+                className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {slotNotice}
+              </p>
+            )}
             {visibleQuestions(step, answers, slotsOn).map((q) => (
               <QuestionField
                 key={q.id}
