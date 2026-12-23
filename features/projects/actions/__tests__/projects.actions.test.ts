@@ -83,6 +83,15 @@ describe("projects actions", () => {
     expect(bodies[3]).not.toHaveProperty("pm_name");
   });
 
+  it("sends lead_id only when a lead is given", async () => {
+    apiClient.mockResolvedValue(ok(project, 201));
+    await createProjectAction(values, "l1");
+    await createProjectAction(values);
+    const bodies = apiClient.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0].lead_id).toBe("l1");
+    expect(bodies[1]).not.toHaveProperty("lead_id");
+  });
+
   it("sends the staging environment, clearing blanks to null and omitting undefined", async () => {
     apiClient.mockResolvedValue(ok(project, 201));
     await createProjectAction({ ...values, staging_url: " https://s.id ", staging_version: "v1" });

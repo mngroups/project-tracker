@@ -1,11 +1,13 @@
 "use client";
 
+import { useModalToggle } from "@mono/hooks/next";
 import { Button, Skeleton, StatusLabel, TableEmptyState } from "@mono/ui";
 import { cn } from "@mono/utils";
 import {
   ArrowLeft,
   CalendarDays,
   ExternalLink,
+  FolderPlus,
   Mail,
   MessageCircle,
   Pencil,
@@ -24,6 +26,7 @@ import { INTAKE_STATUS_LABEL, type IntakeStatus } from "@/features/intake/schema
 import { BOOKED_COPY, BOOKING_FAILED_COPY } from "@/features/intakes/components/intake-detail-page";
 import { SecretValue, WhatsAppButton } from "@/features/intakes/components/share-actions";
 import { whatsappNumber } from "@/features/intakes/helpers/share";
+import { ProjectFormModal } from "@/features/projects/components/project-form-modal";
 import { formatProjectDay } from "@/features/projects/helpers/format-date";
 
 import {
@@ -34,10 +37,9 @@ import {
 } from "../helpers/labels";
 import { useInviteLead, useLead, useTakeOverLead, useUpdateLead } from "../hooks/use-leads";
 import { LEAD_STAGE_TONE, type LeadDetail, type LeadStage } from "../schema";
-import { AddNoteForm } from "./add-note-form";
 import { FollowUp } from "./follow-up";
-import { LeadActivityLog } from "./lead-activity-log";
 import { LeadContactModal } from "./lead-contact-modal";
+import { GeneralNoteCard, LeadNotesCard } from "./lead-notes";
 import { LeadStageSelect } from "./lead-stage-select";
 import { LostReasonModal } from "./lost-reason-modal";
 
@@ -95,6 +97,30 @@ function InviteCard({ lead }: { lead: LeadDetail }) {
   );
 }
 
+function CreateProjectButton({ variant = "default" }: { variant?: "default" | "outline" }) {
+  const [, setOpen] = useModalToggle("project-form");
+  return (
+    <Button variant={variant} className="min-h-11 w-full md:w-auto" onClick={() => setOpen(true)}>
+      <FolderPlus />
+      Buat project
+    </Button>
+  );
+}
+
+/** Omza and Shopify are existing products: no long discovery form, go straight to a project. */
+function CommerceProjectCard() {
+  return (
+    <section className={cn(CARD, "space-y-3")}>
+      <h2 className={CAPTION}>Project Omza/Shopify</h2>
+      <p className="text-sm text-muted-foreground">
+        Omza dan Shopify memakai produk yang sudah ada, jadi tidak perlu formulir discovery. Buat
+        project langsung dengan template setup.
+      </p>
+      <CreateProjectButton />
+    </section>
+  );
+}
+
 export function LeadDetailPage({ id }: { id: string }) {
   const { data, isLoading, isError, refetch } = useLead(id);
   const viewerId = useViewerId();
@@ -122,6 +148,7 @@ export function LeadDetailPage({ id }: { id: string }) {
 
   const l = data;
   const digits = whatsappNumber(l.whatsapp);
+  const canCreateProject = !l.project_id && l.stage !== "lost";
   const changeStage = (next: LeadStage) => {
     if (next === l.stage) return;
     if (next === "lost") setLostOpen(true);
@@ -149,6 +176,11 @@ export function LeadDetailPage({ id }: { id: string }) {
             <p className="text-sm text-muted-foreground">Alasan: {l.lost_reason}</p>
           )}
         </div>
+        {canCreateProject && (
+          <div>
+            <CreateProjectButton />
+          </div>
+        )}
         <div className="grid min-w-0 gap-3 md:grid-cols-[auto_1fr] md:items-stretch">
           <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-card/70 p-2.5 backdrop-blur md:p-4">
             <p className="text-xs text-muted-foreground md:text-sm">Tahap</p>
@@ -232,7 +264,7 @@ export function LeadDetailPage({ id }: { id: string }) {
         </dl>
       </section>
 
-      <InviteCard lead={l} />
+      {l.platform ? canCreateProject && <CommerceProjectCard /> : <InviteCard lead={l} />}
 
       <section className={cn(CARD, "space-y-3")}>
         <h2 className={CAPTION}>Formulir &amp; jadwal</h2>
@@ -281,11 +313,8 @@ export function LeadDetailPage({ id }: { id: string }) {
         )}
       </section>
 
-      <section className={cn(CARD, "space-y-4")}>
-        <h2 className={CAPTION}>Catatan &amp; riwayat</h2>
-        <AddNoteForm leadId={l.id} />
-        <LeadActivityLog items={l.activities} />
-      </section>
+      <GeneralNoteCard key={l.notes} lead={l} />
+      <LeadNotesCard lead={l} />
 
       <LostReasonModal
         open={lostOpen}
@@ -298,6 +327,7 @@ export function LeadDetailPage({ id }: { id: string }) {
           )
         }
       />
+      <ProjectFormModal mode="create" lead={l} />
       <LeadContactModal lead={l} open={editOpen} onClose={() => setEditOpen(false)} />
     </div>
   );

@@ -25,9 +25,10 @@ const optional = (v: string | undefined) => (v === undefined ? undefined : v.tri
 const clientOnly = (values: ProjectFormValues, field: string | undefined) =>
   values.kind === "internal" ? undefined : field;
 
-const toBody = (values: ProjectFormValues) =>
+const toBody = (values: ProjectFormValues, leadId?: string) =>
   JSON.stringify({
     ...values,
+    lead_id: leadId,
     start_date: values.start_date || null,
     target_date: values.target_date || null,
     // Omitted (undefined) leaves the PM untouched; "" clears it.
@@ -66,10 +67,14 @@ export async function getProjectAction(id: string): Promise<Project> {
   return res.data;
 }
 
-export async function createProjectAction(values: ProjectFormValues): Promise<Project> {
+/** `leadId`: the project is created from a Calon client, which the API marks as won. */
+export async function createProjectAction(
+  values: ProjectFormValues,
+  leadId?: string
+): Promise<Project> {
   const res = await apiClient(
     "/v1/projects",
-    { method: "POST", body: toBody(values) },
+    { method: "POST", body: toBody(values, leadId) },
     projectResponseSchema
   );
   if (!res.success) throw new ApiError(res.message, res.code, res.code);

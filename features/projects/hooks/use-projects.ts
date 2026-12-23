@@ -3,6 +3,7 @@
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { LEADS_KEY } from "@/features/leads/hooks/use-leads";
 import { toast } from "@/lib/toast";
 
 import {
@@ -53,13 +54,17 @@ export function useProjectTemplates(enabled: boolean) {
   });
 }
 
-export function useCreateProject() {
+/** With `leadId` the project is created from a Calon client: its detail and list refresh too. */
+export function useCreateProject(leadId?: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (values: ProjectFormValues) => createProjectAction(values),
+    mutationFn: (values: ProjectFormValues) =>
+      leadId ? createProjectAction(values, leadId) : createProjectAction(values),
     onSuccess: () => {
       toast.success("Project berhasil dibuat");
-      return qc.invalidateQueries({ queryKey: PROJECTS_KEY });
+      const refresh = [qc.invalidateQueries({ queryKey: PROJECTS_KEY })];
+      if (leadId) refresh.push(qc.invalidateQueries({ queryKey: LEADS_KEY }));
+      return Promise.all(refresh);
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

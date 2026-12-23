@@ -88,6 +88,15 @@ describe("project mutations", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: PROJECTS_KEY });
   });
 
+  it("passes the lead id and refreshes leads too", async () => {
+    actions.createProjectAction.mockResolvedValue({ id: "1" });
+    const { result, invalidate } = setup(() => useCreateProject("l1"));
+    act(() => result.current.mutate(values));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(actions.createProjectAction).toHaveBeenCalledWith(values, "l1");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["leads"] });
+  });
+
   it("toasts the create error as-is", async () => {
     actions.createProjectAction.mockRejectedValue(new Error("Kode project sudah dipakai"));
     const { result } = setup(() => useCreateProject());

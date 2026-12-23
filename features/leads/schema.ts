@@ -61,6 +61,8 @@ export const leadActivitySchema = z.object({
   created_by: z.string(),
   created_by_name: z.string(),
   created_at: z.string(),
+  /** The lead's stage when it was written; null for older entries. */
+  stage: z.enum(LEAD_STAGES).nullable(),
 });
 export type LeadActivity = z.infer<typeof leadActivitySchema>;
 
@@ -80,6 +82,8 @@ export const leadDetailSchema = leadSummarySchema.extend({
   owner_id: z.string().nullable(),
   project_id: z.string().nullable(),
   project_code: z.string().nullable(),
+  /** General note for the lead, separate from the per-stage history. */
+  notes: z.string(),
   created_at: z.string(),
   activities: z.array(leadActivitySchema),
   intakes: z.array(leadIntakeSchema),
@@ -103,6 +107,7 @@ export type LeadPatchBody = {
   stage?: LeadStage;
   lost_reason?: string | null;
   next_follow_up_on?: string | null;
+  notes?: string;
 };
 export type LeadNoteBody = { body: string; next_follow_up_on?: string | null };
 
