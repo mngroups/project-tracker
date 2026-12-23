@@ -88,8 +88,13 @@ function Message({ title, children }: { title: string; children?: React.ReactNod
 export const BOOKED_COPY =
   "Jadwal discovery kamu sudah tercatat. Undangan kalender dikirim ke email kamu.";
 
+/** Without a bookable slot (calendar not connected) the client sent day/time preferences instead. */
+export const NO_SLOT_COPY =
+  "Terima kasih, data kamu sudah kami terima. Tim kami akan menghubungi kamu lewat WhatsApp untuk mengatur jadwal discovery.";
+
 function BookingDone({ answers }: { answers: Answers }) {
   const slot = answers[SLOT_ID];
+  const booked = typeof slot === "string" && slot !== "";
   return (
     <div
       role="status"
@@ -97,10 +102,8 @@ function BookingDone({ answers }: { answers: Answers }) {
       className="space-y-3 rounded-3xl border bg-card p-8 text-center md:p-12"
     >
       <CheckCircle2 className="mx-auto size-14 text-emerald-500" aria-hidden />
-      <p className="text-lg font-semibold md:text-xl">{BOOKED_COPY}</p>
-      {typeof slot === "string" && slot && (
-        <p className="text-muted-foreground">{slotLabel(slot)}</p>
-      )}
+      <p className="text-lg font-semibold md:text-xl">{booked ? BOOKED_COPY : NO_SLOT_COPY}</p>
+      {booked && <p className="text-muted-foreground">{slotLabel(slot)}</p>}
     </div>
   );
 }

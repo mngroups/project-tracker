@@ -27,7 +27,7 @@ beforeAll(() => {
   window.scrollTo = vi.fn();
 });
 
-const { IntakeFormPage } = await import("../intake-form-page");
+const { IntakeFormPage, NO_SLOT_COPY } = await import("../intake-form-page");
 
 const ok = (data: unknown) => ({ ok: true, data });
 
@@ -48,7 +48,17 @@ const BOOKING_FORM: FormSpec = {
     {
       id: "jadwal",
       title: "Jadwal",
-      questions: [{ id: "meeting_slot", label: "Pilih jadwal", type: "slot", required: true }],
+      questions: [
+        { id: "meeting_slot", label: "Pilih jadwal", type: "slot", required: false },
+        {
+          id: "meeting_days",
+          label: "Hari terbaik",
+          type: "multi",
+          required: true,
+          required_unless: "meeting_slot",
+          options: [{ value: "senin", label: "Senin" }],
+        },
+      ],
     },
   ],
 };
@@ -85,5 +95,20 @@ describe("booking link in the wizard", () => {
     expect(screen.getByText("Selasa, 29 Desember 2026 13.00 WIB")).toBeInTheDocument();
     expect(saveIntakeDraftAction).not.toHaveBeenCalled();
     expect(submitIntakeAction.mock.calls[0][1].meeting_slot).toBe("2026-12-29T13:00:00+07:00");
+  }, 20_000);
+
+  it("without free slots asks for a preferred day and promises a WhatsApp follow-up", async () => {
+    getSlotsAction.mockResolvedValue(ok({ available: false, slot_minutes: 0, slots: [] }));
+    renderWithProviders(<IntakeFormPage token="t" />);
+    await userEvent.type(await screen.findByLabelText(/^Nama kamu/), "Sari");
+    await userEvent.type(screen.getByLabelText(/^WhatsApp/), "081234567890");
+    await userEvent.type(screen.getByLabelText(/^Email/), "sari@toko.id");
+    await userEvent.click(screen.getByRole("button", { name: /Lanjut/ }));
+    await userEvent.click(await screen.findByText("Senin"));
+    await userEvent.click(screen.getByRole("button", { name: /Kirim/ }));
+
+    expect(await screen.findByText(NO_SLOT_COPY)).toBeInTheDocument();
+    expect(screen.queryByText(/Undangan kalender/)).toBeNull();
+    expect(submitIntakeAction.mock.calls[0][1].meeting_days).toEqual(["senin"]);
   }, 20_000);
 });
