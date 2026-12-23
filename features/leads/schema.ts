@@ -52,8 +52,59 @@ export type LeadSummary = z.infer<typeof leadSummarySchema>;
 
 export const leadListResponseSchema = apiEnvelope(z.object({ items: z.array(leadSummarySchema) }));
 
-/** The detail page (Task 6) extends this; the create response only needs the id. */
-export const leadCreatedResponseSchema = apiEnvelope(leadSummarySchema.passthrough());
+export const LEAD_ACTIVITY_KINDS = ["note", "stage_change", "system"] as const;
+
+export const leadActivitySchema = z.object({
+  id: z.string(),
+  kind: z.enum(LEAD_ACTIVITY_KINDS),
+  body: z.string(),
+  created_by: z.string(),
+  created_by_name: z.string(),
+  created_at: z.string(),
+});
+export type LeadActivity = z.infer<typeof leadActivitySchema>;
+
+export const leadIntakeSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  form_version: z.string(),
+  submitted_at: z.string().nullable(),
+  meeting_start: z.string().nullable(),
+  booking_status: z.string().nullable(),
+});
+export type LeadIntake = z.infer<typeof leadIntakeSchema>;
+
+export const leadDetailSchema = leadSummarySchema.extend({
+  services: z.array(z.string()),
+  lost_reason: z.string().nullable(),
+  owner_id: z.string().nullable(),
+  project_id: z.string().nullable(),
+  project_code: z.string().nullable(),
+  created_at: z.string(),
+  activities: z.array(leadActivitySchema),
+  intakes: z.array(leadIntakeSchema),
+});
+export type LeadDetail = z.infer<typeof leadDetailSchema>;
+
+export const leadDetailResponseSchema = apiEnvelope(leadDetailSchema);
+export const leadCreatedResponseSchema = leadDetailResponseSchema;
+export const leadInviteResponseSchema = apiEnvelope(
+  z.object({ url: z.string(), token: z.string() })
+);
+
+export type LeadPatchBody = {
+  name?: string;
+  business_name?: string;
+  whatsapp?: string;
+  email?: string;
+  source?: string;
+  services?: string[];
+  platform?: string | null;
+  stage?: LeadStage;
+  lost_reason?: string | null;
+  next_follow_up_on?: string | null;
+};
+export type LeadNoteBody = { body: string; next_follow_up_on?: string | null };
 
 export type LeadFilters = {
   stage?: LeadStage;

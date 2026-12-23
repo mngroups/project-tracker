@@ -113,6 +113,19 @@ describe("IntakeDetailPage", () => {
     ]);
   });
 
+  it("links to the Calon client when the intake has a lead", async () => {
+    getIntakeDetailAction.mockResolvedValue(detail({ lead_id: "lead9" }));
+    render(PM);
+    const link = await screen.findByRole("link", { name: /Calon client/ });
+    expect(link).toHaveAttribute("href", "/calon-client/lead9");
+  });
+
+  it("shows no Calon client link without a lead", async () => {
+    render(PM);
+    await screen.findByRole("heading", { name: "Toko online" });
+    expect(screen.queryByRole("link", { name: /Calon client/ })).toBeNull();
+  });
+
   it("shows no schedule row without a booked slot", async () => {
     render(PM);
     await screen.findByRole("heading", { name: "Toko online" });
