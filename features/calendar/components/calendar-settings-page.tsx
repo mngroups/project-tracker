@@ -53,6 +53,19 @@ type Values = z.infer<typeof formSchema>;
 
 const SLOT_OPTIONS = SLOT_MINUTES.map((m) => ({ value: String(m), label: `${m} menit` }));
 
+/** Every half hour of the day, `HH:MM`. */
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => {
+  const h = String(Math.floor(i / 2)).padStart(2, "0");
+  return `${h}:${i % 2 ? "30" : "00"}`;
+});
+
+/** The half hours, plus a saved time that is off the half hour so it still shows. */
+function timeOptions(current: string) {
+  const values =
+    current && !HALF_HOURS.includes(current) ? [...HALF_HOURS, current].sort() : HALF_HOURS;
+  return values.map((v) => ({ value: v, label: v }));
+}
+
 const toValues = (s: CalendarSettings): Values => ({
   work_days: s.work_days,
   work_start: s.work_start,
@@ -119,8 +132,18 @@ function SettingsForm({ settings }: { settings: CalendarSettings }) {
           )}
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <FloatingInput control={form.control} name="work_start" label="Jam mulai" type="time" />
-          <FloatingInput control={form.control} name="work_end" label="Jam selesai" type="time" />
+          <FloatingSelect
+            control={form.control}
+            name="work_start"
+            label="Jam mulai"
+            options={timeOptions(form.watch("work_start"))}
+          />
+          <FloatingSelect
+            control={form.control}
+            name="work_end"
+            label="Jam selesai"
+            options={timeOptions(form.watch("work_end"))}
+          />
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           <FloatingSelect
