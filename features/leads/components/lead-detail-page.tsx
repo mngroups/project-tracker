@@ -152,7 +152,7 @@ export function LeadDetailPage({ id }: { id: string }) {
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">PIC</span>
             <span className="font-medium">{l.owner_name || "-"}</span>
-            {viewerId !== l.owner_id && (
+            {viewerId && viewerId !== l.owner_id && (
               <Button
                 variant="outline"
                 size="sm"

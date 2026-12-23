@@ -63,8 +63,11 @@ export const useAddLeadNote = (id: string) =>
   useDetailMutation(id, (body: LeadNoteBody) => addLeadNoteAction(id, body));
 
 export function useInviteLead(id: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => unwrapServerAction(await inviteLeadAction(id)),
+    // The invite adds a history entry; the URL stays in the mutation data.
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...LEADS_KEY, "detail", id] }),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

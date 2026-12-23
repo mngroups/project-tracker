@@ -158,6 +158,16 @@ describe("LeadDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Ambil alih" })).toBeNull();
   });
 
+  it("hides take-over when the viewer is unknown", async () => {
+    renderWithProviders(
+      <ViewerProvider userId={null}>
+        <LeadDetailPage id="l1" />
+      </ViewerProvider>
+    );
+    await screen.findByRole("heading", { name: "Budi" });
+    expect(screen.queryByRole("button", { name: "Ambil alih" })).toBeNull();
+  });
+
   it("adds a note with a follow-up date", async () => {
     const user = userEvent.setup();
     addLeadNoteAction.mockResolvedValue({ ok: true, data: lead() });
@@ -188,6 +198,7 @@ describe("LeadDetailPage", () => {
     render();
     await user.click(await screen.findByRole("button", { name: "Kirim link discovery" }));
     expect(await screen.findByText("https://app.test/ajukan/tok123")).toBeInTheDocument();
+    await waitFor(() => expect(getLeadAction).toHaveBeenCalledTimes(2));
     expect(screen.getByRole("link", { name: "Kirim via WhatsApp" })).toHaveAttribute(
       "href",
       expect.stringContaining("https://wa.me/628123456789")
