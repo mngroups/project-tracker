@@ -31,6 +31,16 @@ describe("billing actions", () => {
     [() => a.rotatePayLinkAction("i1"), "/v1/invoices/i1/pay-link/rotate", "POST"],
     [() => a.unmarkSlipAction("i1", "x"), "/v1/invoices/i1/payments/x/pph23-slip", "DELETE"],
     [() => a.getPaymentGatewayAction(), "/v1/payment-gateway", "GET"],
+    [
+      () => a.listSlipsAction({ status: "missing", page: 1 }),
+      "/v1/pph23-slips?status=missing&page=1",
+      "GET",
+    ],
+    [
+      () => a.listSlipsAction({ status: "all", page: 2, from: "2026-10", to: "2026-12" }),
+      "/v1/pph23-slips?status=all&page=2&from=2026-10&to=2026-12",
+      "GET",
+    ],
     [() => a.disconnectPaymentGatewayAction(), "/v1/payment-gateway", "DELETE"],
     [() => a.deleteLetterheadAction("l1"), "/v1/letterheads/l1", "DELETE"],
     [() => a.getBillingProfileAction(), "/v1/billing-profile", "GET"],

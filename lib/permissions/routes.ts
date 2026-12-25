@@ -11,6 +11,7 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/calon-client": ["project.intake:manage"],
   "/calon-project": ["project.intake:manage"],
   "/projects": ["project:view"],
+  "/penagihan/bukti-potong": ["project.billing:manage"],
   "/notifikasi": ["project:view"],
   "/pengaturan": ["project.billing:manage"],
   "/pengaturan/kalender": ["project.intake:manage"],

@@ -69,11 +69,13 @@ function ReadOnlyInvoice({ invoice }: { invoice: InvoiceDetail }) {
 }
 
 /** One invoice: the team edits a draft, issues it and records payments; clients only read. */
-export function InvoiceModal({ projectId }: { projectId: string }) {
+export function InvoiceModal({ projectId: knownProjectId }: { projectId?: string }) {
   const { modal, closeModal } = useModalParam(MODES);
   const id = modal?.target ?? null;
   const canManage = useCan("project.billing:manage");
   const { data: invoice, isLoading } = useInvoice(id);
+  // The org-wide pages have no project of their own; the invoice names it.
+  const projectId = knownProjectId ?? invoice?.project_id ?? "";
   const m = useInvoiceMutations(projectId, id ?? "");
   const [paying, setPaying] = useState(false);
   /** Cache-buster of the open preview; null while closed. */

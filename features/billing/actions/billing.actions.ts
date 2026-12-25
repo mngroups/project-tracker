@@ -30,6 +30,9 @@ import {
   paymentGatewayResponseSchema,
   profileResponseSchema,
   projectBillingResponseSchema,
+  type SlipList,
+  type SlipParams,
+  slipListResponseSchema,
   type TermBody,
 } from "../schema";
 
@@ -124,6 +127,13 @@ export async function markSlipReceivedAction(id: string, paymentId: string, atta
 }
 export async function unmarkSlipAction(id: string, paymentId: string) {
   return invoice(`/v1/invoices/${id}/payments/${paymentId}/pph23-slip`, "DELETE");
+}
+
+export async function listSlipsAction(params: SlipParams) {
+  const query = new URLSearchParams({ status: params.status, page: String(params.page) });
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  return call<SlipList>(`/v1/pph23-slips?${query}`, "GET", slipListResponseSchema);
 }
 
 export async function getPaymentGatewayAction() {

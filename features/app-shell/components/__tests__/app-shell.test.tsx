@@ -145,6 +145,16 @@ describe("AppShell", () => {
     expect(within(menu).getByText("Pengaturan")).toBeInTheDocument();
   });
 
+  it("keeps Bukti potong out of the mobile tabs, so Notifikasi stays", () => {
+    renderShell(["project:view", "project.intake:manage", "project.billing:manage"]);
+    expect(
+      within(screen.getByRole("navigation", { name: "Menu" })).getByText("Bukti potong")
+    ).toBeInTheDocument();
+    const mobileNav = screen.getByRole("navigation", { name: "Navigasi mobile" });
+    expect(within(mobileNav).queryByText("Bukti potong")).not.toBeInTheDocument();
+    expect(within(mobileNav).getByText("Notifikasi (3)")).toBeInTheDocument();
+  });
+
   it("keeps the Handbook out of the mobile tabs", () => {
     renderShell(["project:view"]);
     expect(

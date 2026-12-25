@@ -22,6 +22,7 @@ import {
   getProjectBillingAction,
   issueInvoiceAction,
   listLetterheadsAction,
+  listSlipsAction,
   markSlipReceivedAction,
   presignLetterheadAction,
   putBillingProfileAction,
@@ -46,6 +47,7 @@ import type {
   PaymentGatewayBody,
   PresetBody,
   ProjectBillingBody,
+  SlipParams,
   TermBody,
 } from "../schema";
 
@@ -54,6 +56,7 @@ export const INVOICE_KEY = (id: string) => ["invoice", id] as const;
 export const BILLING_PROFILE_KEY = ["billing-profile"] as const;
 export const LETTERHEADS_KEY = ["letterheads"] as const;
 export const PAYMENT_GATEWAY_KEY = ["payment-gateway"] as const;
+export const SLIPS_KEY = ["pph23-slips"] as const;
 
 const onError = (error: unknown) => toast.error(getErrorMessage(error));
 
@@ -71,6 +74,16 @@ export function useInvoice(id: string | null) {
     queryKey: INVOICE_KEY(id ?? ""),
     queryFn: () => getInvoiceAction(id as string),
     enabled: Boolean(id),
+  });
+}
+
+/** The org's bukti potong, a page at a time. */
+export function useSlips(params: SlipParams) {
+  return useQuery({
+    queryKey: [...SLIPS_KEY, params],
+    queryFn: () => listSlipsAction(params),
+    staleTime: 0,
+    placeholderData: (prev) => prev,
   });
 }
 
@@ -130,6 +143,7 @@ export function useInvoiceMutations(projectId: string, invoiceId: string) {
       qc.invalidateQueries({ queryKey: INVOICE_KEY(invoiceId) }),
       qc.invalidateQueries({ queryKey: BILLING_KEY(projectId) }),
       qc.invalidateQueries({ queryKey: ACTIVITY_KEY }),
+      qc.invalidateQueries({ queryKey: SLIPS_KEY }),
     ]);
     toast.success(message);
   };

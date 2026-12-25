@@ -20,10 +20,12 @@ type Props = {
   invoiceId: string;
   paymentId: string;
   received: boolean;
+  /** An archived project takes no uploads: mark without a file there. */
+  allowFile?: boolean;
 };
 
 /** "Tandai diterima" (with an optional file of the bukti potong), or undo it. */
-export function SlipAction({ projectId, invoiceId, paymentId, received }: Props) {
+export function SlipAction({ projectId, invoiceId, paymentId, received, allowFile = true }: Props) {
   const m = useInvoiceMutations(projectId, invoiceId);
   const [open, setOpen] = useState(false);
 
@@ -55,6 +57,7 @@ export function SlipAction({ projectId, invoiceId, paymentId, received }: Props)
       {open && (
         <SlipModal
           projectId={projectId}
+          allowFile={allowFile}
           pending={m.markSlip.isPending}
           onClose={() => setOpen(false)}
           onMark={(attachmentId) =>
@@ -68,16 +71,18 @@ export function SlipAction({ projectId, invoiceId, paymentId, received }: Props)
 
 function SlipModal({
   projectId,
+  allowFile,
   pending,
   onClose,
   onMark,
 }: {
   projectId: string;
+  allowFile: boolean;
   pending: boolean;
   onClose: () => void;
   onMark: (attachmentId?: string) => void;
 }) {
-  const canUpload = useCan("project.attachment:upload");
+  const canUpload = useCan("project.attachment:upload") && allowFile;
   const canSeeInternal = useCan("project.internal:view");
   const commit = useCommitAttachments(projectId);
   const [file, setFile] = useState<File | null>(null);

@@ -220,6 +220,39 @@ export const paymentGatewaySchema = z.object({
 });
 export type PaymentGateway = z.infer<typeof paymentGatewaySchema>;
 
+/** One payment whose client withheld PPh 23, and whether the bukti potong is in. */
+export const slipListSchema = z.object({
+  items: z.array(
+    z.object({
+      payment_id: z.string(),
+      invoice_id: z.string(),
+      invoice_number: z.string().nullable(),
+      project_id: z.string(),
+      project_name: z.string(),
+      /** Its invoice cannot be opened then. */
+      project_archived: z.boolean(),
+      client_name: z.string(),
+      pph23_withheld: z.number(),
+      paid_on: z.string(),
+      source: z.enum(PAYMENT_SOURCES),
+      received: z.boolean(),
+      attachment_id: z.string().nullable(),
+    })
+  ),
+  total: z.number(),
+  page: z.number(),
+});
+export type SlipList = z.infer<typeof slipListSchema>;
+export type SlipRow = SlipList["items"][number];
+export type SlipParams = {
+  status: "missing" | "all";
+  /** `YYYY-MM`, both inclusive. */
+  from?: string;
+  to?: string;
+  page: number;
+};
+
+export const slipListResponseSchema = apiEnvelope(slipListSchema);
 export const paymentGatewayResponseSchema = apiEnvelope(paymentGatewaySchema);
 export const projectBillingResponseSchema = apiEnvelope(projectBillingSchema);
 export const invoiceResponseSchema = apiEnvelope(invoiceDetailSchema);
