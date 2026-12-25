@@ -23,7 +23,7 @@ const FRESH_MS = 30_000;
 const themes = new Map<string, { theme: PageTheme; freshUntil: number }>();
 
 /** Pages that belong to no organization, even when a signed-in user opens them. */
-const UNTHEMED = ["/login", "/logout", "/ajukan", "/email/"];
+const UNTHEMED = ["/login", "/logout", "/ajukan", "/email/", "/bayar/"];
 
 const orgThemeSchema = z.object({
   mode: z.enum(["light", "dark"]),

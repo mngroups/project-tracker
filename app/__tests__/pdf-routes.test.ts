@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const proxyPdf = vi.fn(async () => new Response("%PDF"));
 vi.mock("@/lib/pdf-proxy", () => ({ proxyPdf }));
@@ -19,6 +19,51 @@ const post = (origin: string, body: string) =>
     nextUrl: new URL("http://app.test/pengaturan/template-dokumen/preview"),
     text: async () => body,
   }) as unknown as NextRequest;
+
+const pay = await import("../(public)/bayar/[token]/pdf/route");
+
+describe("pay link PDF route", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const get = (headers?: Record<string, string>) =>
+    pay.GET(new Request("http://app.test/bayar/x/pdf", { headers }), {
+      params: Promise.resolve({ token: "a/b" }),
+    });
+
+  it("streams the PDF without a session, forwarding the visitor's IP", async () => {
+    vi.stubEnv("API_BASE_URL", "https://api.test");
+    const fetchMock = vi.fn(
+      async () =>
+        new Response("%PDF", {
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition": 'inline; filename="i.pdf"',
+          },
+        })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await get({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" });
+    expect(fetchMock).toHaveBeenCalledWith("https://api.test/v1/pay/a%2Fb/pdf", {
+      headers: { "X-Forwarded-For": "203.0.113.9" },
+      cache: "no-store",
+    });
+    expect(res.headers.get("content-disposition")).toBe('inline; filename="i.pdf"');
+    expect(await res.text()).toBe("%PDF");
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [JSON.stringify({ message: "Link tidak ditemukan" }), "Link tidak ditemukan"],
+    ["<html>", "Gagal memuat PDF"],
+  ])("keeps the status of a refusal", async (body, message) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(body, { status: 404 }))
+    );
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe(message);
+  });
+});
 
 describe("invoice PDF route", () => {
   it("proxies the invoice's PDF path, escaping the id", async () => {
