@@ -97,7 +97,7 @@ function Invoice({ token }: { token: string }) {
   const {
     view: { data, isLoading, error, refetch },
     checkout,
-    popupClosed,
+    waiting,
   } = usePay(token);
 
   if (isLoading) {
@@ -150,7 +150,7 @@ function Invoice({ token }: { token: string }) {
         </dl>
         <Amounts view={data} />
         {data.state === "unavailable" && <BankDetails view={data} />}
-        {payable && (data.waiting || popupClosed) && (
+        {waiting && (
           <p role="status" className="flex items-center justify-center gap-2 text-sm">
             <Clock className="size-4 shrink-0" aria-hidden />
             {WAITING_COPY}

@@ -55,7 +55,10 @@ beforeEach(() => {
   payWithSnap.mockReset();
   payWithSnap.mockImplementation(async (_p, _u, { onDone }) => onDone());
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("PayPage", () => {
   it("renders total, PPh line, amount due and Bayar", async () => {
@@ -125,6 +128,51 @@ describe("PayPage", () => {
     await act(() => vi.advanceTimersByTimeAsync(POLL_EVERY_MS * 5));
     expect(getPayAction).toHaveBeenCalledTimes(reads);
     expect(screen.getByText("Menunggu konfirmasi pembayaran")).toBeInTheDocument();
+  });
+
+  const setVisibility = (state: "hidden" | "visible") => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    });
+  };
+
+  // Paying in a banking app hides the tab: hidden time must not use up the polling.
+  it("re-reads at once on return and resumes polling", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    viewing();
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Bayar" }));
+    await screen.findByText("Menunggu konfirmasi pembayaran");
+    setVisibility("hidden");
+    const before = getPayAction.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(POLL_FOR_MS * 2));
+    expect(getPayAction).toHaveBeenCalledTimes(before);
+    setVisibility("visible");
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(getPayAction).toHaveBeenCalledTimes(before + 1);
+    viewing({ state: "paid", amount_due: 0 });
+    await act(() => vi.advanceTimersByTimeAsync(POLL_EVERY_MS));
+    expect(await screen.findByText("Lunas")).toBeInTheDocument();
+  });
+
+  it("re-reads once on window focus while waiting", async () => {
+    viewing({ waiting: true });
+    show();
+    await screen.findByText("Menunggu konfirmasi pembayaran");
+    viewing({ state: "paid", amount_due: 0 });
+    fireEvent.focus(window);
+    expect(await screen.findByText("Lunas")).toBeInTheDocument();
+    expect(getPayAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not re-read on return when nothing is waiting", async () => {
+    viewing();
+    show();
+    await screen.findByRole("button", { name: "Bayar" });
+    setVisibility("visible");
+    fireEvent.focus(window);
+    expect(getPayAction).toHaveBeenCalledTimes(1);
   });
 
   it("an open transaction shows the waiting note without polling", async () => {
