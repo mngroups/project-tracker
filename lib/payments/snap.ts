@@ -26,6 +26,7 @@ declare global {
 }
 
 const SCRIPT_ID = "midtrans-snap";
+const LOAD_TIMEOUT_MS = 10_000;
 
 /** Where Snap.js lives for a sandbox or a production key. */
 export function snapScriptUrl(sandbox: boolean): string {
@@ -34,7 +35,7 @@ export function snapScriptUrl(sandbox: boolean): string {
     : "https://app.midtrans.com/snap/snap.js";
 }
 
-/** Loads Snap.js once and answers it; rejects when the script cannot load. */
+/** Loads Snap.js once and answers it; rejects when the script cannot load, or takes too long. */
 export function loadSnap(clientKey: string, sandbox: boolean): Promise<Snap> {
   if (window.snap) return Promise.resolve(window.snap);
   return new Promise((resolve, reject) => {
@@ -44,12 +45,18 @@ export function loadSnap(clientKey: string, sandbox: boolean): Promise<Snap> {
     script.src = snapScriptUrl(sandbox);
     script.async = true;
     script.dataset.clientKey = clientKey;
-    script.onload = () =>
-      window.snap ? resolve(window.snap) : reject(new Error("Snap.js loaded without snap"));
-    script.onerror = () => {
+    const fail = (message: string) => {
+      clearTimeout(timer);
       script.remove();
-      reject(new Error("Snap.js failed to load"));
+      reject(new Error(message));
     };
+    const timer = setTimeout(() => fail("Snap.js timed out"), LOAD_TIMEOUT_MS);
+    script.onload = () => {
+      clearTimeout(timer);
+      if (window.snap) resolve(window.snap);
+      else reject(new Error("Snap.js loaded without snap"));
+    };
+    script.onerror = () => fail("Snap.js failed to load");
     document.head.appendChild(script);
   });
 }

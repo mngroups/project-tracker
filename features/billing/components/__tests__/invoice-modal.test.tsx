@@ -345,6 +345,41 @@ describe("invoice modal", () => {
     expect(screen.getByRole("switch", { name: /PPh 23/ })).toBeInTheDocument();
   });
 
+  // The API records a payment that arrives after the void and asks staff to remove it.
+  it("lets staff remove a late payment on a void invoice, and nothing else", async () => {
+    actions.getInvoiceAction.mockResolvedValue(
+      issued({ status: "void", payments: [midtrans({ pph23_withheld: 400_000 })] })
+    );
+    actions.removePaymentAction.mockResolvedValue({ ok: true, data: issued({ status: "void" }) });
+    const user = userEvent.setup();
+    renderModal(TEAM);
+    await user.click(await screen.findByRole("button", { name: /^Hapus pembayaran / }));
+    expect(screen.getByRole("button", { name: "Tandai diterima", hidden: true })).toBeVisible();
+    const modal = await screen.findByTestId("delete-payment-modal");
+    await user.type(within(modal).getByLabelText("Alasan"), "Dana dikembalikan");
+    await user.click(within(modal).getByRole("button", { name: "Hapus" }));
+    await waitFor(() =>
+      expect(actions.removePaymentAction).toHaveBeenCalledWith("i1", "pay1", "Dana dikembalikan")
+    );
+    for (const name of ["Catat pembayaran", "Batalkan invoice", "Pratinjau"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("shows no payment section on a void invoice without payments, or to a client", async () => {
+    actions.getInvoiceAction.mockResolvedValue(issued({ status: "void" }));
+    const first = renderModal(TEAM);
+    await screen.findByTestId("invoice-totals");
+    expect(screen.queryByRole("heading", { name: "Pembayaran" })).not.toBeInTheDocument();
+    first.unmount();
+
+    actions.getInvoiceAction.mockResolvedValue(issued({ status: "void", payments: [midtrans()] }));
+    renderModal(CLIENT);
+    await screen.findByTestId("invoice-totals");
+    expect(screen.queryByRole("list", { name: "Pembayaran" })).not.toBeInTheDocument();
+  });
+
   it("deletes a manual payment without asking for a reason", async () => {
     actions.getInvoiceAction.mockResolvedValue(issued({ payments: [payment()] }));
     actions.removePaymentAction.mockResolvedValue({ ok: true, data: issued() });

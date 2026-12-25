@@ -68,6 +68,22 @@ describe("Snap.js", () => {
     expect(script()).toBeNull();
   });
 
+  // A request that hangs would leave "Bayar" disabled for good.
+  it("gives up on a hanging script after 10 seconds and falls back", async () => {
+    vi.useFakeTimers();
+    try {
+      const paying = payWithSnap(POPUP, FALLBACK, { onDone: vi.fn() });
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(assign).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await paying;
+      expect(assign).toHaveBeenCalledWith(FALLBACK);
+      expect(script()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignores non-https fallback", async () => {
     window.snap = { pay: (_t, cb) => cb.onError?.({}) };
     const onDone = vi.fn();

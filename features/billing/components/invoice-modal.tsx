@@ -107,6 +107,9 @@ export function InvoiceModal({ projectId: knownProjectId }: { projectId?: string
   /** The client's own "pay now"; staff copy the link instead. */
   const canPay = !canManage && !!invoice?.pay_url;
   const live = !!invoice && invoice.status !== "draft" && invoice.status !== "void";
+  // A payment can still arrive after a void; staff must be able to see and remove it.
+  const showPayments =
+    canManage && (live || (invoice?.status === "void" && invoice.payments.length > 0));
   // A deleted online payment stays listed but counts for nothing.
   const hasPayments = invoice?.payments.some((p) => !p.deleted) ?? false;
 
@@ -156,7 +159,7 @@ export function InvoiceModal({ projectId: knownProjectId }: { projectId?: string
                 PPh 23 dipotong klien (2% × subtotal)
               </label>
             )}
-            {canManage && live && (
+            {showPayments && (
               <section className="space-y-3" aria-labelledby="invoice-payments">
                 <h3 id="invoice-payments" className="text-sm font-semibold">
                   Pembayaran
@@ -174,7 +177,7 @@ export function InvoiceModal({ projectId: knownProjectId }: { projectId?: string
                     m.removePayment.mutate({ paymentId, reason }, { onSuccess: done })
                   }
                 />
-                {paying ? (
+                {!live ? null : paying ? (
                   <PaymentForm
                     subtotal={invoice.subtotal}
                     pending={m.addPayment.isPending}
