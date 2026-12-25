@@ -14,18 +14,25 @@ import {
   createTermAction,
   deleteLetterheadAction,
   deleteTermAction,
+  disconnectPaymentGatewayAction,
   draftInvoiceAction,
   getBillingProfileAction,
   getInvoiceAction,
+  getPaymentGatewayAction,
   getProjectBillingAction,
   issueInvoiceAction,
   listLetterheadsAction,
+  markSlipReceivedAction,
   presignLetterheadAction,
   putBillingProfileAction,
   putLetterheadAction,
+  putPaymentGatewayAction,
   putProjectBillingAction,
   removePaymentAction,
+  rotatePayLinkAction,
+  setInvoicePph23Action,
   setLetterheadLayoutAction,
+  unmarkSlipAction,
   updateInvoiceAction,
   updateTermAction,
   voidInvoiceAction,
@@ -36,6 +43,7 @@ import type {
   InvoiceUpdateBody,
   LetterheadLayout,
   PaymentBody,
+  PaymentGatewayBody,
   PresetBody,
   ProjectBillingBody,
   TermBody,
@@ -45,6 +53,7 @@ export const BILLING_KEY = (projectId: string) => ["billing", projectId] as cons
 export const INVOICE_KEY = (id: string) => ["invoice", id] as const;
 export const BILLING_PROFILE_KEY = ["billing-profile"] as const;
 export const LETTERHEADS_KEY = ["letterheads"] as const;
+export const PAYMENT_GATEWAY_KEY = ["payment-gateway"] as const;
 
 const onError = (error: unknown) => toast.error(getErrorMessage(error));
 
@@ -150,9 +159,37 @@ export function useInvoiceMutations(projectId: string, invoiceId: string) {
       onError,
     }),
     removePayment: useMutation({
-      mutationFn: async (paymentId: string) =>
-        unwrapServerAction(await removePaymentAction(invoiceId, paymentId)),
+      mutationFn: async ({ paymentId, reason }: { paymentId: string; reason?: string }) =>
+        unwrapServerAction(await removePaymentAction(invoiceId, paymentId, reason)),
       onSuccess: done("Pembayaran dihapus"),
+      onError,
+    }),
+    setPph23: useMutation({
+      mutationFn: async (enabled: boolean) =>
+        unwrapServerAction(await setInvoicePph23Action(invoiceId, enabled)),
+      onSuccess: done("Pengaturan PPh 23 disimpan"),
+      onError,
+    }),
+    rotatePayLink: useMutation({
+      mutationFn: async () => unwrapServerAction(await rotatePayLinkAction(invoiceId)),
+      onSuccess: done("Link bayar dibuat ulang"),
+      onError,
+    }),
+    markSlip: useMutation({
+      mutationFn: async ({
+        paymentId,
+        attachmentId,
+      }: {
+        paymentId: string;
+        attachmentId?: string;
+      }) => unwrapServerAction(await markSlipReceivedAction(invoiceId, paymentId, attachmentId)),
+      onSuccess: done("Bukti potong ditandai diterima"),
+      onError,
+    }),
+    unmarkSlip: useMutation({
+      mutationFn: async (paymentId: string) =>
+        unwrapServerAction(await unmarkSlipAction(invoiceId, paymentId)),
+      onSuccess: done("Tanda bukti potong dibatalkan"),
       onError,
     }),
   };
@@ -197,6 +234,35 @@ export function useSaveBillingProfile() {
     },
     onError,
   });
+}
+
+export function usePaymentGateway() {
+  return useQuery({ queryKey: PAYMENT_GATEWAY_KEY, queryFn: () => getPaymentGatewayAction() });
+}
+
+/** Connect, replace or disconnect Midtrans; open invoices may gain or lose their pay link. */
+export function usePaymentGatewayMutations() {
+  const qc = useQueryClient();
+  const done = (message: string) => async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: PAYMENT_GATEWAY_KEY }),
+      qc.invalidateQueries({ queryKey: ["invoice"] }),
+    ]);
+    toast.success(message);
+  };
+  return {
+    save: useMutation({
+      mutationFn: async (body: PaymentGatewayBody) =>
+        unwrapServerAction(await putPaymentGatewayAction(body)),
+      onSuccess: done("Akun Midtrans disimpan"),
+      onError,
+    }),
+    disconnect: useMutation({
+      mutationFn: async () => unwrapServerAction(await disconnectPaymentGatewayAction()),
+      onSuccess: done("Akun Midtrans diputuskan"),
+      onError,
+    }),
+  };
 }
 
 export function useLetterheads() {

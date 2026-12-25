@@ -21,6 +21,7 @@ const { BillingSetupModal } = await import("../billing-setup-form");
 const empty = {
   contract_value: null,
   ppn_enabled: false,
+  pph23_enabled: false,
   payment_scheme: null,
   billing: { name: null, address: null, npwp: null, email: null },
   retainer: { amount: null, day: null },
@@ -94,6 +95,7 @@ describe("billing setup modal", () => {
     await user.click(screen.getByRole("button", { name: "Di awal proyek" }));
     await user.type(screen.getByLabelText("Nilai kontrak"), "50.000.000");
     await user.type(screen.getByLabelText("Nama di invoice"), "PT Klien");
+    await user.click(screen.getByRole("switch", { name: /PPh 23/ }));
     const save = screen.getByRole("button", { name: "Simpan" });
     await waitFor(() => expect(save).toBeEnabled());
     await user.click(save);
@@ -101,6 +103,7 @@ describe("billing setup modal", () => {
     expect(actions.putProjectBillingAction).toHaveBeenCalledWith("p1", {
       contract_value: 50_000_000,
       ppn_enabled: false,
+      pph23_enabled: true,
       billing_name: "PT Klien",
       billing_address: null,
       billing_npwp: null,
