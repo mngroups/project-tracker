@@ -207,6 +207,17 @@ describe("PayPage", () => {
     expect(payButton()).not.toBeInTheDocument();
   });
 
+  // At 390px the bank box is narrow: a long holder name must wrap, not spill out.
+  it("lets a long account holder wrap", async () => {
+    const holder = "PT Sinar Harapan Makmur Sejahtera Abadi Nusantara Tbk";
+    viewing({ state: "unavailable", popup: null, bank: { name: "BCA", account: "1", holder } });
+    show();
+    const value = await screen.findByText(holder);
+    expect(value).toHaveClass("min-w-0", "break-words");
+    expect(value).not.toHaveClass("shrink-0");
+    expect(screen.getByText("Atas nama")).toHaveClass("shrink-0");
+  });
+
   it("sandbox shows MODE UJI — tidak ada uang sungguhan", async () => {
     viewing({ sandbox: true });
     show();

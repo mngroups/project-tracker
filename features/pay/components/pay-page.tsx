@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Skeleton, StatusLabel } from "@mono/ui";
+import { cn } from "@mono/utils";
 import { Clock, FileDown } from "lucide-react";
 import { useState } from "react";
 
@@ -40,11 +41,16 @@ function OrgBrand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+/** `wrap` is for bank details, whose values can be long; money values stay on one line. */
+function Row({ label, value, wrap }: { label: string; value: string; wrap?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="min-w-0 break-words text-muted-foreground">{label}</dt>
-      <dd className="shrink-0 text-right tabular-nums">{value}</dd>
+      <dt className={cn("text-muted-foreground", wrap ? "shrink-0" : "min-w-0 break-words")}>
+        {label}
+      </dt>
+      <dd className={cn("text-right tabular-nums", wrap ? "min-w-0 break-words" : "shrink-0")}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -84,9 +90,9 @@ function BankDetails({ view }: { view: PayView }) {
       </p>
       {view.bank && (
         <dl className="space-y-1">
-          <Row label="Bank" value={view.bank.name} />
-          <Row label="Nomor rekening" value={view.bank.account} />
-          <Row label="Atas nama" value={view.bank.holder} />
+          <Row label="Bank" value={view.bank.name} wrap />
+          <Row label="Nomor rekening" value={view.bank.account} wrap />
+          <Row label="Atas nama" value={view.bank.holder} wrap />
         </dl>
       )}
     </div>
