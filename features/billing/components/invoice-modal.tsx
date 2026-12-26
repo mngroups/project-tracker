@@ -2,9 +2,9 @@
 
 import { useCan } from "@mono/auth/react";
 import { useModalParam } from "@mono/hooks/next";
-import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
+import { Button, DynamicModal, Skeleton, StatusLabel, Switch } from "@mono/ui";
 import { FilePreviewer } from "@mono/ui/file-previewer";
-import { Ban, Download, Eye, Plus } from "lucide-react";
+import { Ban, CreditCard, Download, Eye, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { formatProjectDate } from "@/features/projects/helpers/format-date";
@@ -20,6 +20,7 @@ import {
 import { InvoiceItemsEditor } from "./invoice-items-editor";
 import { invoicePdfHref } from "./invoice-list";
 import { InvoiceTotals } from "./invoice-totals";
+import { PayLinkActions } from "./pay-link-actions";
 import { PaymentForm } from "./payment-form";
 import { PaymentList } from "./payment-list";
 
@@ -68,11 +69,13 @@ function ReadOnlyInvoice({ invoice }: { invoice: InvoiceDetail }) {
 }
 
 /** One invoice: the team edits a draft, issues it and records payments; clients only read. */
-export function InvoiceModal({ projectId }: { projectId: string }) {
+export function InvoiceModal({ projectId: knownProjectId }: { projectId?: string }) {
   const { modal, closeModal } = useModalParam(MODES);
   const id = modal?.target ?? null;
   const canManage = useCan("project.billing:manage");
   const { data: invoice, isLoading } = useInvoice(id);
+  // The org-wide pages have no project of their own; the invoice names it.
+  const projectId = knownProjectId ?? invoice?.project_id ?? "";
   const m = useInvoiceMutations(projectId, id ?? "");
   const [paying, setPaying] = useState(false);
   /** Cache-buster of the open preview; null while closed. */
@@ -101,8 +104,14 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
 
   const isDraft = invoice?.status === "draft";
   const editable = canManage && isDraft;
+  /** The client's own "pay now"; staff copy the link instead. */
+  const canPay = !canManage && !!invoice?.pay_url;
   const live = !!invoice && invoice.status !== "draft" && invoice.status !== "void";
-  const hasPayments = (invoice?.payments.length ?? 0) > 0;
+  // A payment can still arrive after a void; staff must be able to see and remove it.
+  const showPayments =
+    canManage && (live || (invoice?.status === "void" && invoice.payments.length > 0));
+  // A deleted online payment stays listed but counts for nothing.
+  const hasPayments = invoice?.payments.some((p) => !p.deleted) ?? false;
 
   return (
     <>
@@ -133,19 +142,42 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
               {INVOICE_STATUS_LABEL[invoice.status]}
             </StatusLabel>
             <ReadOnlyInvoice invoice={invoice} />
-            {canManage && live && (
+            {canManage && invoice.pay_url && (
+              <PayLinkActions
+                payUrl={invoice.pay_url}
+                rotating={m.rotatePayLink.isPending}
+                onRotate={(done) => m.rotatePayLink.mutate(undefined, { onSuccess: done })}
+              />
+            )}
+            {canManage && live && !hasPayments && (
+              <label className="flex min-h-10 items-center gap-3 text-sm">
+                <Switch
+                  checked={invoice.pph23_enabled}
+                  disabled={m.setPph23.isPending}
+                  onCheckedChange={(on) => m.setPph23.mutate(on)}
+                />
+                PPh 23 dipotong klien (2% × subtotal)
+              </label>
+            )}
+            {showPayments && (
               <section className="space-y-3" aria-labelledby="invoice-payments">
                 <h3 id="invoice-payments" className="text-sm font-semibold">
                   Pembayaran
                 </h3>
                 <PaymentList
+                  projectId={projectId}
+                  invoiceId={invoice.id}
                   payments={invoice.payments}
                   removingId={
-                    m.removePayment.isPending ? (m.removePayment.variables ?? null) : null
+                    m.removePayment.isPending
+                      ? (m.removePayment.variables?.paymentId ?? null)
+                      : null
                   }
-                  onRemove={(pid) => m.removePayment.mutate(pid)}
+                  onRemove={(paymentId, reason, done) =>
+                    m.removePayment.mutate({ paymentId, reason }, { onSuccess: done })
+                  }
                 />
-                {paying ? (
+                {!live ? null : paying ? (
                   <PaymentForm
                     subtotal={invoice.subtotal}
                     pending={m.addPayment.isPending}
@@ -194,10 +226,18 @@ export function InvoiceModal({ projectId }: { projectId: string }) {
                 </Button>
               )}
               {invoice.status !== "void" && (
-                <Button asChild className="min-h-10">
+                <Button asChild className="min-h-10" variant={canPay ? "outline" : "default"}>
                   <a href={invoicePdfHref(invoice.id)} target="_blank" rel="noopener">
                     <Download />
                     Unduh PDF
+                  </a>
+                </Button>
+              )}
+              {canPay && (
+                <Button asChild className="min-h-10">
+                  <a href={invoice.pay_url ?? undefined} target="_blank" rel="noopener">
+                    <CreditCard />
+                    Bayar online
                   </a>
                 </Button>
               )}

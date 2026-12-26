@@ -140,7 +140,7 @@ describe("proxy", () => {
       expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
-    it.each(["/logout", "/ajukan/abc", "/email/berhenti"])(
+    it.each(["/logout", "/ajukan/abc", "/email/berhenti", "/bayar/abc"])(
       "never refreshes on %s",
       async (path) => {
         await proxy(request(path, { pt_refresh_token: "r" }));
@@ -161,6 +161,12 @@ describe("proxy", () => {
 
     it("sends no Referer from the email preference page and lets it through signed out", async () => {
       const res = await proxy(request("/email/berhenti"));
+      expect(referrer(res)).toBe("no-referrer");
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+
+    it("sends no Referer from the pay page and lets it through signed out", async () => {
+      const res = await proxy(request("/bayar/secret-token"));
       expect(referrer(res)).toBe("no-referrer");
       expect(NextResponse.redirect).not.toHaveBeenCalled();
     });

@@ -13,7 +13,7 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 import { useNotificationFeed } from "@/features/notifications/hooks/use-notification-feed";
 import { COOKIES } from "@/lib/app-config";
 
-import { HANDBOOK_ITEM, MENU_ITEMS } from "../constants/menu-items";
+import { HANDBOOK_ITEM, MENU_ITEMS, NOT_A_TAB } from "../constants/menu-items";
 import { AppLogo, AppMark, OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -44,6 +44,7 @@ export function AppShell({
   const bottomNav = [
     ...gated
       .filter((item): item is AppShellItem => !("children" in item))
+      .filter((item) => !NOT_A_TAB.includes(item.href))
       .map(({ href, label, icon }) => ({ href, label, icon })),
     ...(canAccessRoute("/notifikasi")
       ? [{ href: "/notifikasi", label: "Notifikasi", icon: Bell, badge: count }]

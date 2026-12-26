@@ -12,6 +12,7 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  Switch,
 } from "@mono/ui";
 import { useEffect, useRef } from "react";
 import { type UseFormReturn, useForm, useWatch } from "react-hook-form";
@@ -78,6 +79,18 @@ export function BillingSetupFields({
             )}
           />
         </div>
+        <FormField
+          control={form.control}
+          name="pph23_enabled"
+          render={({ field }) => (
+            <FormItem className="flex min-h-10 items-center gap-3">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormLabel className="!mt-0">PPh 23 dipotong klien (2% × subtotal)</FormLabel>
+            </FormItem>
+          )}
+        />
         {values.billed > 0 && (
           <p role="note" className="rounded-xl border bg-muted/40 p-3 text-sm">
             Sudah ditagih {formatRupiah(values.billed)}. Skema baru membagi sisa{" "}

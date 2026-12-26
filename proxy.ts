@@ -9,7 +9,9 @@ import { contentSecurityPolicy } from "@/lib/security-headers";
 const PUBLIC_FORM_PREFIX = "/ajukan";
 /** The weekly-email preference page: its `?t=` token is the credential, same rule. */
 const EMAIL_PREFIX = "/email/";
-const SECRET_URL_PREFIXES = [PUBLIC_FORM_PREFIX, EMAIL_PREFIX];
+/** The pay link: its token is the credential, same rule. */
+const PAY_PREFIX = "/bayar/";
+const SECRET_URL_PREFIXES = [PUBLIC_FORM_PREFIX, EMAIL_PREFIX, PAY_PREFIX];
 
 function withCsp<T extends { headers: Headers }>(response: T, pathname = ""): T {
   response.headers.set("Content-Security-Policy", contentSecurityPolicy());

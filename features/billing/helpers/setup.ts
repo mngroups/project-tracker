@@ -30,6 +30,7 @@ export const billingSetupSchema = z
   .object({
     contract_value: z.string(),
     ppn_enabled: z.boolean(),
+    pph23_enabled: z.boolean(),
     billing_name: z.string().trim().max(150, "Maksimal 150 karakter"),
     billing_address: z.string().trim().max(500, "Maksimal 500 karakter"),
     billing_npwp: z.string().trim().max(30, "Maksimal 30 karakter"),
@@ -85,6 +86,7 @@ export type BillingSetupValues = z.infer<typeof billingSetupSchema>;
 export const DEFAULT_SETUP: BillingSetupValues = {
   contract_value: "",
   ppn_enabled: false,
+  pph23_enabled: false,
   billing_name: "",
   billing_address: "",
   billing_npwp: "",
@@ -183,6 +185,7 @@ export function toSetupRequests(v: BillingSetupValues): {
   const settings: ProjectBillingBody = {
     contract_value: parseRupiahInput(v.contract_value),
     ppn_enabled: v.ppn_enabled,
+    pph23_enabled: v.pph23_enabled,
     billing_name: orNull(v.billing_name),
     billing_address: orNull(v.billing_address),
     billing_npwp: orNull(v.billing_npwp),
@@ -253,6 +256,7 @@ export function setupFromBilling(
     ...DEFAULT_SETUP,
     contract_value: b.contract_value === null ? "" : rupiahDigits(b.contract_value),
     ppn_enabled: b.ppn_enabled,
+    pph23_enabled: b.pph23_enabled,
     billing_name: b.billing.name ?? "",
     billing_address: b.billing.address ?? "",
     billing_npwp: b.billing.npwp ?? "",

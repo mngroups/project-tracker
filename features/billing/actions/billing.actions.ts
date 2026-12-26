@@ -22,11 +22,17 @@ import {
   letterheadListResponseSchema,
   letterheadResponseSchema,
   type PaymentBody,
+  type PaymentGateway,
+  type PaymentGatewayBody,
   type PresetBody,
   type ProjectBilling,
   type ProjectBillingBody,
+  paymentGatewayResponseSchema,
   profileResponseSchema,
   projectBillingResponseSchema,
+  type SlipList,
+  type SlipParams,
+  slipListResponseSchema,
   type TermBody,
 } from "../schema";
 
@@ -98,8 +104,46 @@ export async function voidInvoiceAction(id: string) {
 export async function addPaymentAction(id: string, body: PaymentBody) {
   return invoice(`/v1/invoices/${id}/payments`, "POST", body);
 }
-export async function removePaymentAction(id: string, paymentId: string) {
-  return invoice(`/v1/invoices/${id}/payments/${paymentId}`, "DELETE");
+/** `reason` is required for an online (Midtrans) payment; a manual one is deleted without a body. */
+export async function removePaymentAction(id: string, paymentId: string, reason?: string) {
+  return invoice(
+    `/v1/invoices/${id}/payments/${paymentId}`,
+    "DELETE",
+    reason ? { reason } : undefined
+  );
+}
+export async function setInvoicePph23Action(id: string, enabled: boolean) {
+  return invoice(`/v1/invoices/${id}/pph23`, "PATCH", { enabled });
+}
+export async function rotatePayLinkAction(id: string) {
+  return invoice(`/v1/invoices/${id}/pay-link/rotate`, "POST");
+}
+export async function markSlipReceivedAction(id: string, paymentId: string, attachmentId?: string) {
+  return invoice(
+    `/v1/invoices/${id}/payments/${paymentId}/pph23-slip`,
+    "POST",
+    attachmentId ? { attachment_id: attachmentId } : undefined
+  );
+}
+export async function unmarkSlipAction(id: string, paymentId: string) {
+  return invoice(`/v1/invoices/${id}/payments/${paymentId}/pph23-slip`, "DELETE");
+}
+
+export async function listSlipsAction(params: SlipParams) {
+  const query = new URLSearchParams({ status: params.status, page: String(params.page) });
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  return call<SlipList>(`/v1/pph23-slips?${query}`, "GET", slipListResponseSchema);
+}
+
+export async function getPaymentGatewayAction() {
+  return call<PaymentGateway>("/v1/payment-gateway", "GET", paymentGatewayResponseSchema);
+}
+export async function putPaymentGatewayAction(body: PaymentGatewayBody) {
+  return mutate<PaymentGateway>("/v1/payment-gateway", "PUT", paymentGatewayResponseSchema, body);
+}
+export async function disconnectPaymentGatewayAction() {
+  return mutate<PaymentGateway>("/v1/payment-gateway", "DELETE", paymentGatewayResponseSchema);
 }
 
 export async function getBillingProfileAction() {

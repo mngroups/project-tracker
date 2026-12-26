@@ -20,6 +20,9 @@ export const TERM_TRIGGERS = [
 export const TERM_STATUSES = ["scheduled", "invoiced", "paid", "cancelled"] as const;
 export const INVOICE_STATUSES = ["draft", "issued", "partially_paid", "paid", "void"] as const;
 
+export const PAYMENT_SOURCES = ["manual", "midtrans"] as const;
+export const GATEWAY_MODES = ["sandbox", "production"] as const;
+
 export type PaymentScheme = (typeof PAYMENT_SCHEMES)[number];
 export type TermTrigger = (typeof TERM_TRIGGERS)[number];
 export type TermStatus = (typeof TERM_STATUSES)[number];
@@ -108,6 +111,7 @@ export type InvoiceSummary = z.infer<typeof invoiceSummarySchema>;
 export const projectBillingSchema = z.object({
   contract_value: z.number().nullable(),
   ppn_enabled: z.boolean(),
+  pph23_enabled: z.boolean(),
   payment_scheme: z.enum(PAYMENT_SCHEMES).nullable(),
   billing: z.object({
     name: z.string().nullable(),
@@ -134,6 +138,13 @@ export const invoiceDetailSchema = invoiceSummarySchema.extend({
   dpp: z.number(),
   ppn: z.number(),
   ppn_enabled: z.boolean(),
+  pph23_enabled: z.boolean(),
+  /** 2% of the subtotal when enabled, else 0. */
+  pph23_expected: z.number(),
+  /** Outstanding less the PPh 23 the client has yet to withhold. */
+  amount_due: z.number(),
+  /** The client's online payment link; null when there is none. */
+  pay_url: z.string().nullable(),
   notes: z.string(),
   items: z.array(
     z.object({
@@ -152,6 +163,12 @@ export const invoiceDetailSchema = invoiceSummarySchema.extend({
       pph23_withheld: z.number(),
       reference: z.string().nullable(),
       recorded_by_name: z.string().nullable(),
+      source: z.enum(PAYMENT_SOURCES),
+      /** Soft-deleted: shown, but counted in no total. */
+      deleted: z.boolean(),
+      delete_reason: z.string().nullable(),
+      pph23_slip_received: z.boolean(),
+      pph23_slip_attachment_id: z.string().nullable(),
     })
   ),
   snapshot: z.unknown().nullable(),
@@ -191,6 +208,52 @@ export const letterheadSchema = z.object({
 });
 export type Letterhead = z.infer<typeof letterheadSchema>;
 
+/** The org's Midtrans account. The API never returns the Server or Signature Key. */
+export const paymentGatewaySchema = z.object({
+  connected: z.boolean(),
+  /** This deployment has online payments configured. */
+  enabled: z.boolean(),
+  mode: z.enum(GATEWAY_MODES).nullable(),
+  client_key: z.string().nullable(),
+  connected_at: z.string().nullable(),
+  webhook_url: z.string().nullable(),
+});
+export type PaymentGateway = z.infer<typeof paymentGatewaySchema>;
+
+/** One payment whose client withheld PPh 23, and whether the bukti potong is in. */
+export const slipListSchema = z.object({
+  items: z.array(
+    z.object({
+      payment_id: z.string(),
+      invoice_id: z.string(),
+      invoice_number: z.string().nullable(),
+      project_id: z.string(),
+      project_name: z.string(),
+      /** Its invoice cannot be opened then. */
+      project_archived: z.boolean(),
+      client_name: z.string(),
+      pph23_withheld: z.number(),
+      paid_on: z.string(),
+      source: z.enum(PAYMENT_SOURCES),
+      received: z.boolean(),
+      attachment_id: z.string().nullable(),
+    })
+  ),
+  total: z.number(),
+  page: z.number(),
+});
+export type SlipList = z.infer<typeof slipListSchema>;
+export type SlipRow = SlipList["items"][number];
+export type SlipParams = {
+  status: "missing" | "all";
+  /** `YYYY-MM`, both inclusive. */
+  from?: string;
+  to?: string;
+  page: number;
+};
+
+export const slipListResponseSchema = apiEnvelope(slipListSchema);
+export const paymentGatewayResponseSchema = apiEnvelope(paymentGatewaySchema);
 export const projectBillingResponseSchema = apiEnvelope(projectBillingSchema);
 export const invoiceResponseSchema = apiEnvelope(invoiceDetailSchema);
 export const profileResponseSchema = apiEnvelope(billingProfileSchema.nullable());
@@ -203,6 +266,7 @@ export const emptyResponseSchema = apiEnvelope(z.null());
 export type ProjectBillingBody = {
   contract_value: number | null;
   ppn_enabled: boolean;
+  pph23_enabled: boolean;
   billing_name: string | null;
   billing_address: string | null;
   billing_npwp: string | null;
@@ -236,6 +300,12 @@ export type PaymentBody = {
   reference: string;
 };
 
+export type PaymentGatewayBody = {
+  server_key: string;
+  signature_key: string;
+  client_key: string;
+};
+
 const optionalText = (max: number) => z.string().trim().max(max, `Maksimal ${max} karakter`);
 
 export const billingProfileFormSchema = z.object({
@@ -258,3 +328,13 @@ export const billingProfileFormSchema = z.object({
   footer_note: optionalText(500),
 });
 export type BillingProfileFormValues = z.infer<typeof billingProfileFormSchema>;
+
+const gatewayKey = (label: string) =>
+  z.string().trim().min(1, `${label} wajib diisi`).max(200, `${label} maksimal 200 karakter`);
+
+export const paymentGatewayFormSchema = z.object({
+  server_key: gatewayKey("Server Key"),
+  signature_key: gatewayKey("Signature Key"),
+  client_key: gatewayKey("Client Key"),
+});
+export type PaymentGatewayFormValues = z.infer<typeof paymentGatewayFormSchema>;
